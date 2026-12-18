@@ -1,0 +1,1070 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\SendMarketingCampaignJob;
+use App\Models\AnalyticsEvent;
+use App\Models\Blog;
+use App\Models\BrandLogo;
+use App\Models\EmailMessage;
+use App\Models\EmailSubscriber;
+use App\Models\EmailTemplate;
+use App\Models\MarketingSetting;
+use App\Models\PseoPage;
+use App\Models\Review;
+use App\Models\SeoPage;
+use App\Models\SiteContent;
+use App\Models\WhatsappAutoReply;
+use App\Models\WhatsappConversation;
+use App\Models\WhatsappTemplate;
+use App\Services\EmailBuilderService;
+use App\Services\MetaCapiService;
+use App\Services\OpenAiChatService;
+use App\Services\WhatsappCloudService;
+use Database\Seeders\MarketingSeeder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class MarketingApiController extends Controller
+{
+    private function requireAuth(Request $request): ?JsonResponse
+    {
+        if (!$request->session()->get('ambons_admin_logged_in', false)) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+        return null;
+    }
+
+    /**
+     * Public Zero-Click-Miss Beacon Endpoint: POST /api/track
+     */
+    public function track(Request $request): JsonResponse
+    {
+        $raw = $request->getContent();
+        $data = is_array($request->all()) && !empty($request->all())
+            ? $request->all()
+            : (json_decode($raw, true) ?: []);
+
+        $eventType = in_array($data['event_type'] ?? '', ['pageview', 'click'], true)
+            ? $data['event_type']
+            : 'pageview';
+
+        $ua = (string) $request->userAgent();
+        $device = preg_match('/mobile|android|iphone|ipad/i', $ua) ? 'Mobile' : 'Desktop';
+
+        $ev = AnalyticsEvent::create([
+            'session_id' => substr((string) ($data['session_id'] ?? Str::random(16)), 0, 80),
+            'event_type' => $eventType,
+            'element_name' => isset($data['element_name']) ? substr((string) $data['element_name'], 0, 80) : null,
+            'page_url' => substr((string) ($data['page_url'] ?? '/'), 0, 500),
+            'referrer' => isset($data['referrer']) ? substr((string) $data['referrer'], 0, 500) : null,
+            'utm_source' => isset($data['utm_source']) && $data['utm_source'] !== '' ? substr((string) $data['utm_source'], 0, 120) : 'direct',
+            'utm_medium' => isset($data['utm_medium']) ? substr((string) $data['utm_medium'], 0, 120) : null,
+            'utm_campaign' => isset($data['utm_campaign']) ? substr((string) $data['utm_campaign'], 0, 120) : null,
+            'ip_address' => $request->ip(),
+            'city' => isset($data['city']) ? substr((string) $data['city'], 0, 100) : 'India',
+            'device' => $device,
+            'created_at' => now(),
+        ]);
+
+        // Fire server-side Meta CAPI on high-intent CTA clicks if active
+        if ($eventType === 'click' && in_array($ev->element_name, ['whatsapp_btn', 'call_btn', 'demo_btn', 'chat_open'], true)) {
+            MetaCapiService::sendEvent('Contact', ['ip' => $request->ip(), 'ua' => $ua], ['element' => $ev->element_name], url($ev->page_url));
+        }
+
+        return response()->json(['ok' => true, 'id' => $ev->id], 201);
+    }
+
+    /**
+     * A. Live Analytics Dashboard Data
+     */
+    public function analytics(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        MarketingSeeder::ensureSeeded();
+
+        $days = max(1, min(90, (int) $request->query('days', 7)));
+        $source = trim((string) $request->query('source', 'all'));
+        $type = trim((string) $request->query('type', 'all'));
+        $since = now()->subDays($days)->startOfDay();
+
+        $today = now()->startOfDay();
+        $todayVisitors = AnalyticsEvent::where('created_at', '>=', $today)->distinct('session_id')->count('session_id');
+        $totalClicks = AnalyticsEvent::where('created_at', '>=', $since)->where('event_type', 'click')->count();
+        $waCallClicks = AnalyticsEvent::where('created_at', '>=', $since)
+            ->where('event_type', 'click')
+            ->whereIn('element_name', ['whatsapp_btn', 'call_btn', 'whatsapp_click', 'call_click'])
+            ->count();
+
+        $topSourceRow = AnalyticsEvent::where('created_at', '>=', $since)
+            ->selectRaw('COALESCE(utm_source, "direct") as src, COUNT(*) as cnt')
+            ->groupBy('src')
+            ->orderByDesc('cnt')
+            ->first();
+
+        $q = AnalyticsEvent::where('created_at', '>=', $since)->orderByDesc('created_at');
+        if ($source !== '' && $source !== 'all') {
+            $q->where('utm_source', $source);
+        }
+        if ($type !== '' && $type !== 'all') {
+            $q->where('event_type', $type);
+        }
+
+        $sources = AnalyticsEvent::select('utm_source')->whereNotNull('utm_source')->distinct()->pluck('utm_source');
+
+        return response()->json([
+            'kpis' => [
+                'today_visitors' => $todayVisitors,
+                'total_clicks' => $totalClicks,
+                'wa_call_clicks' => $waCallClicks,
+                'top_source' => $topSourceRow->src ?? 'direct',
+            ],
+            'sources' => $sources,
+            'events' => $q->limit(80)->get(),
+        ]);
+    }
+
+    /**
+     * B + C + D: Get all marketing_settings + SEO pages + pSEO pages
+     */
+    public function settings(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        MarketingSeeder::ensureSeeded();
+
+        return response()->json([
+            'settings' => MarketingSetting::getMap(),
+            'seo_pages' => SeoPage::orderBy('page_key')->get(),
+            'pseo_pages' => PseoPage::orderByDesc('created_at')->get(),
+            'sitemap_url' => url('/sitemap.xml'),
+            'robots_url' => url('/robots.txt'),
+            'llms_url' => url('/llms.txt'),
+        ]);
+    }
+
+    public function saveSettings(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $items = $request->input('settings', []);
+        if (!is_array($items)) {
+            return response()->json(['message' => 'Invalid settings payload'], 422);
+        }
+
+        foreach ($items as $key => $cfg) {
+            MarketingSetting::updateOrCreate(
+                ['key' => $key],
+                [
+                    'value' => $cfg['value'] ?? '',
+                    'is_active' => array_key_exists('is_active', $cfg) ? (bool) $cfg['is_active'] : true,
+                    'group' => $cfg['group'] ?? 'general',
+                ]
+            );
+        }
+
+        return response()->json([
+            'message' => 'Marketing settings saved',
+            'settings' => MarketingSetting::getMap(),
+        ]);
+    }
+
+    public function uploadVerificationFile(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $request->validate([
+            'file' => ['required', 'file', 'max:512', 'mimes:html,htm,txt,xml'],
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (!in_array($ext, ['html', 'htm', 'txt', 'xml'], true)) {
+            return response()->json(['message' => 'Only .html, .htm, .txt or .xml verification files are allowed.'], 422);
+        }
+        $base = preg_replace('/[^a-zA-Z0-9_-]/', '', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+        if ($base === '' || in_array(strtolower($base), ['index', 'robots', 'sitemap'], true)) {
+            $base = 'verify-' . time();
+        }
+        $safeName = $base . '.' . $ext;
+        $file->move(public_path(), $safeName);
+
+        MarketingSetting::updateOrCreate(
+            ['key' => 'verification_filename'],
+            ['value' => $safeName, 'is_active' => true, 'group' => 'webmaster']
+        );
+
+        return response()->json([
+            'message' => "Verification file uploaded: /{$safeName}",
+            'filename' => $safeName,
+            'url' => url('/' . $safeName),
+        ]);
+    }
+
+    public function saveSeoPage(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'page_key' => ['required', 'string', 'max:80'],
+            'page_path' => ['required', 'string', 'max:255'],
+            'meta_title' => ['required', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string'],
+            'og_image' => ['nullable', 'string', 'max:500'],
+            'canonical_url' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $page = !empty($data['id'])
+            ? SeoPage::findOrFail($data['id'])
+            : SeoPage::firstOrNew(['page_key' => $data['page_key']]);
+
+        $page->fill(collect($data)->except('id')->toArray())->save();
+
+        return response()->json(['message' => 'SEO page saved', 'data' => $page]);
+    }
+
+    public function deleteSeoPage(Request $request, SeoPage $seoPage): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $seoPage->delete();
+        return response()->json(['message' => 'SEO page deleted']);
+    }
+
+    public function savePseoPage(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'city' => ['required', 'string', 'max:100'],
+            'industry' => ['required', 'string', 'max:120'],
+            'slug' => ['nullable', 'string', 'max:180'],
+            'headline' => ['required', 'string', 'max:255'],
+            'subheadline' => ['nullable', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string'],
+            'highlights' => ['nullable', 'array'],
+            'status' => ['nullable', 'in:draft,published'],
+        ]);
+
+        $slug = Str::slug(($data['slug'] ?? '') ?: ($data['industry'] . '-' . $data['city']));
+        $payload = [
+            'slug' => $slug,
+            'city' => $data['city'],
+            'industry' => $data['industry'],
+            'headline' => $data['headline'],
+            'subheadline' => $data['subheadline'] ?? '',
+            'meta_title' => ($data['meta_title'] ?? '') ?: ($data['headline'] . ' | Ambons Systems'),
+            'meta_description' => ($data['meta_description'] ?? '') ?: ($data['subheadline'] ?? ''),
+            'highlights' => $data['highlights'] ?? [],
+            'status' => $data['status'] ?? 'published',
+        ];
+
+        $page = !empty($data['id']) ? PseoPage::findOrFail($data['id']) : new PseoPage();
+        $page->fill($payload)->save();
+
+        return response()->json(['message' => "pSEO page saved: /{$page->slug}", 'data' => $page]);
+    }
+
+    public function deletePseoPage(Request $request, PseoPage $pseoPage): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $pseoPage->delete();
+        return response()->json(['message' => 'pSEO page removed']);
+    }
+
+    public function generateSitemap(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $xml = PublicMarketingController::buildSitemapXml();
+        file_put_contents(public_path('sitemap.xml'), $xml);
+
+        return response()->json([
+            'message' => 'XML Sitemap generated successfully',
+            'url' => url('/sitemap.xml'),
+            'urls_count' => substr_count($xml, '<url>'),
+        ]);
+    }
+
+    /**
+     * E. Blogs & Content CMS
+     */
+    public function blogs(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        MarketingSeeder::ensureSeeded();
+        return response()->json(['data' => Blog::orderByDesc('created_at')->get()]);
+    }
+
+    public function saveBlog(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'title' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:180'],
+            'category' => ['nullable', 'string', 'max:80'],
+            'excerpt' => ['nullable', 'string'],
+            'content' => ['required', 'string'],
+            'featured_image' => ['nullable', 'string', 'max:500'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string'],
+            'faq_json' => ['nullable', 'array'],
+            'status' => ['required', 'in:draft,published'],
+        ]);
+
+        $blog = !empty($data['id']) ? Blog::findOrFail($data['id']) : new Blog();
+        $slug = Str::slug(($data['slug'] ?? '') ?: $data['title']);
+        $cleanHtml = preg_replace('/<\s*(script|iframe|object|embed|style)[^>]*>.*?<\s*\/\s*\1\s*>/is', '', $data['content']) ?? $data['content'];
+        $cleanHtml = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $cleanHtml) ?? $cleanHtml;
+        $cleanHtml = preg_replace('/javascript\s*:/i', '', $cleanHtml) ?? $cleanHtml;
+        $blog->fill([
+            'title' => $data['title'],
+            'slug' => $slug,
+            'category' => ($data['category'] ?? '') ?: 'Engineering',
+            'excerpt' => ($data['excerpt'] ?? '') ?: Str::limit(strip_tags($cleanHtml), 160),
+            'content' => $cleanHtml,
+            'featured_image' => array_key_exists('featured_image', $data) ? $data['featured_image'] : $blog->featured_image,
+            'meta_title' => ($data['meta_title'] ?? '') ?: $data['title'],
+            'meta_description' => ($data['meta_description'] ?? '') ?: ($data['excerpt'] ?? ''),
+            'faq_json' => $data['faq_json'] ?? [],
+            'status' => $data['status'],
+            'published_at' => $data['status'] === 'published' ? ($blog->published_at ?? now()) : null,
+        ])->save();
+
+        return response()->json(['message' => 'Blog post saved', 'data' => $blog]);
+    }
+
+    public function deleteBlog(Request $request, Blog $blog): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $blog->delete();
+        return response()->json(['message' => 'Blog post deleted']);
+    }
+
+    public function uploadBlogImage(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+
+        $request->validate([
+            'image' => ['required', 'file', 'max:5120', 'mimes:png,jpg,jpeg,webp,gif,svg'],
+        ]);
+
+        $file = $request->file('image');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $dir = public_path('uploads/blogs');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $filename = 'blog-' . time() . '-' . Str::random(5) . '.' . $ext;
+        $file->move($dir, $filename);
+
+        return response()->json([
+            'url' => '/uploads/blogs/' . $filename,
+            'message' => 'Image uploaded',
+        ]);
+    }
+
+    /**
+     * F. WhatsApp Marketing
+     */
+    public function whatsapp(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        MarketingSeeder::ensureSeeded();
+
+        return response()->json([
+            'settings' => MarketingSetting::where('group', 'whatsapp')->get()->keyBy('key'),
+            'templates' => WhatsappTemplate::orderByDesc('created_at')->get(),
+            'leads' => EmailSubscriber::orderByDesc('created_at')->limit(50)->get(),
+        ]);
+    }
+
+    public function saveWhatsappTemplate(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'name' => ['required', 'string', 'max:120'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'body' => ['required', 'string'],
+        ]);
+
+        $tpl = !empty($data['id']) ? WhatsappTemplate::findOrFail($data['id']) : new WhatsappTemplate();
+        $tpl->fill([
+            'name' => $data['name'],
+            'category' => ($data['category'] ?? '') ?: 'Outreach',
+            'body' => $data['body'],
+        ])->save();
+
+        return response()->json(['message' => 'WhatsApp template saved', 'data' => $tpl]);
+    }
+
+    public function deleteWhatsappTemplate(Request $request, WhatsappTemplate $template): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $template->delete();
+        return response()->json(['message' => 'WhatsApp template deleted']);
+    }
+
+    public function logWhatsappClick(Request $request, WhatsappTemplate $template): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $template->increment('click_count');
+        return response()->json(['click_count' => $template->click_count]);
+    }
+
+    /**
+     * F2. WhatsApp Live Inbox & 24/7 Auto-Responder
+     */
+    public function whatsappInbox(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        WhatsappCloudService::ensureDefaultsSeeded();
+
+        $conversations = WhatsappConversation::orderByDesc('last_message_at')
+            ->orderByDesc('id')
+            ->limit(60)
+            ->get();
+
+        $autoReplies = WhatsappAutoReply::orderBy('sort_order')->orderBy('id')->get();
+        $botEnabled = MarketingSetting::getVal('wa_bot_247_enabled', '1') === '1';
+        $verifyToken = MarketingSetting::getVal('wa_verify_token', 'ambons_wa_247_verify');
+        $cloudConnected = trim((string) MarketingSetting::getVal('wa_phone_number_id', '')) !== ''
+            && trim((string) MarketingSetting::getVal('wa_access_token', '')) !== '';
+
+        return response()->json([
+            'conversations' => $conversations,
+            'unread_total' => (int) $conversations->sum('unread_count'),
+            'auto_replies' => $autoReplies,
+            'bot_247_enabled' => $botEnabled,
+            'webhook_url' => url('/api/webhook/whatsapp'),
+            'verify_token' => $verifyToken,
+            'cloud_connected' => $cloudConnected,
+        ]);
+    }
+
+    public function whatsappMessages(Request $request, WhatsappConversation $conversation): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        if ($conversation->unread_count > 0) {
+            $conversation->update(['unread_count' => 0]);
+        }
+
+        return response()->json([
+            'conversation' => $conversation->fresh(),
+            'messages' => $conversation->messages()->get(),
+        ]);
+    }
+
+    public function whatsappReply(Request $request, WhatsappConversation $conversation): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $msg = WhatsappCloudService::sendText($conversation, trim($data['body']), 'admin');
+
+        return response()->json([
+            'message' => $msg->delivery_status === 'sent' ? 'Reply sent via WhatsApp Cloud API' : 'Reply saved in live chat',
+            'data' => $msg,
+            'conversation' => $conversation->fresh(),
+        ]);
+    }
+
+    public function whatsappStartChat(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:32'],
+            'contact_name' => ['nullable', 'string', 'max:160'],
+            'message' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $phone = WhatsappCloudService::normalizePhone($data['phone']);
+        $conv = WhatsappConversation::firstOrCreate(
+            ['phone' => $phone],
+            [
+                'contact_name' => trim((string) ($data['contact_name'] ?? '')) ?: $phone,
+                'status' => 'open',
+                'unread_count' => 0,
+                'last_message_at' => now(),
+            ]
+        );
+
+        if (!empty($data['message'])) {
+            WhatsappCloudService::sendText($conv, trim($data['message']), 'admin');
+        }
+
+        return response()->json([
+            'message' => 'Chat ready',
+            'conversation' => $conv->fresh(),
+        ]);
+    }
+
+    public function getAiBotConfig(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        return response()->json(OpenAiChatService::getConfigForAdmin());
+    }
+
+    public function saveAiBotConfig(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'api_key' => ['nullable', 'string', 'max:255'],
+            'clear_api_key' => ['nullable', 'boolean'],
+            'model' => ['required', 'string', 'max:60'],
+            'temperature' => ['required', 'numeric', 'min:0', 'max:0.7'],
+            'rules' => ['required', 'string', 'max:10000'],
+            'knowledge' => ['required', 'string', 'max:40000'],
+            'fallback' => ['required', 'string', 'max:1000'],
+        ]);
+
+        MarketingSetting::setVal('openai_enabled', $data['enabled'] ? '1' : '0', $data['enabled'], 'openai');
+        MarketingSetting::setVal('openai_model', trim($data['model']), true, 'openai');
+        MarketingSetting::setVal('openai_temperature', (string) $data['temperature'], true, 'openai');
+        MarketingSetting::setVal('openai_rules', trim($data['rules']), true, 'openai');
+        MarketingSetting::setVal('openai_knowledge', trim($data['knowledge']), true, 'openai');
+        MarketingSetting::setVal('openai_fallback', trim($data['fallback']), true, 'openai');
+
+        if (!empty($data['clear_api_key'])) {
+            MarketingSetting::setVal('openai_api_key', '', false, 'openai');
+        } elseif (!empty($data['api_key'])) {
+            MarketingSetting::setVal('openai_api_key', trim($data['api_key']), true, 'openai');
+        }
+
+        return response()->json([
+            'message' => 'OpenAI 24/7 Bot config & control rules saved!',
+            'config' => OpenAiChatService::getConfigForAdmin(),
+        ]);
+    }
+
+    public function uploadAiKnowledgeFile(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $request->validate([
+            'file' => ['required', 'file', 'max:2048'],
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (!in_array($ext, ['txt', 'md', 'csv', 'json'], true)) {
+            return response()->json(['message' => 'Only .txt, .md, .csv or .json control files are allowed.'], 422);
+        }
+
+        $content = trim((string) file_get_contents($file->getRealPath()));
+        if ($content === '') {
+            return response()->json(['message' => 'Uploaded control file is empty.'], 422);
+        }
+
+        $content = mb_substr($content, 0, 40000);
+        MarketingSetting::setVal('openai_knowledge', $content, true, 'openai');
+
+        return response()->json([
+            'message' => 'Control file loaded into AI Knowledge Base!',
+            'knowledge' => $content,
+        ]);
+    }
+
+    public function saveWhatsappAutoReply(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'keyword' => ['required', 'string', 'max:160'],
+            'reply_text' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $rule = WhatsappAutoReply::create([
+            'keyword' => trim($data['keyword']),
+            'reply_text' => trim($data['reply_text']),
+            'is_active' => true,
+            'sort_order' => trim($data['keyword']) === '*' ? 99 : 10,
+        ]);
+
+        return response()->json(['message' => '24/7 Auto-reply rule added', 'data' => $rule]);
+    }
+
+    public function toggleWhatsappAutoReply(Request $request, WhatsappAutoReply $autoReply): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $autoReply->update(['is_active' => !$autoReply->is_active]);
+        return response()->json(['message' => 'Rule updated', 'data' => $autoReply]);
+    }
+
+    public function deleteWhatsappAutoReply(Request $request, WhatsappAutoReply $autoReply): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $autoReply->delete();
+        return response()->json(['message' => 'Rule deleted']);
+    }
+
+    /**
+     * G. Email Marketing
+     */
+    public function email(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        MarketingSeeder::ensureSeeded();
+        EmailBuilderService::ensureDefaultsSeeded();
+
+        $site = SiteContent::first();
+        $niches = collect($site?->marquee_fields ?? [])
+            ->map(fn ($item) => is_array($item) ? trim((string) ($item['label'] ?? '')) : trim((string) $item))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($niches)) {
+            $niches = ['Medical stores', 'E-commerce', 'Schools', 'Restaurants', 'Real estate', 'Billing and POS', 'Mobile apps'];
+        }
+        if (!in_array('Other / General', $niches, true)) {
+            $niches[] = 'Other / General';
+        }
+
+        return response()->json([
+            'settings' => MarketingSetting::where('group', 'email')->get()->keyBy('key'),
+            'templates' => EmailTemplate::orderByDesc('created_at')->get(),
+            'subscribers' => EmailSubscriber::orderByDesc('created_at')->get(),
+            'niches' => $niches,
+            'site_logo_url' => $site?->brand['footer_logo_url'] ?? $site?->brand['logo_url'] ?? '',
+            'defaults' => [
+                'header_html' => EmailBuilderService::defaultHeaderHtml(),
+                'signature_html' => EmailBuilderService::defaultSignatureHtml(),
+                'footer_html' => EmailBuilderService::defaultFooterHtml(),
+            ],
+        ]);
+    }
+
+    public function uploadEmailLogo(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $request->validate([
+            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:3072'],
+        ]);
+
+        $file = $request->file('logo');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $dir = public_path('uploads/email');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $filename = 'email-logo-' . time() . '-' . Str::random(4) . '.' . $ext;
+        $file->move($dir, $filename);
+        $url = '/uploads/email/' . $filename;
+
+        MarketingSetting::setVal('email_logo_url', $url, true, 'email');
+
+        return response()->json([
+            'message' => 'Email logo uploaded!',
+            'url' => $url,
+        ]);
+    }
+
+    /**
+     * G2. Real Email Inbox (Receive via IMAP / Webhook, Read, Direct Reply & Compose)
+     */
+    public function emailInbox(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        EmailBuilderService::ensureDefaultsSeeded();
+
+        $folder = $request->query('folder', 'all');
+        $q = EmailMessage::query()->orderByDesc('received_at')->orderByDesc('id');
+        if (in_array($folder, ['inbox', 'sent'], true)) {
+            $q->where('folder', $folder);
+        }
+
+        return response()->json([
+            'messages' => $q->limit(200)->get(),
+            'unread_count' => EmailMessage::where('folder', 'inbox')->where('is_read', false)->count(),
+            'inbound_webhook_url' => url('/api/webhook/email'),
+            'imap_available' => function_exists('imap_open'),
+        ]);
+    }
+
+    public function sendDirectEmail(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'to_email' => ['required', 'email', 'max:190'],
+            'subject' => ['required', 'string', 'max:255'],
+            'body_html' => ['required', 'string'],
+            'include_header' => ['nullable', 'boolean'],
+            'include_signature' => ['nullable', 'boolean'],
+            'include_footer' => ['nullable', 'boolean'],
+        ]);
+
+        $tempTpl = new EmailTemplate([
+            'subject' => $data['subject'],
+            'html_body' => $data['body_html'],
+            'include_header' => array_key_exists('include_header', $data) ? (bool) $data['include_header'] : true,
+            'include_signature' => array_key_exists('include_signature', $data) ? (bool) $data['include_signature'] : true,
+            'include_footer' => array_key_exists('include_footer', $data) ? (bool) $data['include_footer'] : true,
+        ]);
+
+        $assembled = EmailBuilderService::assembleHtml($tempTpl, null, $data['to_email']);
+        $fromEmail = MarketingSetting::getValue('smtp_from_email', 'info@ambons.com');
+        $fromName = MarketingSetting::getValue('smtp_from_name', 'Ambons Systems');
+
+        $sentViaMail = false;
+        try {
+            \Illuminate\Support\Facades\Mail::html($assembled, function ($m) use ($data, $fromEmail, $fromName) {
+                $m->to($data['to_email'])->from($fromEmail, $fromName)->subject($data['subject']);
+            });
+            $sentViaMail = true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Direct email send fallback: ' . $e->getMessage());
+        }
+
+        $saved = EmailMessage::create([
+            'folder' => 'sent',
+            'from_name' => $fromName,
+            'from_email' => $fromEmail,
+            'to_email' => $data['to_email'],
+            'subject' => $data['subject'],
+            'body_html' => $assembled,
+            'is_read' => true,
+            'received_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => $sentViaMail ? 'Email sent & saved in Sent folder!' : 'Email logged in Sent folder (configure SMTP to deliver externally).',
+            'data' => $saved,
+        ], 201);
+    }
+
+    public function markEmailRead(Request $request, EmailMessage $emailMessage): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $emailMessage->update(['is_read' => true]);
+        return response()->json(['data' => $emailMessage]);
+    }
+
+    public function deleteEmailMessage(Request $request, EmailMessage $emailMessage): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $emailMessage->delete();
+        return response()->json(['message' => 'Email deleted']);
+    }
+
+    public function syncImapInbox(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        if (!function_exists('imap_open')) {
+            return response()->json([
+                'message' => 'PHP IMAP extension is not installed on this server. Use the 24/7 Inbound Email Webhook URL instead.',
+            ], 422);
+        }
+
+        $host = trim((string) MarketingSetting::getVal('imap_host', ''));
+        $port = trim((string) MarketingSetting::getVal('imap_port', '993'));
+        $user = trim((string) MarketingSetting::getVal('imap_username', ''));
+        $pass = (string) MarketingSetting::getVal('imap_password', '');
+
+        if ($host === '' || $user === '' || $pass === '') {
+            return response()->json(['message' => 'Configure IMAP Host, Username & Password in Email Settings first.'], 422);
+        }
+
+        $mailbox = "{{$host}:{$port}/imap/ssl}INBOX";
+        $inbox = @imap_open($mailbox, $user, $pass);
+        if (!$inbox) {
+            return response()->json(['message' => 'IMAP connection failed: ' . (imap_last_error() ?: 'check credentials')], 422);
+        }
+
+        $imported = 0;
+        $nums = @imap_search($inbox, 'ALL') ?: [];
+        foreach (array_slice(array_reverse($nums), 0, 20) as $num) {
+            $ov = @imap_fetch_overview($inbox, (string) $num, 0);
+            $meta = $ov[0] ?? null;
+            if (!$meta) continue;
+            $uid = (string) ($meta->message_id ?? "imap-{$num}");
+            if (EmailMessage::where('message_uid', $uid)->exists()) continue;
+
+            $body = (string) (@imap_fetchbody($inbox, $num, '1.2') ?: @imap_fetchbody($inbox, $num, '1'));
+            $fromRaw = (string) ($meta->from ?? 'unknown@sender.com');
+            preg_match('/<([^>]+)>/', $fromRaw, $m);
+            $fromEmail = $m[1] ?? trim($fromRaw);
+            $fromName = trim(preg_replace('/<[^>]+>/', '', $fromRaw)) ?: $fromEmail;
+
+            EmailMessage::create([
+                'folder' => 'inbox',
+                'from_name' => $fromName,
+                'from_email' => $fromEmail,
+                'to_email' => $user,
+                'subject' => (string) ($meta->subject ?? '(No subject)'),
+                'body_html' => nl2br(e(trim($body))),
+                'is_read' => !empty($meta->seen),
+                'message_uid' => $uid,
+                'received_at' => !empty($meta->date) ? date('Y-m-d H:i:s', strtotime($meta->date)) : now(),
+            ]);
+            $imported++;
+        }
+        @imap_close($inbox);
+
+        return response()->json(['message' => "IMAP synced: {$imported} new email(s) imported.", 'imported' => $imported]);
+    }
+
+    /**
+     * POST /api/webhook/email — 24/7 Inbound Email Webhook (Mailgun / Postmark / Resend / Cloudflare).
+     */
+    public function receiveInboundEmailWebhook(Request $request): JsonResponse
+    {
+        $fromEmail = (string) ($request->input('from_email') ?: $request->input('sender') ?: $request->input('From') ?: '');
+        if ($fromEmail === '' && $request->filled('from')) {
+            $raw = (string) $request->input('from');
+            preg_match('/<([^>]+)>/', $raw, $m);
+            $fromEmail = $m[1] ?? trim($raw);
+        }
+        if ($fromEmail === '') {
+            return response()->json(['message' => 'Missing sender email'], 422);
+        }
+
+        $fromName = (string) ($request->input('from_name') ?: $request->input('FromName') ?: $fromEmail);
+        $subject = (string) ($request->input('subject') ?: $request->input('Subject') ?: '(No subject)');
+        $body = (string) ($request->input('body_html') ?: $request->input('html') ?: $request->input('HtmlBody') ?: nl2br(e((string) ($request->input('text') ?: $request->input('TextBody') ?: ''))));
+
+        $msg = EmailMessage::create([
+            'folder' => 'inbox',
+            'from_name' => $fromName,
+            'from_email' => $fromEmail,
+            'to_email' => (string) ($request->input('to') ?: $request->input('To') ?: MarketingSetting::getVal('smtp_from_email', 'info@ambons.com')),
+            'subject' => $subject,
+            'body_html' => $body ?: '<p>(Empty email)</p>',
+            'is_read' => false,
+            'received_at' => now(),
+        ]);
+
+        return response()->json(['status' => 'ok', 'id' => $msg->id], 201);
+    }
+
+    public function saveEmailTemplate(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'name' => ['required', 'string', 'max:120'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'subject' => ['required', 'string', 'max:255'],
+            'html_body' => ['required', 'string'],
+            'include_header' => ['nullable', 'boolean'],
+            'include_signature' => ['nullable', 'boolean'],
+            'include_footer' => ['nullable', 'boolean'],
+        ]);
+
+        $tpl = !empty($data['id']) ? EmailTemplate::findOrFail($data['id']) : new EmailTemplate();
+        $tpl->fill([
+            'name' => $data['name'],
+            'category' => trim((string) ($data['category'] ?? '')) ?: 'General',
+            'subject' => $data['subject'],
+            'html_body' => $data['html_body'],
+            'include_header' => array_key_exists('include_header', $data) ? (bool) $data['include_header'] : true,
+            'include_signature' => array_key_exists('include_signature', $data) ? (bool) $data['include_signature'] : true,
+            'include_footer' => array_key_exists('include_footer', $data) ? (bool) $data['include_footer'] : true,
+        ])->save();
+
+        return response()->json(['message' => 'HTML Email template saved', 'data' => $tpl]);
+    }
+
+    public function deleteEmailTemplate(Request $request, EmailTemplate $template): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $template->delete();
+        return response()->json(['message' => 'Email template deleted']);
+    }
+
+    public function addSubscriber(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'name' => ['nullable', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        $sub = EmailSubscriber::updateOrCreate(
+            ['email' => strtolower(trim($data['email']))],
+            ['name' => $data['name'] ?? '', 'phone' => $data['phone'] ?? '', 'source' => 'manual', 'status' => 'active']
+        );
+
+        return response()->json(['message' => 'Subscriber added', 'data' => $sub], 201);
+    }
+
+    public function deleteSubscriber(Request $request, EmailSubscriber $subscriber): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $subscriber->delete();
+        return response()->json(['message' => 'Subscriber removed']);
+    }
+
+    public function sendCampaign(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $data = $request->validate([
+            'template_id' => ['required', 'integer', 'exists:email_templates,id'],
+        ]);
+
+        $count = EmailSubscriber::where('status', 'active')->count();
+        if ($count === 0) {
+            return response()->json(['message' => 'No active subscribers to send to.'], 422);
+        }
+
+        SendMarketingCampaignJob::dispatch((int) $data['template_id']);
+
+        return response()->json([
+            'message' => "Email campaign queued for {$count} active subscriber" . ($count === 1 ? '' : 's'),
+            'queued_count' => $count,
+        ]);
+    }
+
+    /**
+     * H. Brand / Client Logo Marquee CRUD
+     */
+    public function brands(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        MarketingSeeder::ensureSeeded();
+
+        return response()->json([
+            'data' => BrandLogo::orderBy('sort_order')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function saveBrand(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'name' => ['required', 'string', 'max:120'],
+            'website_url' => ['nullable', 'string', 'max:500'],
+            'sort_order' => ['nullable', 'integer'],
+            'is_active' => ['nullable'],
+            'logo' => ['nullable', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp,svg'],
+        ]);
+
+        $brand = !empty($data['id']) ? BrandLogo::findOrFail($data['id']) : new BrandLogo();
+        $logoPath = $brand->logo_path ?? '';
+
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+            $dir = public_path('uploads/brands');
+            if (!is_dir($dir)) mkdir($dir, 0755, true);
+            $filename = Str::slug($data['name']) . '-' . time() . '.' . $ext;
+            $file->move($dir, $filename);
+            $logoPath = '/uploads/brands/' . $filename;
+        } elseif ($logoPath === '') {
+            // Generate clean SVG badge if user added brand without uploading file
+            $dir = public_path('uploads/brands');
+            if (!is_dir($dir)) mkdir($dir, 0755, true);
+            $file = Str::slug($data['name']) . '-' . time() . '.svg';
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="56" viewBox="0 0 200 56">'
+                . '<rect x="2" y="8" width="40" height="40" rx="12" fill="#2f3fe6"/>'
+                . '<text x="22" y="34" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,sans-serif" font-weight="800" font-size="18" fill="#ffffff">' . strtoupper(substr($data['name'], 0, 2)) . '</text>'
+                . '<text x="52" y="34" font-family="Plus Jakarta Sans,Inter,sans-serif" font-weight="800" font-size="15" fill="#0d0f1a">' . htmlspecialchars($data['name'], ENT_XML1) . '</text>'
+                . '</svg>';
+            file_put_contents($dir . DIRECTORY_SEPARATOR . $file, $svg);
+            $logoPath = '/uploads/brands/' . $file;
+        }
+
+        $brand->fill([
+            'name' => $data['name'],
+            'logo_path' => $logoPath,
+            'website_url' => ($data['website_url'] ?? '') ?: null,
+            'sort_order' => isset($data['sort_order']) ? (int) $data['sort_order'] : ($brand->exists ? $brand->sort_order : (BrandLogo::max('sort_order') + 1)),
+            'is_active' => array_key_exists('is_active', $data) ? filter_var($data['is_active'], FILTER_VALIDATE_BOOLEAN) : ($brand->exists ? $brand->is_active : true),
+        ])->save();
+
+        return response()->json(['message' => 'Brand logo saved', 'data' => $brand]);
+    }
+
+    public function updateBrand(Request $request, BrandLogo $brandLogo): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $updates = [];
+        if ($request->has('is_active')) $updates['is_active'] = (bool) $request->input('is_active');
+        if ($request->has('sort_order')) $updates['sort_order'] = (int) $request->input('sort_order');
+        $brandLogo->update($updates);
+
+        return response()->json(['message' => 'Brand updated', 'data' => $brandLogo->fresh()]);
+    }
+
+    public function deleteBrand(Request $request, BrandLogo $brandLogo): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $brandLogo->delete();
+        return response()->json(['message' => 'Brand logo deleted']);
+    }
+
+    /**
+     * I. Client Reviews Marquee CRUD
+     */
+    public function reviews(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        MarketingSeeder::ensureSeeded();
+
+        return response()->json([
+            'data' => Review::orderByDesc('created_at')->get(),
+        ]);
+    }
+
+    public function saveReview(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'client_name' => ['required', 'string', 'max:120'],
+            'business_name' => ['required', 'string', 'max:180'],
+            'industry' => ['required', 'string', 'max:80'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'review_text' => ['required', 'string', 'max:1000'],
+            'is_active' => ['nullable'],
+            'avatar' => ['nullable', 'file', 'max:2048', 'mimes:png,jpg,jpeg,webp'],
+        ]);
+
+        $review = !empty($data['id']) ? Review::findOrFail($data['id']) : new Review();
+        $avatarPath = $review->avatar_path;
+
+        if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+            $dir = public_path('uploads/avatars');
+            if (!is_dir($dir)) mkdir($dir, 0755, true);
+            $filename = Str::slug($data['client_name']) . '-' . time() . '.' . $ext;
+            $file->move($dir, $filename);
+            $avatarPath = '/uploads/avatars/' . $filename;
+        }
+
+        $review->fill([
+            'client_name' => $data['client_name'],
+            'business_name' => $data['business_name'],
+            'industry' => $data['industry'],
+            'rating' => (int) $data['rating'],
+            'review_text' => $data['review_text'],
+            'avatar_path' => $avatarPath,
+            'is_active' => array_key_exists('is_active', $data) ? filter_var($data['is_active'], FILTER_VALIDATE_BOOLEAN) : ($review->exists ? $review->is_active : true),
+        ])->save();
+
+        return response()->json(['message' => 'Client review saved', 'data' => $review]);
+    }
+
+    public function updateReview(Request $request, Review $review): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        if ($request->has('is_active')) {
+            $review->update(['is_active' => (bool) $request->input('is_active')]);
+        }
+        return response()->json(['message' => 'Review updated', 'data' => $review->fresh()]);
+    }
+
+    public function deleteReview(Request $request, Review $review): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $review->delete();
+        return response()->json(['message' => 'Client review deleted']);
+    }
+}

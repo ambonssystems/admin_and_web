@@ -1,0 +1,394 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AdminUser;
+use App\Models\ChatLead;
+use App\Models\CustomPage;
+use Database\Seeders\AmbonsCmsSeeder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class AdminController extends Controller
+{
+    private function requireAuth(Request $request): ?JsonResponse
+    {
+        if (!$request->session()->get('ambons_admin_logged_in', false)) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+        return null;
+    }
+
+    public function index(Request $request): View
+    {
+        $site = AmbonsCmsSeeder::ensureSeeded();
+        $defaultAdmin = AdminUser::ensureDefaultAdmin();
+        $authenticated = (bool) $request->session()->get('ambons_admin_logged_in', false);
+        $admin = $authenticated
+            ? (AdminUser::find($request->session()->get('ambons_admin_id')) ?: $defaultAdmin)
+            : null;
+
+        return view('admin.index', [
+            'site' => $site,
+            'authenticated' => $authenticated,
+            'adminUser' => $admin,
+        ]);
+    }
+
+    public function login(Request $request): JsonResponse
+    {
+        AdminUser::ensureDefaultAdmin();
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:180'],
+            'password' => ['required', 'string', 'min:6', 'max:120'],
+        ]);
+
+        $admin = AdminUser::where('email', strtolower(trim($data['email'])))->first();
+
+        if (!$admin || !Hash::check($data['password'], $admin->password)) {
+            return response()->json(['message' => 'Invalid admin email or password.'], 401);
+        }
+
+        $request->session()->regenerate();
+        $request->session()->put('ambons_admin_logged_in', true);
+        $request->session()->put('ambons_admin_id', $admin->id);
+        $admin->update(['last_login_at' => now()]);
+
+        return response()->json([
+            'authenticated' => true,
+            'site' => AmbonsCmsSeeder::ensureSeeded(),
+            'profile' => $admin->fresh(),
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $request->session()->forget(['ambons_admin_logged_in', 'ambons_admin_id']);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return response()->json(['authenticated' => false]);
+    }
+
+    public function getProfile(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $admin = AdminUser::find($request->session()->get('ambons_admin_id')) ?: AdminUser::ensureDefaultAdmin();
+        return response()->json(['profile' => $admin]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $admin = AdminUser::find($request->session()->get('ambons_admin_id')) ?: AdminUser::ensureDefaultAdmin();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:180', 'unique:admin_users,email,' . $admin->id],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'role' => ['nullable', 'string', 'max:80'],
+            'bio' => ['nullable', 'string', 'max:1000'],
+            'current_password' => ['nullable', 'string', 'max:120'],
+            'new_password' => ['nullable', 'string', 'min:8', 'max:120'],
+        ]);
+
+        $admin->name = trim($data['name']);
+        $admin->email = strtolower(trim($data['email']));
+        $admin->phone = trim((string) ($data['phone'] ?? '')) ?: null;
+        $admin->role = trim((string) ($data['role'] ?? '')) ?: 'Super Admin';
+        $admin->bio = trim((string) ($data['bio'] ?? '')) ?: null;
+
+        if (!empty($data['new_password'])) {
+            if (empty($data['current_password']) || !Hash::check($data['current_password'], $admin->password)) {
+                return response()->json(['message' => 'Current password is incorrect.'], 422);
+            }
+            $admin->password = Hash::make($data['new_password']);
+        }
+
+        $admin->save();
+
+        return response()->json([
+            'message' => 'Admin profile updated successfully!',
+            'profile' => $admin->fresh(),
+        ]);
+    }
+
+    public function uploadAvatar(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $request->validate([
+            'avatar' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:3072'],
+        ]);
+
+        $admin = AdminUser::find($request->session()->get('ambons_admin_id')) ?: AdminUser::ensureDefaultAdmin();
+        $file = $request->file('avatar');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $dir = public_path('uploads/admin');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        if ($admin->avatar_path && str_starts_with($admin->avatar_path, '/uploads/admin/')) {
+            $old = public_path(ltrim($admin->avatar_path, '/'));
+            if (is_file($old)) @unlink($old);
+        }
+
+        $filename = 'avatar-' . $admin->id . '-' . time() . '.' . $ext;
+        $file->move($dir, $filename);
+        $admin->update(['avatar_path' => '/uploads/admin/' . $filename]);
+
+        return response()->json([
+            'message' => 'Profile photo updated!',
+            'avatar_path' => $admin->avatar_path,
+            'profile' => $admin->fresh(),
+        ]);
+    }
+
+    public function getContent(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $site = AmbonsCmsSeeder::ensureSeeded();
+        $leads = ChatLead::orderByDesc('created_at')->limit(50)->get();
+
+        return response()->json([
+            'site' => $site,
+            'leads' => $leads,
+            'pages' => CustomPage::orderBy('sort_order')->orderBy('id')->get(),
+            'new_leads_count' => ChatLead::where('status', 'new')->count(),
+        ]);
+    }
+
+    public function updateSection(Request $request, string $section): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $allowed = [
+            'seo',
+            'brand',
+            'theme',
+            'hero',
+            'marquee_fields',
+            'services_section',
+            'how_section',
+            'contact_section',
+            'footer_section',
+            'chat_section',
+        ];
+
+        if (!in_array($section, $allowed, true)) {
+            return response()->json(['message' => 'Invalid section'], 422);
+        }
+
+        $payload = $request->input('data');
+        if (!is_array($payload)) {
+            return response()->json(['message' => 'Invalid section payload'], 422);
+        }
+
+        $site = AmbonsCmsSeeder::ensureSeeded();
+        $site->update([$section => $payload]);
+
+        return response()->json([
+            'message' => 'Saved & published to Ambons website',
+            'site' => $site->fresh(),
+        ]);
+    }
+
+    public function resetContent(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $site = AmbonsCmsSeeder::resetDefaults();
+
+        return response()->json([
+            'message' => 'Ambons website content reset to defaults',
+            'site' => $site,
+        ]);
+    }
+
+    public function updateLeadStatus(Request $request, ChatLead $lead): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $status = in_array($request->input('status'), ['new', 'read', 'replied'], true)
+            ? $request->input('status')
+            : 'read';
+
+        $lead->update(['status' => $status]);
+
+        return response()->json([
+            'message' => 'Lead status updated',
+            'lead' => $lead->fresh(),
+            'new_leads_count' => ChatLead::where('status', 'new')->count(),
+        ]);
+    }
+
+    public function destroyLead(Request $request, ChatLead $lead): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $lead->delete();
+
+        return response()->json([
+            'message' => 'Lead deleted',
+            'new_leads_count' => ChatLead::where('status', 'new')->count(),
+        ]);
+    }
+
+    public function uploadMedia(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $type = in_array($request->input('type'), ['logo', 'footer_logo', 'favicon'], true)
+            ? $request->input('type')
+            : 'logo';
+
+        $request->validate([
+            'file' => ['required', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp,svg,ico'],
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $dir = public_path('uploads/brand');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $filename = $type . '-' . time() . '.' . $ext;
+        $file->move($dir, $filename);
+        $url = '/uploads/brand/' . $filename;
+
+        $site = AmbonsCmsSeeder::ensureSeeded();
+        $brand = $site->brand ?? [];
+        $key = match ($type) {
+            'favicon' => 'favicon_url',
+            'footer_logo' => 'footer_logo_url',
+            default => 'logo_url',
+        };
+        $brand[$key] = $url;
+        $site->update(['brand' => $brand]);
+
+        $msg = match ($type) {
+            'favicon' => 'Favicon uploaded & applied',
+            'footer_logo' => 'Footer logo uploaded & applied',
+            default => 'Brand logo uploaded & applied to website and admin',
+        };
+
+        return response()->json([
+            'message' => $msg,
+            'url' => $url,
+            'site' => $site->fresh(),
+        ]);
+    }
+
+    public function deleteMedia(Request $request, string $type): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $key = match ($type) {
+            'favicon' => 'favicon_url',
+            'footer_logo' => 'footer_logo_url',
+            default => 'logo_url',
+        };
+        $site = AmbonsCmsSeeder::ensureSeeded();
+        $brand = $site->brand ?? [];
+        $brand[$key] = '';
+        $site->update(['brand' => $brand]);
+
+        return response()->json([
+            'message' => match ($type) {
+                'favicon' => 'Favicon removed',
+                'footer_logo' => 'Footer logo removed',
+                default => 'Logo removed (using text wordmark)',
+            },
+            'site' => $site->fresh(),
+        ]);
+    }
+
+    public function savePage(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+
+        $data = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'title' => ['required', 'string', 'max:200'],
+            'slug' => ['nullable', 'string', 'max:180'],
+            'footer_column' => ['nullable', 'in:legal,company'],
+            'content' => ['required', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string'],
+            'show_in_footer' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer'],
+        ]);
+
+        $page = !empty($data['id']) ? CustomPage::findOrFail($data['id']) : new CustomPage();
+        $slug = Str::slug(($data['slug'] ?? '') ?: $data['title']);
+
+        $page->fill([
+            'title' => $data['title'],
+            'slug' => $slug,
+            'footer_column' => $data['footer_column'] ?? 'legal',
+            'content' => $data['content'],
+            'meta_title' => ($data['meta_title'] ?? '') ?: ($data['title'] . ' | Ambons Systems'),
+            'meta_description' => $data['meta_description'] ?? '',
+            'show_in_footer' => array_key_exists('show_in_footer', $data) ? (bool) $data['show_in_footer'] : true,
+            'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
+            'sort_order' => isset($data['sort_order']) ? (int) $data['sort_order'] : ($page->exists ? $page->sort_order : (CustomPage::max('sort_order') + 1)),
+        ])->save();
+
+        return response()->json([
+            'message' => "Page saved: /{$page->slug}",
+            'data' => $page,
+            'pages' => CustomPage::orderBy('sort_order')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function togglePage(Request $request, CustomPage $customPage): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+        $updates = [];
+        if ($request->has('is_active')) $updates['is_active'] = (bool) $request->input('is_active');
+        if ($request->has('show_in_footer')) $updates['show_in_footer'] = (bool) $request->input('show_in_footer');
+        $customPage->update($updates);
+
+        return response()->json([
+            'message' => 'Page updated',
+            'pages' => CustomPage::orderBy('sort_order')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function destroyPage(Request $request, CustomPage $customPage): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) {
+            return $err;
+        }
+        $customPage->delete();
+        return response()->json([
+            'message' => 'Page deleted',
+            'pages' => CustomPage::orderBy('sort_order')->orderBy('id')->get(),
+        ]);
+    }
+}
+
