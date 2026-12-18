@@ -96,7 +96,8 @@ class AmbonsCmsTest extends TestCase
         $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /admin', false)->assertSee('Disallow: /api/', false);
         $this->get('/llms.txt')->assertOk()->assertSee('Ambons Systems', false);
         $this->get('/sitemap.xml')->assertOk()->assertSee('<urlset', false)->assertSee('/medical-store', false)->assertDontSee('/admin', false);
-        $this->get('/medical-store')->assertOk()->assertSee('Store panel demo', false);
+        $this->get('/medical-store')->assertOk()->assertSee('Arogya Medical Store', false);
+        $this->get('/medical-store/admin')->assertOk()->assertSee('Store panel demo', false);
         $this->get('/blog')->assertOk()->assertSee('Guides', false);
         $this->get('/play-privacy')->assertOk()->assertSee('Google Play App Privacy Policy');
         $this->get('/privacy-policy')->assertOk()->assertSee('Privacy Policy');
