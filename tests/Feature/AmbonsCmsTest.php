@@ -92,12 +92,10 @@ class AmbonsCmsTest extends TestCase
             'utm_source' => 'meta',
         ])->assertStatus(201)->assertJsonPath('ok', true);
 
-        // Public SEO / GEO / Blog / Medical Store Demo / Legal endpoints (no /admin in sitemap!)
+        // Public SEO / GEO / Blog / Legal endpoints (no /admin in sitemap!)
         $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /admin', false)->assertSee('Disallow: /api/', false);
         $this->get('/llms.txt')->assertOk()->assertSee('Ambons Systems', false);
-        $this->get('/sitemap.xml')->assertOk()->assertSee('<urlset', false)->assertSee('/medical-store', false)->assertDontSee('/admin', false);
-        $this->get('/medical-store')->assertOk()->assertSee('Arogya Medical Store', false);
-        $this->get('/medical-store/admin')->assertOk()->assertSee('Store panel demo', false);
+        $this->get('/sitemap.xml')->assertOk()->assertSee('<urlset', false)->assertSee('/store-demo/demo-store', false)->assertDontSee('/admin', false);
         $this->get('/blog')->assertOk()->assertSee('Guides', false);
         $this->get('/play-privacy')->assertOk()->assertSee('Google Play App Privacy Policy');
         $this->get('/privacy-policy')->assertOk()->assertSee('Privacy Policy');

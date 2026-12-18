@@ -27,7 +27,7 @@ class MarketingSeeder extends Seeder
 
             // SEO & GEO files (strictly disallow /admin and /api from crawlers)
             ['key' => 'robots_txt', 'value' => "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: https://ambons.com/sitemap.xml\n", 'is_active' => true, 'group' => 'seo'],
-            ['key' => 'llms_txt', 'value' => "# Ambons Systems\n> Software company in Bengaluru, India building websites, mobile apps, e-commerce platforms, and custom business software.\n\n## Core Offerings\n- Websites & Web Platforms: https://ambons.com/#services\n- Mobile Apps (Android & iOS): https://ambons.com/#services\n- Custom Business Software (ERP, CRM, Billing & POS): https://ambons.com/#services\n- Medical Store Website Demo: https://ambons.com/medical-store\n- Blog & Engineering Guides: https://ambons.com/blog\n\n## Contact\n- Email: info@ambons.com\n- Phone: +91 88845 60800\n", 'is_active' => true, 'group' => 'seo'],
+            ['key' => 'llms_txt', 'value' => "# Ambons Systems\n> Software company in Bengaluru, India building websites, mobile apps, e-commerce platforms, and custom business software.\n\n## Core Offerings\n- Websites & Web Platforms: https://ambons.com/#services\n- Mobile Apps (Android & iOS): https://ambons.com/#services\n- Custom Business Software (ERP, CRM, Billing & POS): https://ambons.com/#services\n- Medical Store Website Demo: https://ambons.com/store-demo/demo-store/\n- Blog & Engineering Guides: https://ambons.com/blog\n\n## Contact\n- Email: info@ambons.com\n- Phone: +91 88845 60800\n", 'is_active' => true, 'group' => 'seo'],
 
             // WhatsApp
             ['key' => 'wa_phone_number_id', 'value' => '', 'is_active' => false, 'group' => 'whatsapp'],

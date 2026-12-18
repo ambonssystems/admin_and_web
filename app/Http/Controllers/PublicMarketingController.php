@@ -37,7 +37,7 @@ class PublicMarketingController extends Controller
     {
         $urls = [
             ['loc' => url('/'), 'priority' => '1.0'],
-            ['loc' => url('/medical-store'), 'priority' => '0.9'],
+            ['loc' => url('/store-demo/demo-store/'), 'priority' => '0.9'],
             ['loc' => url('/blog'), 'priority' => '0.8'],
         ];
 

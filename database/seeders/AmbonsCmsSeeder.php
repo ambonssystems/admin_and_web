@@ -26,7 +26,7 @@ class AmbonsCmsSeeder extends Seeder
                 'logo_height' => 36,
                 'favicon_url' => '',
                 'nav_highlight_label' => 'Medical store website',
-                'nav_highlight_url' => '/medical-store',
+                'nav_highlight_url' => '/store-demo/demo-store/',
                 'nav_services_label' => 'What we build',
                 'nav_how_label' => 'How we work',
                 'nav_contact_label' => 'Contact',

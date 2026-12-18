@@ -10,12 +10,6 @@ use Illuminate\Support\Facades\Route;
 
 // Ambons Systems Public Website (100% driven from Admin CMS DB)
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/medical-store', fn () => view('website.medical-store'))->name('medical.store.demo');
-Route::get('/medical-store/admin', function () {
-    $path = resource_path('views/demo/medical-store-admin.html');
-    abort_unless(is_file($path), 404);
-    return response(file_get_contents($path), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
-})->name('medical.store.admin.demo');
 Route::post('/api/chat', [HomeController::class, 'storeChat'])->name('chat.store');
 Route::post('/api/track', [MarketingApiController::class, 'track'])->name('marketing.track');
 
