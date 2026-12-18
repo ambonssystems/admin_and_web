@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/medical-store', fn () => view('website.medical-store'))->name('medical.store.demo');
 Route::get('/medical-store/admin', function () {
-    $path = public_path('medical-store/admin.html');
+    $path = resource_path('views/demo/medical-store-admin.html');
     abort_unless(is_file($path), 404);
     return response(file_get_contents($path), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
 })->name('medical.store.admin.demo');

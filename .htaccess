@@ -7,7 +7,10 @@ Options -Indexes
     RewriteRule ^(\.env|\.git|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.js) - [F,L,NC]
     RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/|$) - [F,L,NC]
 
-    # Route all web requests into Laravel's public/ directory (fixes 403 on cPanel/Hostinger/LiteSpeed)
+    # Allow direct access to standalone demo folder in public_html/store-demo/
+    RewriteCond %{REQUEST_URI} !^/store-demo(/|$)
+    # Route all other web requests into Laravel's public/ directory
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
+
