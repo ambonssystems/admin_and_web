@@ -62,6 +62,7 @@ class AdminController extends Controller
             'authenticated' => true,
             'site' => AmbonsCmsSeeder::ensureSeeded(),
             'profile' => $admin->fresh(),
+            'csrf_token' => csrf_token(),
         ]);
     }
 
@@ -70,7 +71,10 @@ class AdminController extends Controller
         $request->session()->forget(['ambons_admin_logged_in', 'ambons_admin_id']);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return response()->json(['authenticated' => false]);
+        return response()->json([
+            'authenticated' => false,
+            'csrf_token' => csrf_token(),
+        ]);
     }
 
     public function getProfile(Request $request): JsonResponse

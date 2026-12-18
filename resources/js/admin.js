@@ -4,7 +4,11 @@ export function initAmbonsAdmin() {
     const boot = window.__AMBONS_ADMIN__;
     if (!boot) return;
 
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const getCsrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const setCsrf = (tok) => {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta && tok) meta.content = tok;
+    };
     const ICON_OPTS = ['ecommerce', 'medical', 'restaurants', 'realestate', 'classifieds', 'schools', 'billing', 'mobile'];
     const PANELS = ['brand_hero', 'colors', 'marquee', 'services', 'how', 'contact_footer', 'pages', 'chat_leads'];
 
@@ -56,7 +60,7 @@ export function initAmbonsAdmin() {
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrf,
+                'X-CSRF-TOKEN': getCsrf(),
                 ...(opts.headers || {}),
             },
             ...opts,
@@ -330,6 +334,7 @@ export function initAmbonsAdmin() {
                     password: document.getElementById('loginPass').value,
                 }),
             });
+            if (res.csrf_token) setCsrf(res.csrf_token);
             state.site = res.site;
             setAuth(true);
             toast('Signed in to Ambons Admin');
@@ -341,7 +346,8 @@ export function initAmbonsAdmin() {
 
     async function doLogout() {
         try {
-            await api('/api/admin/logout', { method: 'POST' });
+            const res = await api('/api/admin/logout', { method: 'POST' });
+            if (res.csrf_token) setCsrf(res.csrf_token);
             setAuth(false);
             toast('Logged out');
         } catch (err) { toast(err.message); }
@@ -420,7 +426,7 @@ export function initAmbonsAdmin() {
             const res = await fetch('/api/admin/media', {
                 method: 'POST',
                 credentials: 'same-origin',
-                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': getCsrf() },
                 body: fd,
             });
             const data = await res.json().catch(() => ({}));
