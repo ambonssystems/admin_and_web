@@ -6,6 +6,8 @@ use App\Models\AdminUser;
 use App\Services\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
@@ -13,16 +15,22 @@ class AdminTwoFactorTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PASS = 'password12345';
+    private ?AdminUser $adm = null;
+    private ?string $pw = null;
+
+    private function pass(): string
+    {
+        return $this->pw ??= 'Pw-' . Str::random(20);
+    }
 
     private function admin(): AdminUser
     {
-        return AdminUser::ensureDefaultAdmin();
+        return $this->adm ??= AdminUser::factory()->create(['password' => Hash::make($this->pass())]);
     }
 
     private function signIn(): void
     {
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS])->assertOk()->assertJson(['authenticated' => true]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()])->assertOk()->assertJson(['authenticated' => true]);
     }
 
     private function enrol(): array
@@ -56,7 +64,7 @@ class AdminTwoFactorTest extends TestCase
         $a = $this->admin()->fresh();
         $this->assertFalse($a->two_factor_configured);
         $this->assertFalse($a->two_factor_enabled);
-        $this->postJson('/api/admin/2fa/enable', ['password' => self::PASS])->assertStatus(409);
+        $this->postJson('/api/admin/2fa/enable', ['password' => $this->pass()])->assertStatus(409);
     }
 
     public function test_reopening_setup_reuses_the_same_secret(): void
@@ -71,7 +79,7 @@ class AdminTwoFactorTest extends TestCase
     public function test_enrol_then_login_asks_for_code(): void
     {
         [$secret] = $this->enrol();
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS])->assertOk()->assertJson(['two_factor' => true])->assertJsonMissing(['authenticated' => true]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()])->assertOk()->assertJson(['two_factor' => true])->assertJsonMissing(['authenticated' => true]);
         $this->getJson('/api/admin/2fa')->assertStatus(401);
         $this->postJson('/api/admin/login/2fa', ['code' => Totp::code($secret, Totp::step() + 1)])->assertOk()->assertJson(['authenticated' => true]);
         $this->getJson('/api/admin/2fa')->assertOk();
@@ -80,7 +88,7 @@ class AdminTwoFactorTest extends TestCase
     public function test_wrong_code_is_refused_and_rate_limited(): void
     {
         [$secret] = $this->enrol();
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         for ($i = 0; $i < 5; $i++) {
             $this->postJson('/api/admin/login/2fa', ['code' => '111111'])->assertStatus(422);
         }
@@ -91,17 +99,17 @@ class AdminTwoFactorTest extends TestCase
     public function test_a_used_code_cannot_be_replayed(): void
     {
         [$secret] = $this->enrol(); // enrolment consumed the current step
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         $this->postJson('/api/admin/login/2fa', ['code' => Totp::code($secret, Totp::step())])->assertStatus(422);
     }
 
     public function test_recovery_code_works_once(): void
     {
         [, $codes] = $this->enrol();
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         $this->postJson('/api/admin/login/2fa', ['code' => $codes[0]])->assertOk()->assertJson(['authenticated' => true]);
         $this->postJson('/api/admin/logout');
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         $this->postJson('/api/admin/login/2fa', ['code' => $codes[0]])->assertStatus(422);
         $this->assertSame(7, count($this->admin()->fresh()->two_factor_recovery_codes));
     }
@@ -111,10 +119,10 @@ class AdminTwoFactorTest extends TestCase
         [$secret] = $this->enrol();
         $this->signIn2fa($secret);
         $this->postJson('/api/admin/2fa/disable', ['password' => 'wrong-password'])->assertStatus(422);
-        $this->postJson('/api/admin/2fa/disable', ['password' => self::PASS])->assertOk()->assertJson(['enabled' => false, 'configured' => true]);
+        $this->postJson('/api/admin/2fa/disable', ['password' => $this->pass()])->assertOk()->assertJson(['enabled' => false, 'configured' => true]);
         $this->assertSame($secret, $this->admin()->fresh()->two_factor_secret);
         $this->postJson('/api/admin/2fa/setup')->assertStatus(409); // no new QR for a configured admin
-        $this->postJson('/api/admin/2fa/enable', ['password' => self::PASS])->assertOk()->assertJson(['enabled' => true]);
+        $this->postJson('/api/admin/2fa/enable', ['password' => $this->pass()])->assertOk()->assertJson(['enabled' => true]);
         $this->assertSame($secret, $this->admin()->fresh()->two_factor_secret);
         $this->assertSame(1, AdminUser::count());
     }
@@ -123,7 +131,7 @@ class AdminTwoFactorTest extends TestCase
     {
         [$secret] = $this->enrol();
         $this->signIn2fa($secret);
-        $this->postJson('/api/admin/2fa/disable', ['password' => self::PASS])->assertOk();
+        $this->postJson('/api/admin/2fa/disable', ['password' => $this->pass()])->assertOk();
         $this->postJson('/api/admin/logout');
         $this->signIn();
     }
@@ -132,7 +140,7 @@ class AdminTwoFactorTest extends TestCase
     {
         [$secret] = $this->enrol();
         $this->signIn2fa($secret);
-        $this->postJson('/api/admin/2fa/reset', ['password' => self::PASS])->assertOk()->assertJson(['configured' => false, 'enabled' => false]);
+        $this->postJson('/api/admin/2fa/reset', ['password' => $this->pass()])->assertOk()->assertJson(['configured' => false, 'enabled' => false]);
         $new = $this->postJson('/api/admin/2fa/setup')->json('secret');
         $this->assertNotSame($secret, $new);
     }
@@ -140,7 +148,7 @@ class AdminTwoFactorTest extends TestCase
     public function test_remembered_device_skips_the_code_and_is_dropped_on_disable(): void
     {
         [$secret] = $this->enrol();
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         $r = $this->postJson('/api/admin/login/2fa', ['code' => Totp::code($secret, Totp::step() + 1), 'remember' => true])->assertOk();
         $cookie = collect($r->headers->getCookies())->first(fn ($c) => $c->getName() === 'ambons_admin_td');
         $this->assertNotNull($cookie);
@@ -148,10 +156,10 @@ class AdminTwoFactorTest extends TestCase
         $this->postJson('/api/admin/logout');
         $this->flushSession();
 
-        $this->call('POST', '/api/admin/login', [], ['ambons_admin_td' => $cookie->getValue()], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], json_encode(['email' => $this->admin()->email, 'password' => self::PASS]))
+        $this->call('POST', '/api/admin/login', [], ['ambons_admin_td' => $cookie->getValue()], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], json_encode(['email' => $this->admin()->email, 'password' => $this->pass()]))
             ->assertOk()->assertJson(['authenticated' => true]);
 
-        $this->postJson('/api/admin/2fa/disable', ['password' => self::PASS])->assertOk();
+        $this->postJson('/api/admin/2fa/disable', ['password' => $this->pass()])->assertOk();
         $this->assertSame(0, DB::table('admin_trusted_devices')->count());
     }
 
@@ -159,12 +167,12 @@ class AdminTwoFactorTest extends TestCase
     {
         $this->enrol();
         $this->withUnencryptedCookie('ambons_admin_td', 'not-a-real-token')
-            ->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS])->assertJson(['two_factor' => true]);
+            ->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()])->assertJson(['two_factor' => true]);
     }
 
     private function signIn2fa(string $secret): void
     {
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => self::PASS]);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         $this->postJson('/api/admin/login/2fa', ['code' => Totp::code($secret, Totp::step() + 1)])->assertOk();
     }
 
@@ -172,5 +180,14 @@ class AdminTwoFactorTest extends TestCase
     {
         parent::setUp();
         RateLimiter::clear('x');
+    }
+
+    public function test_no_admin_is_ever_created_by_itself(): void
+    {
+        $this->assertSame(0, AdminUser::count());
+        $this->get('/admin')->assertOk();
+        $this->postJson('/api/admin/login', ['email' => 'anyone@example.com', 'password' => 'whatever-123'])->assertStatus(401);
+        $this->getJson('/api/admin/profile')->assertStatus(401);
+        $this->assertSame(0, AdminUser::count());
     }
 }

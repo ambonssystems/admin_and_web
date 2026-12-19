@@ -25,11 +25,8 @@ class AdminController extends Controller
     public function index(Request $request): View
     {
         $site = AmbonsCmsSeeder::ensureSeeded();
-        $defaultAdmin = AdminUser::ensureDefaultAdmin();
-        $authenticated = (bool) $request->session()->get('ambons_admin_logged_in', false);
-        $admin = $authenticated
-            ? (AdminUser::find($request->session()->get('ambons_admin_id')) ?: $defaultAdmin)
-            : null;
+        $admin = $request->session()->get('ambons_admin_logged_in', false) ? AdminUser::find($request->session()->get('ambons_admin_id')) : null;
+        $authenticated = (bool) $admin;   // a signed-in session whose admin no longer exists is signed out
 
         return view('admin.index', [
             'site' => $site,
@@ -40,8 +37,6 @@ class AdminController extends Controller
 
     public function login(Request $request): JsonResponse
     {
-        AdminUser::ensureDefaultAdmin();
-
         $data = $request->validate([
             'email' => ['required', 'email', 'max:180'],
             'password' => ['required', 'string', 'min:6', 'max:120'],
@@ -90,14 +85,16 @@ class AdminController extends Controller
     public function getProfile(Request $request): JsonResponse
     {
         if ($err = $this->requireAuth($request)) return $err;
-        $admin = AdminUser::find($request->session()->get('ambons_admin_id')) ?: AdminUser::ensureDefaultAdmin();
+        $admin = AdminUser::find($request->session()->get('ambons_admin_id'));
+        if (!$admin) return response()->json(['message' => 'Please sign in again.'], 401);
         return response()->json(['profile' => $admin]);
     }
 
     public function updateProfile(Request $request): JsonResponse
     {
         if ($err = $this->requireAuth($request)) return $err;
-        $admin = AdminUser::find($request->session()->get('ambons_admin_id')) ?: AdminUser::ensureDefaultAdmin();
+        $admin = AdminUser::find($request->session()->get('ambons_admin_id'));
+        if (!$admin) return response()->json(['message' => 'Please sign in again.'], 401);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -137,7 +134,8 @@ class AdminController extends Controller
             'avatar' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:3072'],
         ]);
 
-        $admin = AdminUser::find($request->session()->get('ambons_admin_id')) ?: AdminUser::ensureDefaultAdmin();
+        $admin = AdminUser::find($request->session()->get('ambons_admin_id'));
+        if (!$admin) return response()->json(['message' => 'Please sign in again.'], 401);
         $file = $request->file('avatar');
         $ext = strtolower($file->getClientOriginalExtension());
         $dir = public_path('uploads/admin');

@@ -2,19 +2,27 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\ChatLead;
 use Database\Seeders\AmbonsCmsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AmbonsCmsTest extends TestCase
 {
     use RefreshDatabase;
 
+    private string $adminEmail;
+    private string $adminPass;
+
     protected function setUp(): void
     {
         parent::setUp();
         AmbonsCmsSeeder::resetDefaults();
+        $this->adminPass = 'Pw-' . Str::random(20);   // a fresh admin per test; nothing creates one by itself
+        $this->adminEmail = AdminUser::factory()->create(['password' => Hash::make($this->adminPass)])->email;
     }
 
     public function test_ambons_homepage_renders_exact_cms_content_and_saves_chat_leads(): void
@@ -46,8 +54,8 @@ class AmbonsCmsTest extends TestCase
 
         // AJAX Login
         $this->postJson('/api/admin/login', [
-            'email' => 'admin@ambos.com',
-            'password' => 'password12345',
+            'email' => $this->adminEmail,
+            'password' => $this->adminPass,
         ])->assertOk()->assertJsonPath('authenticated', true);
 
         // Fetch CMS content + leads
@@ -103,7 +111,7 @@ class AmbonsCmsTest extends TestCase
         $this->get('/refund-policy')->assertOk()->assertSee('Refund');
 
         // Authenticate Admin
-        $this->postJson('/api/admin/login', ['email' => 'admin@ambos.com', 'password' => 'password12345'])->assertOk();
+        $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
 
         // 1. Live Analytics
         $this->getJson('/api/admin/marketing/analytics')->assertOk()->assertJsonStructure(['kpis', 'sources', 'events']);
@@ -171,7 +179,7 @@ class AmbonsCmsTest extends TestCase
 
     public function test_medium_style_blog_editor_image_upload_and_command_blocks(): void
     {
-        $this->postJson('/api/admin/login', ['email' => 'admin@ambos.com', 'password' => 'password12345'])->assertOk();
+        $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
 
         // Upload inline/cover image via AJAX endpoint
         $fakeImg = \Illuminate\Http\UploadedFile::fake()->create('demo.svg', 1, 'image/svg+xml');
@@ -231,7 +239,7 @@ class AmbonsCmsTest extends TestCase
         ])->assertOk()->assertJsonPath('processed', 1);
 
         // 3. Admin logs in, sees live inbox + 24/7 bot reply, and sends manual reply
-        $this->postJson('/api/admin/login', ['email' => 'admin@ambos.com', 'password' => 'password12345'])->assertOk();
+        $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
         $inbox = $this->getJson('/api/admin/marketing/whatsapp/inbox')->assertOk();
         $conv = collect($inbox->json('conversations'))->firstWhere('phone', '+919911223344');
         $this->assertNotNull($conv);
@@ -256,7 +264,7 @@ class AmbonsCmsTest extends TestCase
 
     public function test_email_marketing_html_templates_niche_groups_and_header_footer_toggles(): void
     {
-        $this->postJson('/api/admin/login', ['email' => 'admin@ambos.com', 'password' => 'password12345'])->assertOk();
+        $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
 
         // Email endpoint returns pre-made editable defaults + Scrolling Niche Strip categories
         $emailData = $this->getJson('/api/admin/marketing/email')->assertOk();
@@ -288,7 +296,7 @@ class AmbonsCmsTest extends TestCase
 
     public function test_openai_website_chat_bot_config_and_control_file_upload(): void
     {
-        $this->postJson('/api/admin/login', ['email' => 'admin@ambos.com', 'password' => 'password12345'])->assertOk();
+        $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
 
         // Fetch defaults
         $this->getJson('/api/admin/ai-bot')
@@ -321,7 +329,7 @@ class AmbonsCmsTest extends TestCase
 
     public function test_system_db_git_status_and_toggleable_admin_terminal(): void
     {
-        $this->postJson('/api/admin/login', ['email' => 'admin@ambos.com', 'password' => 'password12345'])->assertOk();
+        $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
 
         // 1. DB & Git update status (Terminal is OFF by default for production safety)
         $this->getJson('/api/admin/system/status')
@@ -396,7 +404,7 @@ class AmbonsCmsTest extends TestCase
 
         // Wrong password must fail with 401
         $this->postJson('/api/admin/login', [
-            'email' => 'admin@ambos.com',
+            'email' => $this->adminEmail,
             'password' => 'wrong-password',
         ])->assertStatus(401);
 
@@ -409,13 +417,13 @@ class AmbonsCmsTest extends TestCase
 
         // Login with real credentials & test Admin Profile CRUD + Avatar upload
         $this->postJson('/api/admin/login', [
-            'email' => 'admin@ambos.com',
-            'password' => 'password12345',
+            'email' => $this->adminEmail,
+            'password' => $this->adminPass,
         ])->assertOk();
 
         $this->putJson('/api/admin/profile', [
             'name' => 'Ambons Super Admin',
-            'email' => 'admin@ambos.com',
+            'email' => $this->adminEmail,
             'phone' => '+91 88845 60800',
             'role' => 'Founder & Admin',
             'bio' => 'Managing Ambons Systems',

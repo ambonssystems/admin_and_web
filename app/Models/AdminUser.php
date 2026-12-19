@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class AdminUser extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'name',
         'email',
@@ -45,23 +46,6 @@ class AdminUser extends Model
     public function requiresTwoFactor(): bool
     {
         return $this->two_factor_enabled && $this->two_factor_configured;
-    }
-
-    public static function ensureDefaultAdmin(): self
-    {
-        $existing = static::first();
-        if ($existing) {
-            return $existing;
-        }
-
-        return static::create([
-            'name' => 'Ambons Admin',
-            'email' => 'admin@ambos.com',
-            'password' => Hash::make(config('app.admin_default_password') ?: Str::random(32)), // from .env ADMIN_DEFAULT_PASSWORD, else random (reset it via the DB/tinker)
-            'phone' => '+91 88845 60800',
-            'role' => 'Super Admin',
-            'bio' => 'Ambons Systems Administrator',
-        ]);
     }
 }
 
