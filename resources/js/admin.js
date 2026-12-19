@@ -461,7 +461,7 @@ export function initAmbonsAdmin() {
         const rmFav = document.getElementById('removeFaviconBtn');
         if (favBox) {
             favBox.innerHTML = favUrl
-                ? `<img src="${esc(favUrl)}" alt="Favicon" class="w-10 h-10 object-contain rounded-lg border border-line bg-paper p-1"><span class="text-xs font-mono text-mute truncate">${esc(favUrl)}</span>`
+                ? `<img src="${esc(favUrl)}" alt="Favicon" class="w-16 h-16 object-contain"><img src="${esc(favUrl)}" alt="" class="w-8 h-8 object-contain">`
                 : `<span class="text-xs text-mute">No custom favicon uploaded yet</span>`;
         }
         if (rmFav) rmFav.classList.toggle('hidden', !favUrl);

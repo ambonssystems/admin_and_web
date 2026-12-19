@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AdminUser extends Model
 {
@@ -56,7 +57,7 @@ class AdminUser extends Model
         return static::create([
             'name' => 'Ambons Admin',
             'email' => 'admin@ambos.com',
-            'password' => Hash::make('password12345'),
+            'password' => Hash::make(config('app.admin_default_password') ?: Str::random(32)), // from .env ADMIN_DEFAULT_PASSWORD, else random (reset it via the DB/tinker)
             'phone' => '+91 88845 60800',
             'role' => 'Super Admin',
             'bio' => 'Ambons Systems Administrator',

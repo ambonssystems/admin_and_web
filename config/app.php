@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Password for the very first admin, only used when admin_users is empty. Never hardcode it.
+    'admin_default_password' => env('ADMIN_DEFAULT_PASSWORD'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

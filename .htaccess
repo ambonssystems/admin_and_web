@@ -7,13 +7,6 @@ Options -Indexes
 <IfModule mod_headers.c>
     Header set X-Robots-Tag "noindex, nofollow, noarchive" "expr=%{HTTP_HOST} == 'TESTLIVE_HOST'"
 </IfModule>
-AuthType Basic
-AuthName "Restricted"
-AuthUserFile AUTH_FILE_PATH
-<RequireAny>
-    Require expr "%{HTTP_HOST} != 'TESTLIVE_HOST'"
-    Require valid-user
-</RequireAny>
 # --------------------------------------------------------------------------------------------------
 
 <IfModule mod_rewrite.c>

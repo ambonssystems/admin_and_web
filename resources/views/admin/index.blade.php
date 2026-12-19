@@ -23,7 +23,7 @@
                 <div id="loginStep1" class="grid gap-4">
                 <label class="grid gap-1.5 text-sm font-medium text-mute">
                     <span>Email</span>
-                    <input id="loginEmail" type="email" placeholder="admin@ambos.com" autocomplete="username" required class="h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none">
+                    <input id="loginEmail" type="email" autocomplete="username" required class="h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none">
                 </label>
                 <label class="grid gap-1.5 text-sm font-medium text-mute">
                     <span>Password</span>
