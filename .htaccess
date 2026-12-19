@@ -11,8 +11,9 @@ Options -Indexes
     RewriteCond %{THE_REQUEST} \s/+public/([^\s?]*) [NC]
     RewriteRule ^ /%1 [R=301,L,NE]
 
-    # Allow direct access to standalone demo folder in public_html/store-demo/
-    RewriteCond %{REQUEST_URI} !^/store-demo(/|$)
+    # Standalone demo folder (public_html/store-demo/): real files with an extension (css/js/images) are served
+    # statically, but the page URLs (/store-demo/demo-store/) go through Laravel so the admin palette is applied.
+    RewriteCond %{REQUEST_URI} !^/store-demo/.+\.[A-Za-z0-9]+$
     # Route all other web requests into Laravel's public/ directory
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]

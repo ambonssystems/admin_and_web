@@ -49,6 +49,8 @@ class HomeController extends Controller
             'visitor_ip' => $request->ip(),
         ]);
 
+        \App\Services\VisitorTracker::linkLead('chat', $lead->id, 'Chat lead: ' . \Illuminate\Support\Str::limit($userMsg, 60));
+
         MetaCapiService::sendEvent('Lead', ['ip' => $request->ip(), 'ua' => (string) $request->userAgent()], ['source' => 'website_chat'], url('/'));
 
         $site = AmbonsCmsSeeder::ensureSeeded();

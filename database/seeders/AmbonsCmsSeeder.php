@@ -14,9 +14,9 @@ class AmbonsCmsSeeder extends Seeder
         return [
             'slug' => 'ambons',
             'seo' => [
-                'title' => 'Ambons Systems | Software company for websites, apps and custom software',
-                'description' => 'Ambons Systems is a software company building websites, web platforms, mobile apps and custom software for businesses in Uttar Pradesh, Bengaluru and across India.',
-                'keywords' => 'software company Bengaluru, software company in India, software company UP, software company Uttar Pradesh, software company Lucknow, website development Uttar Pradesh, mobile app development India, custom software development',
+                'title' => 'Ambons Systems | Digital products that grow your business',
+                'description' => 'Ambons Systems is a digital agency in Bengaluru building websites, mobile apps and custom software for businesses across India. One team from strategy to launch and support.',
+                'keywords' => 'digital agency Bengaluru, digital agency India, website development India, mobile app development India, custom software development, e-commerce development',
                 'canonical_url' => 'https://ambons.com/',
             ],
             'brand' => [
@@ -29,7 +29,7 @@ class AmbonsCmsSeeder extends Seeder
                 'nav_highlight_url' => '/store-demo/demo-store/',
                 'nav_services_label' => 'What we build',
                 'nav_how_label' => 'How we work',
-                'nav_contact_label' => 'Contact',
+                'nav_contact_label' => 'Contact us',
                 'cta_label' => 'Start a project',
                 'cta_url' => '#contact',
                 'sections' => [
@@ -57,18 +57,21 @@ class AmbonsCmsSeeder extends Seeder
                 'footer_ink' => '#ffffff',
             ],
             'hero' => [
-                'headline' => 'Software, engineered for your business.',
-                'subtitle' => 'Websites, mobile apps and custom software for every kind of business: online stores, marketplaces, property, services and companies with many branches. One engineering team designs, builds and looks after all of it.',
+                'headline' => 'Digital products that grow your business.',
+                'subtitle' => 'Websites, mobile apps and custom software for growing businesses. One team takes you from idea to launch and beyond.',
                 'primary_cta_label' => 'Start a project',
                 'primary_cta_url' => '#contact',
                 'secondary_cta_label' => 'See what we build',
                 'secondary_cta_url' => '#services',
-                'drawing_label' => 'your business',
-                'drawing_url' => 'app.yourbusiness.com',
+                'drawing_label' => 'Your brand',
+                'drawing_url' => 'shop.greenleaf.in',
+                'mock_price' => '₹2,499',
+                'mock_property_price' => '₹72 L',
                 'highlights' => [
-                    ['icon' => 'pin', 'text' => 'Based in Bengaluru, working across India'],
-                    ['icon' => 'chat', 'text' => 'We talk in Hindi or English'],
-                    ['icon' => 'check', 'text' => 'One team from design to support'],
+                    ['icon' => 'clock', 'text' => 'On-time delivery'],
+                    ['icon' => 'support', 'text' => '24/7 support'],
+                    ['icon' => 'user', 'text' => 'Dedicated project manager'],
+                    ['icon' => 'tag', 'text' => 'Transparent pricing'],
                 ],
             ],
             'marquee_fields' => [
@@ -87,7 +90,7 @@ class AmbonsCmsSeeder extends Seeder
                     [
                         'key' => 'websites',
                         'title' => 'Websites and web platforms',
-                        'description' => 'Company websites, customer portals and full web platforms with logins, payments and an admin panel. Fast on every screen and built to be found on Google.',
+                        'description' => 'Company websites, customer portals and full web platforms with logins, payments and an admin panel. Fast on every screen, with clean structure that search engines can read well.',
                         'chips' => ['Company websites', 'Web portals', 'Admin panels'],
                     ],
                     [
@@ -106,7 +109,7 @@ class AmbonsCmsSeeder extends Seeder
                         'key' => 'care',
                         'title' => 'Care after launch',
                         'description' => 'Hosting, backups, updates and fixes after go-live, so the system keeps running while you run the business.',
-                        'chips' => ['Hosting', 'Daily backups', 'Updates'],
+                        'chips' => ['Hosting', 'Regular backups', 'Updates'],
                     ],
                 ],
             ],
@@ -117,12 +120,12 @@ class AmbonsCmsSeeder extends Seeder
                     [
                         'icon' => 'listen',
                         'title' => 'We listen',
-                        'description' => 'We go through your business on a call or a visit, in Hindi or English, and write down exactly what the system must do.',
+                        'description' => 'We go through your business on a call or a visit and write down exactly what the product must do.',
                     ],
                     [
                         'icon' => 'draw',
                         'title' => 'We draw it first',
-                        'description' => 'You see the screens and click through a design before any code is written, so changes are quick and cheap.',
+                        'description' => 'You see the screens and click through a design before any code is written, so changes are easy to make early on.',
                     ],
                     [
                         'icon' => 'build',
@@ -135,13 +138,19 @@ class AmbonsCmsSeeder extends Seeder
                         'description' => 'Updates, backups and fixes, from the same people who built it.',
                     ],
                 ],
-                'side_title' => 'Built the way engineers build',
-                'side_body' => 'Ambons Systems was started in Bengaluru by a mechanical engineer who writes software. We treat a system like a machine: every part drawn first, sized for the job, and tested before it reaches you.',
+                'side_title' => 'See it before it ships',
+                'side_body' => 'Every project comes with a live dashboard you can use from day one.',
+                'media_url' => '',
+                'media_label' => 'Your dashboard, live',
+                'cards' => [
+                    ['title' => 'Why teams choose Ambons', 'items' => ['Clear scope and milestone-based delivery', 'A dedicated project manager for your project', 'Transparent pricing with no hidden costs']],
+                    ['title' => 'After launch', 'items' => ['Hosting, backups and updates from the same team', 'Support available 24/7']],
+                ],
             ],
             'contact_section' => [
                 'heading' => 'Tell us what your business needs.',
                 'subtitle' => 'Send a few lines or give us a call, and we will take it from there.',
-                'hindi_line' => 'हिंदी या English, जो आपको आसान लगे।',
+                'hindi_line' => 'Reach us by email, phone or chat, whichever suits you.',
                 'chat_cta_label' => 'Ask us anything',
                 'email_label' => 'Email',
                 'email' => 'info@ambons.com',
@@ -157,14 +166,14 @@ class AmbonsCmsSeeder extends Seeder
             ],
             'chat_section' => [
                 'title' => 'Chat with Ambons',
-                'subtitle' => 'Hindi or English',
+                'subtitle' => 'Talk to our team',
                 'greeting' => 'Hi! What would you like to build?',
                 'quick_replies' => [
                     'Website or web platform',
                     'Mobile app',
                     'Custom software',
                     'Online store',
-                    'Medical store website',
+                    'Something else',
                 ],
                 'auto_reply' => 'Thanks! Our team has received your message. You can also write to info@ambons.com or call +91 88845 60800.',
             ],

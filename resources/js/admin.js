@@ -1,4 +1,5 @@
 import { renderPaginated } from './paginate';
+import { DEFAULT_THEME, THEME_PRESETS } from './palettes';
 
 export function initAmbonsAdmin() {
     const boot = window.__AMBONS_ADMIN__;
@@ -10,28 +11,7 @@ export function initAmbonsAdmin() {
         if (meta && tok) meta.content = tok;
     };
     const ICON_OPTS = ['ecommerce', 'medical', 'restaurants', 'realestate', 'classifieds', 'schools', 'billing', 'mobile'];
-    const PANELS = ['brand_hero', 'colors', 'marquee', 'services', 'how', 'contact_footer', 'pages', 'chat_leads'];
-
-    const DEFAULT_THEME = {
-        blue: '#2f3fe6',
-        blue_ink: '#ffffff',
-        blue_text: '#2f3fe6',
-        paper: '#ffffff',
-        ink: '#0d0f1a',
-        mute: '#474c62',
-        lav: '#eef0fd',
-        line: '#d7daf1',
-        grid: '#eceefb',
-        night: '#0d0f1a',
-        footer_ink: '#ffffff',
-    };
-
-    const THEME_PRESETS = [
-        { name: 'Ambons Blue', ...DEFAULT_THEME },
-        { name: 'Emerald Tech', blue: '#0f766e', blue_ink: '#ffffff', blue_text: '#0f766e', paper: '#ffffff', ink: '#0f172a', mute: '#475569', lav: '#ecfdf5', line: '#ccebe0', grid: '#e6f7f1', night: '#0b1c1a', footer_ink: '#ecfdf5' },
-        { name: 'Royal Violet', blue: '#6d28d9', blue_ink: '#ffffff', blue_text: '#6d28d9', paper: '#ffffff', ink: '#140e24', mute: '#524b69', lav: '#f3eeff', line: '#ddd4f5', grid: '#f0ebfc', night: '#140e24', footer_ink: '#ffffff' },
-        { name: 'Warm Crimson', blue: '#be123c', blue_ink: '#ffffff', blue_text: '#be123c', paper: '#fffdfd', ink: '#1c1014', mute: '#5c474e', lav: '#fff0f3', line: '#f3d1da', grid: '#fbe8ed', night: '#1c1014', footer_ink: '#ffffff' },
-    ];
+    const PANELS = ['brand_hero', 'colors', 'marquee', 'services', 'how', 'contact_footer', 'pages', 'chat_leads', 'otp'];
 
     const state = {
         auth: !!boot.authenticated,
@@ -139,7 +119,8 @@ export function initAmbonsAdmin() {
         document.getElementById('bNavSrv').value = b.nav_services_label || '';
         document.getElementById('bNavHow').value = b.nav_how_label || '';
         document.getElementById('bNavCon').value = b.nav_contact_label || '';
-        document.getElementById('bCtaLabel').value = b.cta_label || '';
+        document.getElementById('bNavPartner').value = b.nav_partner_label || '';
+        document.getElementById('bCtaLabel').value = b.login_cta_label || '';
         renderBrandMedia();
         renderThemeEditor();
         renderSectionToggles();
@@ -155,6 +136,9 @@ export function initAmbonsAdmin() {
         document.getElementById('hHl0').value = hls[0]?.text || '';
         document.getElementById('hHl1').value = hls[1]?.text || '';
         document.getElementById('hHl2').value = hls[2]?.text || '';
+        document.getElementById('hHl3').value = hls[3]?.text || '';
+        document.getElementById('hDrawPrice').value = h.mock_price || '';
+        document.getElementById('hDrawProp').value = h.mock_property_price || '';
 
         const seo = s.seo || {};
         document.getElementById('sTitle').value = seo.title || '';
@@ -206,7 +190,7 @@ export function initAmbonsAdmin() {
         document.getElementById('srvHeading').value = srv.heading || '';
         document.getElementById('servicesEditorList').innerHTML = (srv.items || []).map((item, idx) => `
             <div class="rounded-2xl border border-line bg-lav/25 p-4 grid gap-3">
-                <div class="text-xs font-bold uppercase tracking-wider text-bluetext">Card ${idx + 1} · ${esc(item.key)}</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-bluetext">Card ${idx + 1} · ${esc(item.key)}</div>
                 <label class="grid gap-1 text-xs font-semibold text-mute">
                     <span>Title</span>
                     <input data-srv-title="${idx}" value="${esc(item.title)}" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm font-semibold text-ink">
@@ -229,9 +213,15 @@ export function initAmbonsAdmin() {
         document.getElementById('howIntro').value = how.intro || '';
         document.getElementById('howSideTitle').value = how.side_title || '';
         document.getElementById('howSideBody').value = how.side_body || '';
+        document.getElementById('howMediaUrl').value = how.media_url || '';
+        document.getElementById('howMediaLabel').value = how.media_label || '';
+        [0, 1].forEach((i) => {
+            document.getElementById(`howCard${i}Title`).value = how.cards?.[i]?.title || '';
+            document.getElementById(`howCard${i}Items`).value = (how.cards?.[i]?.items || []).join('\n');
+        });
         document.getElementById('howStepsList').innerHTML = (how.steps || []).map((st, idx) => `
             <div class="rounded-2xl border border-line bg-lav/25 p-4 grid gap-2.5">
-                <div class="text-xs font-bold uppercase tracking-wider text-bluetext">Step ${idx + 1}</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-bluetext">Step ${idx + 1}</div>
                 <input data-how-title="${idx}" value="${esc(st.title)}" placeholder="Step title" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm font-semibold text-ink">
                 <textarea data-how-desc="${idx}" rows="2" class="rounded-xl border border-line bg-paper p-3 text-sm text-ink">${esc(st.description)}</textarea>
             </div>
@@ -247,7 +237,7 @@ export function initAmbonsAdmin() {
             (lead) => {
                 const dt = new Date(lead.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
                 const badge = lead.status === 'new'
-                    ? `<span class="px-2.5 py-0.5 rounded-full bg-blue/10 text-bluetext text-xs font-bold">New</span>`
+                    ? `<span class="px-2.5 py-0.5 rounded-full bg-blue/10 text-bluetext text-xs font-semibold">New</span>`
                     : `<span class="px-2.5 py-0.5 rounded-full bg-lav text-mute text-xs font-semibold">${esc(lead.status)}</span>`;
                 return `
                     <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -256,7 +246,7 @@ export function initAmbonsAdmin() {
                             <p class="text-sm font-medium text-ink">${esc(lead.message)}</p>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            ${lead.status === 'new' ? `<button type="button" data-lead-read="${lead.id}" class="min-h-[36px] px-3 rounded-full border border-line bg-paper text-xs font-bold hover:border-blue cursor-pointer">Mark Read</button>` : ''}
+                            ${lead.status === 'new' ? `<button type="button" data-lead-read="${lead.id}" class="min-h-[36px] px-3 rounded-full border border-line bg-paper text-xs font-medium hover:border-blue cursor-pointer">Mark Read</button>` : ''}
                             <button type="button" data-lead-del="${lead.id}" aria-label="Delete lead" class="w-9 h-9 rounded-full border border-line bg-paper text-red-600 hover:bg-red-50 grid place-items-center cursor-pointer">
                                 <i class="hgi-stroke hgi-delete-02 text-[17px]"></i>
                             </button>
@@ -355,7 +345,50 @@ export function initAmbonsAdmin() {
     document.getElementById('admLogoutBtn')?.addEventListener('click', doLogout);
     document.getElementById('admLogoutMob')?.addEventListener('click', doLogout);
 
+    // ---- Logo slogan card: draft values live in sg; the preview uses the uploaded header logo and the same markup as the site ----
+    const SG_DEF = { show: true, position: 'below', align: 'left', px: 11, text: 'Systems' };
+    let sg = { ...SG_DEF };
+    function renderSlogan(fromBrand) {
+        if (!document.getElementById('sgText')) return;
+        const b = state.site.brand || {};
+        if (fromBrand) {
+            const legacy = { S: 11, M: 13 }[b.slogan_size];
+            sg = { text: b.slogan_text ?? b.submark ?? 'Systems', show: b.slogan_show !== false && b.slogan_show !== 'false', position: b.slogan_position === 'above' ? 'above' : 'below', align: ['left', 'center', 'right'].includes(b.slogan_align) ? b.slogan_align : 'left', px: Number(b.slogan_px ?? legacy ?? 11) };
+            document.getElementById('sgText').value = sg.text;
+        }
+        document.getElementById('sgShow').checked = sg.show;
+        document.getElementById('sgPx').value = sg.px;
+        document.getElementById('sgPxLabel').textContent = sg.px + 'px';
+        for (const k of ['position', 'align']) {
+            document.querySelectorAll(`[data-sg-${k}]`).forEach((btn) => {
+                const on = btn.dataset['sg' + k[0].toUpperCase() + k.slice(1)] === sg[k];
+                btn.classList.toggle('bg-blue', on); btn.classList.toggle('text-white', on); btn.classList.toggle('border-blue', on);
+            });
+        }
+        const h = Math.min(Number(b.logo_height || 36), 44);
+        const logo = b.logo_url
+            ? `<img src="${esc(b.logo_url)}" alt="" style="height:${h}px;max-width:100%" class="w-auto object-contain self-start">`
+            : `<span class="font-logo tracking-[0.02em] text-blue self-start" style="font-size:27px">${esc(b.wordmark || 'AMBONS')}</span>`;
+        const sl = sg.show && sg.text.trim() ? `<span class="font-display" style="display:block;width:0;min-width:100%;text-align:${sg.align};font-size:${sg.px}px;line-height:1.2;font-weight:500;letter-spacing:0.06em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sg.text)}</span>` : '';
+        document.getElementById('sgPreview').innerHTML = `<span class="inline-flex flex-col leading-none max-w-full" style="gap:3px">${sg.position === 'above' ? sl : ''}${logo}${sg.position === 'below' ? sl : ''}</span>`;
+    }
+    document.getElementById('panel-brand_hero')?.addEventListener('click', (e) => {
+        for (const k of ['position', 'align']) {
+            const btn = e.target.closest(`[data-sg-${k}]`);
+            if (btn) { sg[k] = btn.dataset['sg' + k[0].toUpperCase() + k.slice(1)]; renderSlogan(false); return; }
+        }
+    });
+    document.getElementById('sgText')?.addEventListener('input', (e) => { sg.text = e.target.value; renderSlogan(false); });
+    document.getElementById('sgShow')?.addEventListener('change', (e) => { sg.show = e.target.checked; renderSlogan(false); });
+    document.getElementById('sgPx')?.addEventListener('input', (e) => { sg.px = Number(e.target.value); renderSlogan(false); });
+    document.getElementById('sgSave')?.addEventListener('click', () => {
+        const { slogan_size, slogan_color, slogan_spacing, ...brand } = state.site.brand || {};
+        saveSection('brand', { ...brand, slogan_text: sg.text.trim(), slogan_show: sg.show, slogan_position: sg.position, slogan_align: sg.align, slogan_px: sg.px })
+            .then(() => { renderSlogan(true); const f = document.getElementById('liveSitePreviewFrame'); if (f) f.src = '/?preview=' + Date.now(); });
+    });
+
     function renderBrandMedia() {
+        renderSlogan(true);
         const b = state.site.brand || {};
         const logoUrl = b.logo_url || '';
         const logoH = Number(b.logo_height || 36);
@@ -473,7 +506,7 @@ export function initAmbonsAdmin() {
                         <span class="flex-1" style="background:${p.ink}"></span>
                         <span class="flex-1" style="background:${p.night}"></span>
                     </div>
-                    <b class="text-xs font-display font-bold text-ink">${esc(p.name)}</b>
+                    <b class="text-xs font-display font-semibold text-ink">${esc(p.name)}</b>
                 </button>
             `).join('');
         }
@@ -622,12 +655,12 @@ export function initAmbonsAdmin() {
             wordmark: document.getElementById('bWordmark').value.trim(),
             submark: document.getElementById('bSubmark').value.trim(),
             nav_highlight_label: document.getElementById('bNavHiLabel').value.trim(),
-            nav_highlight_url: document.getElementById('bNavHiUrl').value.trim() || '#services',
+            nav_highlight_url: document.getElementById('bNavHiUrl').value.trim() || '/#services',
             nav_services_label: document.getElementById('bNavSrv').value.trim(),
             nav_how_label: document.getElementById('bNavHow').value.trim(),
             nav_contact_label: document.getElementById('bNavCon').value.trim(),
-            cta_label: document.getElementById('bCtaLabel').value.trim(),
-            cta_url: '#contact',
+            nav_partner_label: document.getElementById('bNavPartner').value.trim(),
+            login_cta_label: document.getElementById('bCtaLabel').value.trim(),
         }).then(() => renderBrandMedia());
     });
 
@@ -699,11 +732,14 @@ export function initAmbonsAdmin() {
             secondary_cta_url: '#services',
             drawing_label: document.getElementById('hDrawLabel').value.trim(),
             drawing_url: document.getElementById('hDrawUrl').value.trim(),
+            mock_price: document.getElementById('hDrawPrice').value.trim(),
+            mock_property_price: document.getElementById('hDrawProp').value.trim(),
             highlights: [
-                { icon: 'pin', text: document.getElementById('hHl0').value.trim() },
-                { icon: 'chat', text: document.getElementById('hHl1').value.trim() },
-                { icon: 'check', text: document.getElementById('hHl2').value.trim() },
-            ],
+                { icon: 'clock', text: document.getElementById('hHl0').value.trim() },
+                { icon: 'support', text: document.getElementById('hHl1').value.trim() },
+                { icon: 'user', text: document.getElementById('hHl2').value.trim() },
+                { icon: 'tag', text: document.getElementById('hHl3').value.trim() },
+            ].filter((x) => x.text),
         });
     });
 
@@ -763,6 +799,12 @@ export function initAmbonsAdmin() {
             steps,
             side_title: document.getElementById('howSideTitle').value.trim(),
             side_body: document.getElementById('howSideBody').value.trim(),
+            media_url: document.getElementById('howMediaUrl').value.trim(),
+            media_label: document.getElementById('howMediaLabel').value.trim(),
+            cards: [0, 1].map((i) => ({
+                title: document.getElementById(`howCard${i}Title`).value.trim(),
+                items: document.getElementById(`howCard${i}Items`).value.split('\n').map((x) => x.trim()).filter(Boolean),
+            })).filter((c) => c.title),
         });
     });
 
@@ -793,12 +835,12 @@ export function initAmbonsAdmin() {
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap mb-0.5">
                             <b class="text-sm text-ink">${esc(p.title)}</b>
-                            <span class="px-2 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-bold">${p.footer_column === 'company' ? 'Company' : 'Legal & Play'}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-semibold">${p.footer_column === 'company' ? 'Company' : 'Legal & Play'}</span>
                         </div>
                         <a href="/${esc(p.slug)}" target="_blank" class="text-xs font-mono text-bluetext underline">/${esc(p.slug)}</a>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" data-pg-toggle="${p.id}" data-active="${p.is_active ? '0' : '1'}" class="min-h-[30px] px-2.5 rounded-full border border-line text-[11px] font-bold cursor-pointer ${p.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${p.is_active ? 'Live' : 'Hidden'}</button>
+                        <button type="button" data-pg-toggle="${p.id}" data-active="${p.is_active ? '0' : '1'}" class="min-h-[30px] px-2.5 rounded-full border border-line text-[11px] font-medium cursor-pointer ${p.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${p.is_active ? 'Live' : 'Hidden'}</button>
                         <button type="button" data-pg-edit="${p.id}" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-pencil-edit-01 text-[15px]"></i></button>
                         <button type="button" data-pg-del="${p.id}" class="w-8 h-8 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                     </div>

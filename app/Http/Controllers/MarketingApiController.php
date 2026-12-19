@@ -46,27 +46,10 @@ class MarketingApiController extends Controller
             ? $request->all()
             : (json_decode($raw, true) ?: []);
 
-        $eventType = in_array($data['event_type'] ?? '', ['pageview', 'click'], true)
-            ? $data['event_type']
-            : 'pageview';
-
         $ua = (string) $request->userAgent();
-        $device = preg_match('/mobile|android|iphone|ipad/i', $ua) ? 'Mobile' : 'Desktop';
-
-        $ev = AnalyticsEvent::create([
-            'session_id' => substr((string) ($data['session_id'] ?? Str::random(16)), 0, 80),
-            'event_type' => $eventType,
-            'element_name' => isset($data['element_name']) ? substr((string) $data['element_name'], 0, 80) : null,
-            'page_url' => substr((string) ($data['page_url'] ?? '/'), 0, 500),
-            'referrer' => isset($data['referrer']) ? substr((string) $data['referrer'], 0, 500) : null,
-            'utm_source' => isset($data['utm_source']) && $data['utm_source'] !== '' ? substr((string) $data['utm_source'], 0, 120) : 'direct',
-            'utm_medium' => isset($data['utm_medium']) ? substr((string) $data['utm_medium'], 0, 120) : null,
-            'utm_campaign' => isset($data['utm_campaign']) ? substr((string) $data['utm_campaign'], 0, 120) : null,
-            'ip_address' => $request->ip(),
-            'city' => isset($data['city']) ? substr((string) $data['city'], 0, 100) : 'India',
-            'device' => $device,
-            'created_at' => now(),
-        ]);
+        $ev = \App\Services\VisitorTracker::record($request, $data);
+        if (!$ev) return response()->json(['ok' => true, 'duplicate' => true]);
+        $eventType = $ev->event_type;
 
         // Fire server-side Meta CAPI on high-intent CTA clicks if active
         if ($eventType === 'click' && in_array($ev->element_name, ['whatsapp_btn', 'call_btn', 'demo_btn', 'chat_open'], true)) {
@@ -74,6 +57,117 @@ class MarketingApiController extends Controller
         }
 
         return response()->json(['ok' => true, 'id' => $ev->id], 201);
+    }
+
+    /** Visitor list + live count (consented visitors) for Marketing > Live Clicks. */
+    public function visitors(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+
+        $days = max(1, min(365, (int) $request->query('days', 7)));
+        $q = \Illuminate\Support\Facades\DB::table('visitors')->where('last_seen', '>=', now()->subDays($days)->startOfDay());
+        foreach (['city' => 'city', 'source' => 'utm_source', 'device' => 'device_type'] as $param => $col) {
+            $v = trim((string) $request->query($param, ''));
+            if ($v !== '' && $v !== 'all') $q->where($col, $v);
+        }
+        $lead = $request->query('lead');
+        if ($lead === 'yes') $q->where('has_lead', true);
+        if ($lead === 'no') $q->where('has_lead', false);
+
+        $base = \Illuminate\Support\Facades\DB::table('visitors');
+        $rows = $q->orderByDesc('last_seen')->limit(200)->get()->map(function ($v) {
+            $v->pageviews = AnalyticsEvent::where('visitor_id', $v->visitor_id)->where('event_type', 'pageview')->count();
+            $v->clicks = AnalyticsEvent::where('visitor_id', $v->visitor_id)->where('event_type', 'click')->count();
+            $v->returning = $v->visits > 1;
+            $v->source_label = self::sourceLabel($v->utm_source, $v->first_referrer, request()->getHost());
+            return $v;
+        });
+
+        return response()->json([
+            'live' => AnalyticsEvent::where('created_at', '>=', now()->subMinutes(5))->selectRaw('COUNT(DISTINCT COALESCE(visitor_id, session_id)) c')->value('c'),
+            'anonymous_today' => AnalyticsEvent::where('consent', false)->where('event_type', 'pageview')->where('created_at', '>=', now()->startOfDay())->count(),
+            'cities' => (clone $base)->whereNotNull('city')->distinct()->pluck('city'),
+            'sources' => (clone $base)->whereNotNull('utm_source')->distinct()->pluck('utm_source'),
+            'visitors' => $rows,
+        ]);
+    }
+
+    public function visitorShow(Request $request, string $visitorId): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $v = \Illuminate\Support\Facades\DB::table('visitors')->where('visitor_id', $visitorId)->first();
+        abort_unless($v, 404);
+        $v->source_label = self::sourceLabel($v->utm_source, $v->first_referrer, $request->getHost());
+        $v->own_host = $request->getHost();
+
+        return response()->json([
+            'visitor' => $v,
+            'leads' => \Illuminate\Support\Facades\DB::table('visitor_leads')->where('visitor_id', $visitorId)->orderBy('created_at')->get(),
+            'events' => AnalyticsEvent::where('visitor_id', $visitorId)->orderBy('created_at')->orderBy('id')->limit(1000)
+                ->get(['session_id', 'event_type', 'element_name', 'target', 'page_url', 'duration', 'scroll_depth', 'created_at']),
+        ]);
+    }
+
+    /** Traffic sources popup/card data: visits (sessions), share, leads and change vs the previous period. */
+    public function trafficSources(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $days = in_array((int) $request->query('days', 7), [1, 7, 30], true) ? (int) $request->query('days', 7) : 7;
+        $host = $request->getHost();
+        $start = $days === 1 ? now()->startOfDay() : now()->subDays($days - 1)->startOfDay();
+        $prevStart = (clone $start)->subDays($days);
+
+        $sessions = fn ($from, $to) => AnalyticsEvent::where('created_at', '>=', $from)->where('created_at', '<', $to)->orderBy('id')
+            ->get(['session_id', 'utm_source', 'referrer', 'created_at'])->unique('session_id')
+            ->each(fn ($e) => $e->label = self::sourceLabel($e->utm_source, $e->referrer, $host));
+        $cur = $sessions($start, now()->addMinute());
+        $prev = $sessions($prevStart, $start)->countBy('label');
+        $counts = $cur->countBy('label');
+
+        $leads = [];
+        foreach (\Illuminate\Support\Facades\DB::table('visitor_leads')->where('created_at', '>=', $start)->pluck('visitor_id') as $vid) {
+            $v = \Illuminate\Support\Facades\DB::table('visitors')->where('visitor_id', $vid)->first();
+            $l = $v ? self::sourceLabel($v->utm_source, $v->first_referrer, $host) : 'Direct';
+            $leads[$l] = ($leads[$l] ?? 0) + 1;
+        }
+
+        $names = collect(['Direct', 'Google Search', 'Bing', 'Instagram', 'Facebook', 'WhatsApp', 'YouTube', 'Referral sites', 'UTM campaigns'])
+            ->merge($counts->keys())->unique()->values();
+        $total = max(1, $counts->sum());
+        $rows = $names->map(function ($n) use ($counts, $prev, $leads, $total) {
+            $c = (int) ($counts[$n] ?? 0); $p = (int) ($prev[$n] ?? 0);
+            return ['name' => $n, 'visits' => $c, 'pct' => round($c * 100 / $total, 1), 'leads' => $leads[$n] ?? 0, 'prev' => $p,
+                'change' => $p > 0 ? (int) round(($c - $p) * 100 / $p) : null];
+        })->sortByDesc('visits')->values();
+
+        $fmt = $days === 1 ? 'H' : 'Y-m-d';
+        $daily = $cur->groupBy(fn ($e) => $e->created_at->format($fmt))->map->count();
+        $trend = [];
+        if ($days === 1) { for ($h = 0; $h <= (int) now()->format('H'); $h++) { $k = sprintf('%02d', $h); $trend[] = ['label' => $k . ':00', 'visits' => $daily[$k] ?? 0]; } }
+        else { for ($i = 0; $i < $days; $i++) { $d = (clone $start)->addDays($i); $trend[] = ['label' => $d->format('j M'), 'visits' => $daily[$d->format('Y-m-d')] ?? 0]; } }
+
+        return response()->json(['days' => $days, 'total' => $counts->sum(), 'prev_total' => $prev->sum(), 'sources' => $rows, 'trend' => $trend]);
+    }
+
+    /** Human name for a traffic source (utm first, then referrer host; own site or empty = Direct visit). */
+    public static function sourceLabel(?string $utm, ?string $referrer, string $ownHost = ''): string
+    {
+        $known = ['google' => 'Google Search', 'bing' => 'Bing', 'duckduckgo' => 'DuckDuckGo', 'instagram' => 'Instagram', 'facebook' => 'Facebook', 'fb' => 'Facebook', 'whatsapp' => 'WhatsApp',
+            'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', 'twitter' => 'X (Twitter)', 't' => 'X (Twitter)', 'x' => 'X (Twitter)', 'telegram' => 'Telegram', 'newsletter' => 'Email', 'email' => 'Email'];
+        $pick = function (string $raw) use ($known) {
+            $raw = strtolower(trim($raw));
+            foreach ($known as $k => $label) {
+                if ($raw === $k || preg_match('/(^|\.)' . preg_quote($k, '/') . '(\.|$)/', $raw)) return $label;
+            }
+            return null;
+        };
+        if ($utm && strtolower($utm) !== 'direct') return $pick($utm) ?? 'UTM campaigns';
+        $host = $referrer ? strtolower((string) parse_url($referrer, PHP_URL_HOST)) : '';
+        $host = preg_replace('/^www\./', '', $host);
+        $own = preg_replace('/^www\./', '', strtolower($ownHost));
+        if ($host === '' || $host === $own || in_array($host, ['localhost', '127.0.0.1'], true)) return 'Direct';
+
+        return $pick($host) ?? 'Referral sites';
     }
 
     /**
@@ -97,31 +191,59 @@ class MarketingApiController extends Controller
             ->whereIn('element_name', ['whatsapp_btn', 'call_btn', 'whatsapp_click', 'call_click'])
             ->count();
 
-        $topSourceRow = AnalyticsEvent::where('created_at', '>=', $since)
-            ->selectRaw('COALESCE(utm_source, "direct") as src, COUNT(*) as cnt')
-            ->groupBy('src')
-            ->orderByDesc('cnt')
-            ->first();
+        // Traffic sources: one count per session (its first event), with a readable name.
+        $bySession = AnalyticsEvent::where('created_at', '>=', $since)->orderBy('id')
+            ->get(['session_id', 'utm_source', 'referrer'])->unique('session_id');
+        $srcCounts = $bySession->map(fn ($e) => self::sourceLabel($e->utm_source, $e->referrer, $request->getHost()))
+            ->countBy()->sortDesc();
+        $srcTotal = max(1, $srcCounts->sum());
+        $topSources = $srcCounts->take(3)->map(fn ($n, $name) => ['name' => $name, 'count' => $n, 'pct' => (int) round($n * 100 / $srcTotal)])->values();
 
-        $q = AnalyticsEvent::where('created_at', '>=', $since)->orderByDesc('created_at');
+        $types = ['main' => ['pageview', 'click', 'form_start', 'form_submit'], 'form' => ['form_start', 'form_submit']];
+        $q = AnalyticsEvent::where('analytics_events.created_at', '>=', $since)->orderByDesc('analytics_events.id')
+            ->leftJoin('visitors', 'visitors.visitor_id', '=', 'analytics_events.visitor_id')
+            ->select('analytics_events.*', 'visitors.has_lead as has_lead', 'visitors.consent_level as visitor_consent', 'visitors.city as visitor_city', 'visitors.region as visitor_region');
+        if ($type === '' || $type === 'main') {
+            $q->whereIn('analytics_events.event_type', $types['main']);
+        } elseif (isset($types[$type])) {
+            $q->whereIn('analytics_events.event_type', $types[$type]);
+        } elseif ($type !== 'all') {
+            $q->where('analytics_events.event_type', $type);
+        }
+
+        $host = $request->getHost();
+        $rows = $q->limit(600)->get();
+        $labels = $rows->map(fn ($e) => $e->source_label = self::sourceLabel($e->utm_source, $e->referrer, $host));
+        $sources = $labels->unique()->sort()->values();
         if ($source !== '' && $source !== 'all') {
-            $q->where('utm_source', $source);
+            $rows = $rows->filter(fn ($e) => $e->source_label === $source);
         }
-        if ($type !== '' && $type !== 'all') {
-            $q->where('event_type', $type);
-        }
-
-        $sources = AnalyticsEvent::select('utm_source')->whereNotNull('utm_source')->distinct()->pluck('utm_source');
+        // Same visitor + same page opened again within 30s (reload / double fire) is one row.
+        $seen = [];
+        $events = $rows->filter(function ($e) use (&$seen) {
+            if ($e->event_type !== 'pageview') return true;
+            $k = ($e->visitor_id ?: $e->session_id) . '|' . $e->page_url;
+            $t = $e->created_at->timestamp;
+            if (isset($seen[$k]) && $seen[$k] - $t < 30) { $seen[$k] = $t; return false; }
+            $seen[$k] = $t;
+            return true;
+        })->take(80)->values()->map(function ($e) {
+            $e->city = $e->visitor_city ?: $e->city;
+            $e->has_lead = (bool) $e->has_lead;
+            $e->consent_level = $e->visitor_consent ?: $e->consent_level;
+            return $e->only(['id', 'created_at', 'event_type', 'element_name', 'target', 'page_url', 'visitor_id', 'consent_level', 'city', 'region', 'visitor_region', 'device', 'os', 'browser', 'has_lead', 'source_label', 'utm_campaign', 'duration', 'scroll_depth']);
+        });
 
         return response()->json([
             'kpis' => [
                 'today_visitors' => $todayVisitors,
                 'total_clicks' => $totalClicks,
                 'wa_call_clicks' => $waCallClicks,
-                'top_source' => $topSourceRow->src ?? 'direct',
+                'top_source' => $topSources->first()['name'] ?? 'Direct',
+                'top_sources' => $topSources,
             ],
             'sources' => $sources,
-            'events' => $q->limit(80)->get(),
+            'events' => $events,
         ]);
     }
 
@@ -811,6 +933,16 @@ class MarketingApiController extends Controller
      */
     public function receiveInboundEmailWebhook(Request $request): JsonResponse
     {
+        // Shared secret (setting "inbound_email_secret"; auto-created on first call). Send it as ?secret=... or X-Webhook-Secret.
+        $secret = MarketingSetting::getVal('inbound_email_secret');
+        if (!$secret) {
+            MarketingSetting::setVal('inbound_email_secret', bin2hex(random_bytes(16)), true, 'email');
+            return response()->json(['message' => 'Webhook secret created. Read it from marketing_settings (inbound_email_secret) and send it with each request.'], 403);
+        }
+        $given = (string) ($request->header('X-Webhook-Secret') ?: $request->query('secret'));
+        if (!hash_equals($secret, $given)) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
         $fromEmail = (string) ($request->input('from_email') ?: $request->input('sender') ?: $request->input('From') ?: '');
         if ($fromEmail === '' && $request->filled('from')) {
             $raw = (string) $request->input('from');

@@ -1,9 +1,35 @@
 import { initAmbonsWebsite } from './website';
 import { initAmbonsAdmin } from './admin';
 import { initAmbonsMarketing } from './marketing';
+import { initAmbonsPartners } from './partners';
+import { initAmbonsVisitors } from './visitors';
+import { initAmbonsUi } from './ui';
+import { initAmbonsTraffic } from './traffic';
+import { initAmbonsPartnerOtp } from './partnerotp';
+import { initAmbonsLayout } from './abLayout';
+import { initAmbonsDemos } from './demos';
+import { initAmbonsRejectReasons } from './rejectreasons';
+import { initCleanLinks } from './cleanlinks';
+import { initModals } from './modal';
+import { initFieldErrors } from './fielderrors';
+import { initAmbonsPlans } from './plans';
+import { initPartnerTerms } from './partnerterms';
 
 document.addEventListener('DOMContentLoaded', () => {
+    initCleanLinks();
+    initModals();
+    initFieldErrors();
+    initAmbonsUi();
+    initAmbonsTraffic();
+    initAmbonsPartnerOtp();
+    initAmbonsLayout();
+    initAmbonsDemos();
+    initAmbonsRejectReasons();
+    initAmbonsPlans();
+    initPartnerTerms();
     initAmbonsWebsite();
     initAmbonsAdmin();
+    initAmbonsPartners();
+    initAmbonsVisitors();
     initAmbonsMarketing();
 });

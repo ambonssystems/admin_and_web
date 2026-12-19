@@ -37,7 +37,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>{{ $seo['title'] ?? 'Ambons Systems | Software company for websites, apps and custom software' }}</title>
+<title>{{ $seo['title'] ?? 'Ambons Systems | Digital products that grow your business' }}</title>
 <meta name="description" content="{{ $seo['description'] ?? '' }}">
 <meta name="keywords" content="{{ $seo['keywords'] ?? '' }}">
 <meta property="og:title" content="{{ $seo['title'] ?? 'Ambons Systems' }}">
@@ -48,10 +48,7 @@
 @if (!empty($brand['favicon_url']))
 <link rel="icon" href="{{ $brand['favicon_url'] }}">
 @endif
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Nunito:wght@900&family=Plus+Jakarta+Sans:wght@600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://use.hugeicons.com/font/icons.css">
+@include('partials.fonts')
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @if (!empty($theme))
 <style>
@@ -75,43 +72,7 @@
 <body class="bg-paper text-ink font-body text-[16px] leading-[1.6] antialiased">
 
 <!-- Header -->
-<header id="hdr" class="hdr sticky top-0 z-40 border-b border-line">
-  <div class="max-w-site mx-auto px-5 md:px-8 h-[72px] flex items-center justify-between gap-6">
-    <a href="#top" class="flex flex-col leading-none text-blue" aria-label="{{ ($brand['wordmark'] ?? 'AMBONS') . ' ' . ($brand['submark'] ?? 'Systems') }} home">
-      @if (!empty($brand['logo_url']))
-        <img src="{{ $brand['logo_url'] }}" alt="{{ ($brand['wordmark'] ?? 'AMBONS') . ' ' . ($brand['submark'] ?? 'Systems') }}" style="height: {{ (int) ($brand['logo_height'] ?? 36) }}px" class="w-auto max-w-[220px] object-contain">
-      @else
-        <span class="font-logo text-[27px] tracking-[0.02em]">{{ $brand['wordmark'] ?? 'AMBONS' }}</span>
-        <span class="font-display font-semibold text-[12px] text-ink tracking-[0.04em] mt-[3px] ml-[2px]">{{ $brand['submark'] ?? 'Systems' }}</span>
-      @endif
-    </a>
-    <nav class="hidden md:flex items-center gap-7 text-[15px] font-medium" aria-label="Main">
-      @if (!empty($brand['nav_highlight_label']))
-        <a class="inline-flex items-center gap-2 rounded-full bg-lav px-3.5 py-1.5 font-semibold text-bluetext hover:bg-blue hover:text-blueink transition-colors" href="{{ $brand['nav_highlight_url'] ?? '#services' }}"><span class="w-2 h-2 rounded-full bg-blue" aria-hidden="true"></span>{{ $brand['nav_highlight_label'] }}</a>
-      @endif
-      <a class="hover:text-bluetext" href="#services">{{ $brand['nav_services_label'] ?? 'What we build' }}</a>
-      <a class="hover:text-bluetext" href="#how">{{ $brand['nav_how_label'] ?? 'How we work' }}</a>
-      <a class="hover:text-bluetext" href="#contact">{{ $brand['nav_contact_label'] ?? 'Contact' }}</a>
-    </nav>
-    <div class="flex items-center gap-2">
-      <a href="{{ $brand['cta_url'] ?? '#contact' }}" class="btn hidden sm:inline-flex bg-blue text-blueink hover:bg-ink hover:text-paper !min-h-[44px] !px-5 text-[15px]">{{ $brand['cta_label'] ?? 'Start a project' }}</a>
-      <details class="md:hidden relative">
-        <summary class="list-none cursor-pointer w-11 h-11 rounded-full border border-line flex items-center justify-center" aria-label="Menu">
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="s" d="M3 6h14M3 14h14"/></svg>
-        </summary>
-        <div class="absolute right-0 mt-3 w-60 rounded-2xl border border-line bg-paper p-2 shadow-xl flex flex-col text-[16px] font-medium">
-          <a class="px-4 py-3 rounded-xl hover:bg-lav" href="#services">{{ $brand['nav_services_label'] ?? 'What we build' }}</a>
-          @if (!empty($brand['nav_highlight_label']))
-            <a class="px-4 py-3 rounded-xl hover:bg-lav text-bluetext font-semibold" href="{{ $brand['nav_highlight_url'] ?? '#services' }}">{{ $brand['nav_highlight_label'] }}</a>
-          @endif
-          <a class="px-4 py-3 rounded-xl hover:bg-lav" href="#how">{{ $brand['nav_how_label'] ?? 'How we work' }}</a>
-          <a class="px-4 py-3 rounded-xl hover:bg-lav" href="#contact">{{ $brand['nav_contact_label'] ?? 'Contact' }}</a>
-          <a class="mt-1 px-4 py-3 rounded-xl bg-blue text-blueink font-display font-bold" href="{{ $brand['cta_url'] ?? '#contact' }}">{{ $brand['cta_label'] ?? 'Start a project' }}</a>
-        </div>
-      </details>
-    </div>
-  </div>
-</header>
+@include('partials.site-header')
 
 <main id="top">
 
@@ -121,16 +82,16 @@
   <div class="sheet sheet-fade absolute inset-0" aria-hidden="true"></div>
   <div class="relative max-w-site mx-auto px-5 md:px-8 pt-[56px] pb-14 md:pt-[84px] md:pb-20 lg:pb-24 grid lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] gap-10 lg:gap-10 items-start">
     <div>
-      <h1 class="hero-h font-display font-extrabold">{{ $hero['headline'] ?? 'Software, engineered for your business.' }}</h1>
+      <h1 class="hero-h font-display font-semibold">{{ $hero['headline'] ?? 'Digital products that grow your business.' }}</h1>
       <p class="mt-6 text-[18px] leading-[1.6] text-mute max-w-[33rem]">{{ $hero['subtitle'] ?? '' }}</p>
       <div class="mt-8 flex flex-wrap gap-3">
         <a href="{{ $hero['primary_cta_url'] ?? '#contact' }}" data-track="demo_btn" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper">{{ $hero['primary_cta_label'] ?? 'Start a project' }}</a>
-        <a href="{{ $hero['secondary_cta_url'] ?? '#services' }}" class="btn border-2 border-ink bg-paper hover:bg-ink hover:text-paper">
+        <a href="{{ $hero['secondary_cta_url'] ?? '#services' }}" class="btn border-ink bg-paper hover:bg-ink hover:text-paper">
           {{ $hero['secondary_cta_label'] ?? 'See what we build' }}
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path class="s" d="M3 9h11M10 4.5 14.5 9 10 13.5"/></svg>
         </a>
       </div>
-      <ul class="mt-10 pt-6 border-t border-line grid grid-cols-1 sm:grid-cols-3 gap-4 text-[14px] leading-snug">
+      <ul class="mt-10 pt-6 border-t border-line grid grid-cols-1 {{ count($hero['highlights'] ?? []) > 3 ? 'sm:grid-cols-2' : 'sm:grid-cols-3' }} gap-4 text-[14px] leading-snug">
         @foreach ($hero['highlights'] ?? [] as $hl)
           <li class="flex items-center gap-3">
             <span class="ico" aria-hidden="true">
@@ -138,6 +99,14 @@
                 <svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M9 16s5-4.6 5-8.5A5 5 0 0 0 4 7.5C4 11.4 9 16 9 16z"/><circle class="s" cx="9" cy="7.5" r="1.8"/></svg>
               @elseif (($hl['icon'] ?? '') === 'chat')
                 <svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M2.5 4.5A2 2 0 0 1 4.5 2.5h9a2 2 0 0 1 2 2v5.5a2 2 0 0 1-2 2H8l-3.5 3v-3a2 2 0 0 1-2-2z"/></svg>
+              @elseif (($hl['icon'] ?? '') === 'clock')
+                <svg width="18" height="18" viewBox="0 0 18 18"><circle class="s" cx="9" cy="9" r="6.5"/><path class="s" d="M9 5.5V9l2.5 1.5"/></svg>
+              @elseif (($hl['icon'] ?? '') === 'support')
+                <svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M3 10V9a6 6 0 0 1 12 0v1M3 10h2.5v4H4a1 1 0 0 1-1-1zM15 10h-2.5v4H14a1 1 0 0 0 1-1z"/></svg>
+              @elseif (($hl['icon'] ?? '') === 'user')
+                <svg width="18" height="18" viewBox="0 0 18 18"><circle class="s" cx="9" cy="6" r="3"/><path class="s" d="M3.5 15.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/></svg>
+              @elseif (($hl['icon'] ?? '') === 'tag')
+                <svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M2.5 9.4V3.5h5.9l7 7a1.4 1.4 0 0 1 0 2l-3.9 3.9a1.4 1.4 0 0 1-2 0z"/><circle class="s" cx="6" cy="6.5" r="1"/></svg>
               @else
                 <svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="m4 9.5 3 3 7-7"/></svg>
               @endif
@@ -156,7 +125,7 @@
           <path class="s s-thin" d="M170 10v18M590 10v18M178 19h404"/>
           <path class="s s-thin" d="m186 14-8 5 8 5M574 14l8 5-8 5"/>
           <rect class="f-paper" x="318" y="8" width="124" height="22" rx="4"/>
-          <text class="tiny" x="380" y="23" text-anchor="middle" style="fill:currentColor">{{ $hero['drawing_label'] ?? 'your business' }}</text>
+          <text class="tiny" x="380" y="23" text-anchor="middle" style="fill:currentColor">{{ $hero['drawing_label'] ?? 'Your brand' }}</text>
         </g>
 
         <!-- Web platform: a live dashboard -->
@@ -165,7 +134,7 @@
           <path class="s" d="M170 74H590M226 74V314"/>
           <circle class="s s-thin" cx="194" cy="54" r="5"/><circle class="s s-thin" cx="213" cy="54" r="5"/><circle class="s s-thin" cx="232" cy="54" r="5"/>
           <rect class="s s-thin f-lav" x="268" y="44" width="200" height="20" rx="10"/>
-          <text class="tiny" x="282" y="58">{{ $hero['drawing_url'] ?? 'app.yourbusiness.com' }}</text>
+          <text class="tiny" x="282" y="58">{{ $hero['drawing_url'] ?? 'shop.greenleaf.in' }}</text>
           <rect class="s f-blue" x="188" y="90" width="20" height="20" rx="6"/>
           <rect class="s s-thin f-paper" x="188" y="124" width="20" height="20" rx="6"/>
           <rect class="s s-thin f-paper" x="188" y="158" width="20" height="20" rx="6"/>
@@ -203,14 +172,14 @@
           <path class="s s-thin" d="m86 232-6 6 6 6M98 238h44"/>
           <path class="s s-thin" d="M172 230h5l4 14h15l3-10h-20"/>
           <circle class="s s-thin" cx="183" cy="249" r="1.8"/><circle class="s s-thin" cx="194" cy="249" r="1.8"/>
-          <g class="badge"><circle class="f-blue" cx="202" cy="228" r="7"/><text x="202" y="231.5" text-anchor="middle" style="font:700 10px Inter,sans-serif;fill:#fff">1</text></g>
+          <g class="badge"><circle class="f-blue" cx="202" cy="228" r="7"/><text x="202" y="231.5" text-anchor="middle" style="font:600 10px Inter,sans-serif;fill:#fff">1</text></g>
           <rect class="s f-lav" x="76" y="258" width="128" height="96" rx="12"/>
           <rect class="s f-paper" x="128" y="266" width="24" height="80" rx="6"/>
           <circle class="s f-paper" cx="140" cy="306" r="22"/>
           <circle class="s f-blue" cx="140" cy="306" r="15"/>
           <path class="s st-white s-thin" d="M140 297v9l6 4"/>
           <path class="s" d="M80 372h86"/><path class="s s-thin" d="M80 386h56"/>
-          <text class="tag" x="80" y="414">₹1,299</text>
+          <text class="tag" x="80" y="414">{{ $hero['mock_price'] ?? '₹2,499' }}</text>
           <rect class="s s-thin f-lav" x="158" y="400" width="46" height="18" rx="9"/>
           <path class="f-blue" d="m171 403 1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/>
           <path class="s s-thin" d="M183 409h12"/>
@@ -218,7 +187,7 @@
           <rect class="s s-thin f-blue" x="116" y="426" width="30" height="18" rx="9"/>
           <rect class="s s-thin f-paper" x="152" y="426" width="30" height="18" rx="9"/>
           <g class="ok"><rect class="s f-blue" x="76" y="454" width="128" height="34" rx="17"/>
-          <text x="140" y="475.5" text-anchor="middle" style="font:700 13px 'Plus Jakarta Sans',Inter,sans-serif;fill:#fff">Add to cart</text></g>
+          <text x="140" y="475.5" text-anchor="middle" style="font:600 13px 'Plus Jakarta Sans',Inter,sans-serif;fill:#fff">Add to cart</text></g>
         </g></g>
 
         <!-- Listing: property and classifieds -->
@@ -232,7 +201,7 @@
           <rect class="s s-thin f-paper" x="544" y="294" width="10" height="10" rx="1"/>
           <rect class="f-blue" x="480" y="250" width="54" height="16" rx="4"/>
           <text x="507" y="261.5" text-anchor="middle" style="font:500 9.5px 'IBM Plex Mono',monospace;fill:#fff">FOR SALE</text>
-          <text class="tag" x="476" y="356">₹48 L</text>
+          <text class="tag" x="476" y="356">{{ $hero['mock_property_price'] ?? '₹72 L' }}</text>
           <path class="s s-thin" d="M480 370c0-4 2.7-7 6-7s6 3 6 7c0 5-6 10-6 10s-6-5-6-10z"/>
           <path class="s s-thin" d="M500 372h60"/>
           <rect class="s s-thin f-lav" x="476" y="390" width="34" height="18" rx="5"/>
@@ -291,7 +260,7 @@
             @php $svgInner = $marqueeSvgs[$field['icon'] ?? 'ecommerce'] ?? $marqueeSvgs['ecommerce']; @endphp
             <li class="flex items-center gap-3 shrink-0">
               <svg viewBox="0 0 44 44" class="w-11 h-11 text-ink" aria-hidden="true">{!! $svgInner !!}</svg>
-              <span class="font-display font-bold text-[18px] tracking-[-0.01em]">{{ $field['label'] ?? '' }}</span>
+              <span class="font-display font-semibold text-[18px] tracking-[-0.01em]">{{ $field['label'] ?? '' }}</span>
             </li>
           @endforeach
         </ul>
@@ -310,13 +279,13 @@
 @if (!empty($vis['services']))
 <section id="services" class="pt-10 pb-16 md:pt-14 md:pb-24 lg:pt-16 lg:pb-28">
   <div class="max-w-site mx-auto px-5 md:px-8">
-    <h2 class="font-display font-extrabold text-[34px] md:text-[44px] leading-[1.05] tracking-[-0.02em]">{{ $services['heading'] ?? 'What we build' }}</h2>
+    <h2 class="font-display font-semibold text-[34px] md:text-[44px] leading-[1.05] tracking-[-0.02em]">{{ $services['heading'] ?? 'What we build' }}</h2>
 
     <div class="mt-10 grid md:grid-cols-2 gap-5">
       @foreach ($services['items'] ?? [] as $srv)
         @php $key = $srv['key'] ?? 'websites'; @endphp
         <article class="card rounded-[28px] bg-lav p-7 md:p-9 flex flex-col" data-reveal>
-          <h3 class="font-display font-bold text-[26px] leading-tight">{{ $srv['title'] ?? '' }}</h3>
+          <h3 class="font-display font-semibold text-[26px] leading-tight">{{ $srv['title'] ?? '' }}</h3>
           <p class="mt-3 text-mute max-w-[25rem]">{{ $srv['description'] ?? '' }}</p>
           <div class="mt-5 flex flex-col sm:flex-row sm:items-end gap-5">
             <ul class="flex flex-col items-start gap-2 text-[13px] font-medium shrink-0">
@@ -402,7 +371,7 @@
 <section id="how" class="py-16 md:py-24 lg:py-28">
   <div class="max-w-site mx-auto px-5 md:px-8 grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-14 lg:gap-16">
     <div>
-      <h2 class="font-display font-extrabold text-[34px] md:text-[44px] leading-[1.05] tracking-[-0.02em]">{{ $how['heading'] ?? 'How a project goes' }}</h2>
+      <h2 class="font-display font-semibold text-[34px] md:text-[44px] leading-[1.05] tracking-[-0.02em]">{{ $how['heading'] ?? 'How a project goes' }}</h2>
       <p class="mt-4 text-[17px] text-mute max-w-[34rem]">{{ $how['intro'] ?? '' }}</p>
       <ol class="mt-10 relative" data-reveal>
         @foreach ($how['steps'] ?? [] as $idx => $step)
@@ -422,18 +391,65 @@
                 <svg width="20" height="20" viewBox="0 0 20 20"><path class="s" d="m5 10.5 3.5 3.5L15 7"/></svg>
               @endif
             </span>
-            <h3 class="font-display font-bold text-[21px] leading-tight pt-1.5">{{ $step['title'] ?? '' }}</h3>
-            <p class="mt-2 text-mute max-w-[34rem]">{{ $step['description'] ?? '' }}</p>
+            <h3 class="font-display font-semibold text-[24px] leading-tight pt-1.5">{{ $step['title'] ?? '' }}</h3>
+            <p class="mt-2 text-[17px] text-mute max-w-[36rem]">{{ $step['description'] ?? '' }}</p>
           </li>
         @endforeach
       </ol>
     </div>
 
     <div class="flex flex-col gap-5" data-reveal>
-      <div class="rounded-[28px] border-2 border-ink p-7 md:p-8 sheet">
-        <h3 class="font-display font-bold text-[24px] leading-tight">{{ $how['side_title'] ?? 'Built the way engineers build' }}</h3>
-        <p class="mt-3 text-mute">{{ $how['side_body'] ?? '' }}</p>
-      </div>
+      @php
+        $mediaUrl = $how['media_url'] ?? '';
+        $isVideo = preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $mediaUrl);
+      @endphp
+      <figure class="m-0 rounded-[28px] border-2 border-ink overflow-hidden bg-paper">
+        <div class="flex items-center gap-1.5 px-4 py-2.5 border-b border-line bg-lav" aria-hidden="true">
+          <span class="w-2.5 h-2.5 rounded-full bg-ink/20"></span><span class="w-2.5 h-2.5 rounded-full bg-ink/20"></span><span class="w-2.5 h-2.5 rounded-full bg-ink/20"></span>
+          <span class="ml-3 text-[12px] text-mute truncate">{{ $how['media_label'] ?? 'Your dashboard, live' }}</span>
+        </div>
+        <div class="aspect-[16/10] bg-paper relative">
+          @if ($mediaUrl && $isVideo)
+            <video class="absolute inset-0 w-full h-full object-cover" src="{{ $mediaUrl }}" autoplay muted loop playsinline aria-label="{{ $how['side_title'] ?? 'Product preview' }}"></video>
+          @elseif ($mediaUrl)
+            <img class="absolute inset-0 w-full h-full object-cover" src="{{ $mediaUrl }}" alt="{{ $how['side_title'] ?? 'Product preview' }}" loading="lazy">
+          @else
+            <div class="absolute inset-0 grid grid-cols-[22%_1fr] text-[11px]" aria-hidden="true">
+              <div class="bg-lav border-r border-line p-3 grid content-start gap-2">
+                <span class="h-2.5 w-12 rounded bg-blue"></span>
+                <span class="h-2 rounded bg-ink/15"></span><span class="h-2 rounded bg-ink/15"></span><span class="h-2 w-3/4 rounded bg-ink/15"></span><span class="h-2 w-2/3 rounded bg-ink/15"></span>
+              </div>
+              <div class="p-3 grid gap-3 content-start">
+                <div class="grid grid-cols-3 gap-2">
+                  @foreach ([['Orders', '1,248'], ['Revenue', '₹8.4 L'], ['Customers', '3,902']] as $k)
+                    <div class="rounded-lg border border-line p-2"><span class="block text-mute">{{ $k[0] }}</span><b class="font-display font-semibold text-[15px] text-ink">{{ $k[1] }}</b></div>
+                  @endforeach
+                </div>
+                <div class="rounded-lg border border-line p-3 flex items-end gap-1.5 h-[88px]">
+                  @foreach ([30, 48, 36, 62, 54, 78, 66, 90, 72, 100] as $h)
+                    <span class="flex-1 rounded-t bg-blue/80" style="height: {{ $h }}%"></span>
+                  @endforeach
+                </div>
+                <div class="grid gap-1.5"><span class="h-2 rounded bg-ink/10"></span><span class="h-2 w-5/6 rounded bg-ink/10"></span></div>
+              </div>
+            </div>
+          @endif
+        </div>
+        <figcaption class="px-5 py-4 border-t border-line">
+          <h3 class="font-display font-semibold text-[20px] leading-tight">{{ $how['side_title'] ?? 'See it before it ships' }}</h3>
+          <p class="mt-1.5 text-[15px] text-mute">{{ $how['side_body'] ?? '' }}</p>
+        </figcaption>
+      </figure>
+      @foreach ($how['cards'] ?? [] as $card)
+        <div class="rounded-[24px] border border-line bg-lav/50 p-6">
+          <h3 class="font-display font-semibold text-[19px] leading-tight">{{ $card['title'] ?? '' }}</h3>
+          <ul class="mt-3 grid gap-2 text-[15px] text-mute">
+            @foreach ($card['items'] ?? [] as $it)
+              <li class="flex gap-2.5"><svg class="shrink-0 mt-[3px] text-bluetext" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path class="s" d="m4 9.5 3 3 7-7"/></svg><span>{{ $it }}</span></li>
+            @endforeach
+          </ul>
+        </div>
+      @endforeach
     </div>
   </div>
 </section>
@@ -456,18 +472,18 @@
         <path class="s st-white" d="m78 22 4 4 8-8"/>
         <path class="f-blue" d="m108 50 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/>
       </svg>
-      <h2 class="font-display font-extrabold text-[34px] md:text-[48px] leading-[1.05] tracking-[-0.02em]">{{ $contact['heading'] ?? 'Tell us what your business needs.' }}</h2>
+      <h2 class="font-display font-semibold text-[34px] md:text-[48px] leading-[1.05] tracking-[-0.02em]">{{ $contact['heading'] ?? 'Tell us what your business needs.' }}</h2>
       <p class="mt-5 text-[18px] text-mute max-w-[30rem]">{{ $contact['subtitle'] ?? '' }}</p>
       @if (!empty($contact['hindi_line']))
         <p class="mt-3 text-[18px] font-medium" lang="hi">{{ $contact['hindi_line'] }}</p>
       @endif
     </div>
     <div>
-      <button type="button" data-chat-open data-track="chat_open" class="inline-flex items-center gap-3 rounded-full bg-blue text-blueink pl-2 pr-6 py-2 font-display font-bold text-[18px] hover:bg-ink hover:text-paper transition-colors cursor-pointer"><span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>{{ $contact['chat_cta_label'] ?? 'Ask us anything' }}</button>
+      <button type="button" data-chat-open data-track="chat_open" class="inline-flex items-center gap-3 rounded-full bg-blue text-blueink pl-2 pr-6 py-2 font-display font-medium text-[18px] hover:bg-ink hover:text-paper transition-colors cursor-pointer"><span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>{{ $contact['chat_cta_label'] ?? 'Ask us anything' }}</button>
       <ul class="mt-6 border-t border-line">
-        <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><rect class="s" x="2" y="3.5" width="14" height="11" rx="2"/><path class="s" d="m2.5 5 6.5 5 6.5-5"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['email_label'] ?? 'Email' }}</span><a class="font-display font-bold text-[18px] hover:text-bluetext" href="mailto:{{ $contact['email'] ?? 'info@ambons.com' }}">{{ $contact['email'] ?? 'info@ambons.com' }}</a></span></li>
-        <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M4 2.5h3l1.5 3.5-2 1.2a8 8 0 0 0 4.3 4.3l1.2-2 3.5 1.5v3a1.5 1.5 0 0 1-1.6 1.5A13 13 0 0 1 2.5 4.1 1.5 1.5 0 0 1 4 2.5z"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['phone_label'] ?? 'Phone' }}</span><a data-track="call_btn" class="font-display font-bold text-[18px] hover:text-bluetext" href="tel:{{ preg_replace('/\s+/', '', $contact['phone'] ?? '+918884560800') }}">{{ $contact['phone'] ?? '+91 88845 60800' }}</a></span></li>
-        <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M3 10V9a6 6 0 0 1 12 0v1M3 10h2.5v4H4a1 1 0 0 1-1-1zM15 10h-2.5v4H14a1 1 0 0 0 1-1z"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['support_label'] ?? 'Already a client' }}</span><a class="font-display font-bold text-[18px] hover:text-bluetext" href="mailto:{{ $contact['support_email'] ?? 'support@ambons.com' }}">{{ $contact['support_email'] ?? 'support@ambons.com' }}</a></span></li>
+        <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><rect class="s" x="2" y="3.5" width="14" height="11" rx="2"/><path class="s" d="m2.5 5 6.5 5 6.5-5"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['email_label'] ?? 'Email' }}</span><a class="font-display font-medium text-[18px] hover:text-bluetext" href="mailto:{{ $contact['email'] ?? 'info@ambons.com' }}">{{ $contact['email'] ?? 'info@ambons.com' }}</a></span></li>
+        <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M4 2.5h3l1.5 3.5-2 1.2a8 8 0 0 0 4.3 4.3l1.2-2 3.5 1.5v3a1.5 1.5 0 0 1-1.6 1.5A13 13 0 0 1 2.5 4.1 1.5 1.5 0 0 1 4 2.5z"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['phone_label'] ?? 'Phone' }}</span><a data-track="call_btn" class="font-display font-medium text-[18px] hover:text-bluetext" href="tel:{{ preg_replace('/\s+/', '', $contact['phone'] ?? '+918884560800') }}">{{ $contact['phone'] ?? '+91 88845 60800' }}</a></span></li>
+        <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M3 10V9a6 6 0 0 1 12 0v1M3 10h2.5v4H4a1 1 0 0 1-1-1zM15 10h-2.5v4H14a1 1 0 0 0 1-1z"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['support_label'] ?? 'Already a client' }}</span><a class="font-display font-medium text-[18px] hover:text-bluetext" href="mailto:{{ $contact['support_email'] ?? 'support@ambons.com' }}">{{ $contact['support_email'] ?? 'support@ambons.com' }}</a></span></li>
       </ul>
     </div>
   </div>
@@ -483,7 +499,7 @@
 <footer class="bg-night text-footerink">
   <div class="max-w-site mx-auto px-5 md:px-8 py-14 grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-10 items-start">
     <div>
-      <a href="#top" class="inline-flex flex-col leading-none" aria-label="Ambons Systems home">
+      <a href="/" class="inline-flex flex-col leading-none" aria-label="Ambons Systems home">
         @if (!empty($footerLogo))
           <img src="{{ $footerLogo }}" alt="{{ $brand['wordmark'] ?? 'AMBONS' }}" style="height: {{ $footerLogoH }}px" class="w-auto max-w-[240px] object-contain object-left">
         @else
@@ -501,21 +517,21 @@
     @endphp
     <div class="grid grid-cols-2 gap-8 sm:gap-12 md:justify-self-end">
       <nav class="flex flex-col gap-2.5 text-[15px]" aria-label="Company links">
-        <span class="text-xs font-display font-bold uppercase tracking-[0.12em] opacity-50 mb-1">Company</span>
+        <span class="text-xs font-display font-semibold uppercase tracking-[0.12em] opacity-50 mb-1">Company</span>
         <a class="opacity-80 hover:opacity-100 transition-opacity" href="#services">{{ $brand['nav_services_label'] ?? 'What we build' }}</a>
         @if (!empty($brand['nav_highlight_label']))
           <a class="opacity-80 hover:opacity-100 transition-opacity" href="{{ $brand['nav_highlight_url'] ?? '#services' }}">{{ $brand['nav_highlight_label'] }}</a>
         @endif
         <a class="opacity-80 hover:opacity-100 transition-opacity" href="#how">{{ $brand['nav_how_label'] ?? 'How we work' }}</a>
         <a class="opacity-80 hover:opacity-100 transition-opacity" href="/blog">Blog &amp; Guides</a>
-        <a class="opacity-80 hover:opacity-100 transition-opacity" href="#contact">{{ $brand['nav_contact_label'] ?? 'Contact' }}</a>
+        <a class="opacity-80 hover:opacity-100 transition-opacity" href="#contact">{{ $brand['nav_contact_label'] ?? 'Contact us' }}</a>
         @foreach ($companyPages as $cp)
           <a class="opacity-80 hover:opacity-100 transition-opacity" href="/{{ $cp->slug }}">{{ $cp->title }}</a>
         @endforeach
       </nav>
 
       <nav class="flex flex-col gap-2.5 text-[15px]" aria-label="Legal and policies">
-        <span class="text-xs font-display font-bold uppercase tracking-[0.12em] opacity-50 mb-1">Legal &amp; Play</span>
+        <span class="text-xs font-display font-semibold uppercase tracking-[0.12em] opacity-50 mb-1">Legal &amp; Play</span>
         @foreach ($legalPages as $lp)
           <a class="opacity-80 hover:opacity-100 transition-opacity" href="/{{ $lp->slug }}">{{ $lp->title }}</a>
         @endforeach
@@ -535,7 +551,7 @@
 <button type="button" class="chat-fab" data-chat-open aria-label="Open chat" aria-controls="chat" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 <div id="chat" class="chat" role="dialog" aria-label="Chat with Ambons Systems" hidden>
   <div class="chat-head">
-    <span class="flex items-center gap-3"><span class="w-9 h-9 rounded-full bg-blue text-white flex items-center justify-center" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span><span class="block font-display font-bold text-[16px] leading-tight">{{ $chat['title'] ?? 'Chat with Ambons' }}</span><span class="block text-[13px] text-mute">{{ $chat['subtitle'] ?? 'Hindi or English' }}</span></span></span>
+    <span class="flex items-center gap-3"><span class="w-9 h-9 rounded-full bg-blue text-white flex items-center justify-center" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span><span class="block font-display font-semibold text-[16px] leading-tight">{{ $chat['title'] ?? 'Chat with Ambons' }}</span><span class="block text-[13px] text-mute">{{ $chat['subtitle'] ?? 'Hindi or English' }}</span></span></span>
     <button type="button" class="w-10 h-10 rounded-full hover:bg-lav flex items-center justify-center cursor-pointer" data-chat-close aria-label="Close chat"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path class="s" d="m4.5 4.5 9 9M13.5 4.5l-9 9"/></svg></button>
   </div>
   <div class="chat-body" id="chat-log" aria-live="polite">

@@ -3,7 +3,7 @@
 @if ($brands->isNotEmpty())
 <section class="border-b border-line bg-paper overflow-hidden py-10 md:py-12" aria-label="Trusted by businesses">
   <div class="max-w-site mx-auto px-5 md:px-8 mb-6 flex items-center justify-between gap-4 flex-wrap">
-    <p class="text-xs font-display font-bold uppercase tracking-[0.12em] text-mute flex items-center gap-2">
+    <p class="text-xs font-display font-semibold uppercase tracking-[0.12em] text-mute flex items-center gap-2">
       <x-icon name="building-02" size="text-[16px]" class="text-bluetext" />
       <span>Trusted by growing businesses across India</span>
     </p>

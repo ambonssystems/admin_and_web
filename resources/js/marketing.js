@@ -1,3 +1,4 @@
+import { cityLabel, pageName, pageExtra } from './format';
 import { renderPaginated } from './paginate';
 
 export function initAmbonsMarketing() {
@@ -33,21 +34,32 @@ export function initAmbonsMarketing() {
     // Main Sidebar Tab Switcher (Ambons <-> Marketing)
     function switchMainTab(tab, sub = null, push = true) {
         const isMk = tab === 'marketing';
-        document.getElementById('mainTab-ambons')?.classList.toggle('hidden', isMk);
+        const isPt = tab === 'partners';
+        const isPl = tab === 'plans';
+        document.getElementById('mainTab-plans')?.classList.toggle('hidden', !isPl);
+        document.getElementById('mainTab-ambons')?.classList.toggle('hidden', isMk || isPt || isPl);
         document.getElementById('mainTab-marketing')?.classList.toggle('hidden', !isMk);
+        document.getElementById('mainTab-partners')?.classList.toggle('hidden', !isPt);
 
         document.querySelectorAll('[data-main-tab]').forEach((b) => {
             const on = b.dataset.mainTab === tab;
             b.setAttribute('aria-current', on ? 'page' : 'false');
             b.classList.toggle('bg-lav', on);
             b.classList.toggle('text-bluetext', on);
-            b.classList.toggle('font-bold', on);
+            b.classList.toggle('font-semibold', on);
             b.classList.toggle('text-mute', !on);
             b.classList.toggle('font-medium', !on);
         });
 
         if (isMk) {
             switchMkTab(sub || st.tab, push);
+        } else if (isPt) {
+            const target = sub ? `/admin/partners/${sub}` : '/admin/partners';   // for partners, `sub` is an optional application id
+            if (push && window.location.pathname !== target) window.history.pushState({ tab: 'partners', id: sub }, '', target);
+            document.dispatchEvent(new CustomEvent('partners:open', { detail: { id: sub } }));
+        } else if (isPl) {
+            if (push && window.location.pathname !== '/admin/plans') window.history.pushState({ tab: 'plans' }, '', '/admin/plans');
+            document.dispatchEvent(new CustomEvent('plans:open'));
         } else if (push && window.location.pathname !== '/admin') {
             window.history.pushState({ tab: 'ambons' }, '', '/admin');
         }
@@ -85,16 +97,17 @@ export function initAmbonsMarketing() {
 
     // A. Live Analytics
     async function loadAnalytics() {
+        document.dispatchEvent(new Event('visitors:load'));
         try {
             const days = document.getElementById('mkAnDays')?.value || 7;
             const source = document.getElementById('mkAnSource')?.value || 'all';
-            const type = document.getElementById('mkAnType')?.value || 'all';
+            const type = document.getElementById('mkAnType')?.value || 'main';
             const res = await api(`/api/admin/marketing/analytics?days=${days}&source=${encodeURIComponent(source)}&type=${type}`);
 
             document.getElementById('mkKpiVisitors').textContent = res.kpis.today_visitors;
             document.getElementById('mkKpiClicks').textContent = res.kpis.total_clicks;
             document.getElementById('mkKpiWaCall').textContent = res.kpis.wa_call_clicks;
-            document.getElementById('mkKpiTopSrc').textContent = res.kpis.top_source;
+            document.dispatchEvent(new Event('traffic:load'));
 
             const srcSel = document.getElementById('mkAnSource');
             const cur = srcSel.value;
@@ -107,20 +120,31 @@ export function initAmbonsMarketing() {
                 document.getElementById('mkAnRows'),
                 (ev) => {
                     const dt = new Date(ev.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-                    const pill = ev.event_type === 'click'
-                        ? `<span class="px-2.5 py-0.5 rounded-full bg-blue/10 text-bluetext text-xs font-bold">click</span>`
-                        : `<span class="px-2.5 py-0.5 rounded-full bg-lav text-mute text-xs font-semibold">pageview</span>`;
+                    const chip = (icon, text, cls) => `<span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}"><i class="hgi-stroke hgi-${icon} text-[13px] leading-none" aria-hidden="true"></i>${esc(text)}</span>`;
+                    const pill = {
+                        pageview: () => chip('view', 'Pageview', 'bg-lav text-mute'),
+                        click: () => chip('cursor-pointer-01', `Click: ${ev.element_name || 'element'}`, 'bg-blue/10 text-bluetext'),
+                        form_start: () => chip('file-01', `Form started: ${ev.element_name || ''}`, 'bg-amber-50 text-amber-700'),
+                        form_submit: () => chip('file-01', `Form submitted: ${ev.element_name || ''}`, 'bg-green-50 text-green-700'),
+                        section_view: () => chip('layers-01', `Section: ${ev.element_name || ''}`, 'bg-lav text-mute'),
+                        page_exit: () => chip('clock-01', `Left after ${ev.duration || 0}s, scrolled ${ev.scroll_depth ?? 0}%`, 'bg-lav text-mute'),
+                    }[ev.event_type]?.() || chip('view', ev.event_type, 'bg-lav text-mute');
+                    const place = [cityLabel(ev.city), ev.region && cityLabel(ev.city) !== 'City unknown (local)' ? ev.region : ''].filter(Boolean).join(', ');
+                    const visitor = ev.visitor_id
+                        ? `<button type="button" data-vt-view="${esc(ev.visitor_id)}" title="Open visitor" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:border-blue hover:text-bluetext cursor-pointer">${esc(ev.visitor_id.slice(0, 6))}<span class="text-mute font-normal">${ev.consent_level === 'all' ? 'all' : 'default'}</span>${ev.has_lead ? '<i class="hgi-stroke hgi-checkmark-circle-02 text-[14px] leading-none text-green-700" aria-label="Lead"></i>' : ''}</button>`
+                        : '<span class="text-xs text-mute">Anonymous</span>';
                     return `
                         <tr class="hover:bg-lav/30">
                             <td class="py-2.5 px-2 text-xs text-mute whitespace-nowrap">${esc(dt)}</td>
+                            <td class="py-2.5 px-2"><span class="font-medium text-ink">${esc(pageName(ev.page_url))}</span>${pageExtra(ev.page_url) ? `<span class="block text-xs text-mute break-all">${esc(pageExtra(ev.page_url))}</span>` : ''}</td>
                             <td class="py-2.5 px-2">${pill}</td>
-                            <td class="py-2.5 px-2"><b class="text-ink">${esc(ev.element_name || ev.page_url)}</b><span class="block text-xs text-mute">${esc(ev.page_url)}</span></td>
-                            <td class="py-2.5 px-2 text-xs"><b class="text-ink">${esc(ev.utm_source || 'direct')}</b>${ev.utm_campaign ? ` · ${esc(ev.utm_campaign)}` : ''}</td>
-                            <td class="py-2.5 px-2 text-xs text-mute">${esc(ev.device || 'Web')} · ${esc(ev.city || 'India')}</td>
+                            <td class="py-2.5 px-2 text-xs font-normal text-ink">${esc(ev.source_label || 'Direct')}${ev.utm_campaign ? `<span class="block text-mute">${esc(ev.utm_campaign)}</span>` : ''}</td>
+                            <td class="py-2.5 px-2 text-xs text-mute"><span class="text-ink">${esc(ev.device || 'Web')}${ev.browser ? ' · ' + esc(ev.browser) : ''}</span><span class="block">${esc(place)}</span></td>
+                            <td class="py-2.5 px-2">${visitor}</td>
                         </tr>
                     `;
                 },
-                `<tr><td colspan="5" class="py-8 text-center text-mute">No tracked events in this range yet.</td></tr>`,
+                `<tr><td colspan="6" class="py-8 text-center text-mute">No tracked events in this range yet.</td></tr>`,
             );
         } catch (err) { toast(err.message); }
     }
@@ -205,7 +229,7 @@ export function initAmbonsMarketing() {
                     <div class="py-3.5 flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 mb-0.5">
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${b.status === 'published' ? 'bg-blue/10 text-bluetext' : 'bg-lav text-mute'}">${esc(b.status)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${b.status === 'published' ? 'bg-blue/10 text-bluetext' : 'bg-lav text-mute'}">${esc(b.status)}</span>
                                 <span class="text-xs text-mute">${esc(b.category)}</span>
                             </div>
                             <b class="block text-sm text-ink">${esc(b.title)}</b>
@@ -244,12 +268,12 @@ export function initAmbonsMarketing() {
                 return `
                     <div class="rounded-2xl border border-line bg-lav/25 p-4 flex flex-col gap-3">
                         <div class="flex items-center justify-between gap-2">
-                            <b class="font-display text-sm font-bold text-ink">${esc(t.name)}</b>
-                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-paper border border-line text-mute">${t.click_count} clicks</span>
+                            <b class="font-display text-sm font-semibold text-ink">${esc(t.name)}</b>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-paper border border-line text-mute">${t.click_count} clicks</span>
                         </div>
                         <p class="text-xs text-mute flex-1 leading-relaxed">${esc(t.body)}</p>
                         <div class="flex items-center justify-between gap-2 pt-2 border-t border-line/60">
-                            <a href="${url}" target="_blank" rel="noopener" data-wa-launch="${t.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-white px-3.5 py-2 text-xs font-display font-bold">
+                            <a href="${url}" target="_blank" rel="noopener" data-wa-launch="${t.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-white px-3.5 py-2 text-xs font-display font-medium">
                                 <i class="hgi-stroke hgi-whatsapp text-[16px]"></i>Launch wa.me
                             </a>
                             <button type="button" data-del-watpl="${t.id}" class="w-8 h-8 rounded-full border border-line bg-paper text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
@@ -279,8 +303,8 @@ export function initAmbonsMarketing() {
         if (tog) tog.checked = !!enabled;
         if (pill) {
             pill.className = enabled
-                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-bold'
-                : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lav text-mute text-[11px] font-bold';
+                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-semibold'
+                : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lav text-mute text-[11px] font-semibold';
             pill.innerHTML = enabled
                 ? '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>24/7 Active'
                 : '<span class="w-2 h-2 rounded-full bg-mute"></span>Bot Paused';
@@ -306,8 +330,8 @@ export function initAmbonsMarketing() {
             if (cb) {
                 cb.textContent = res.cloud_connected ? 'Meta Cloud Connected' : 'Local Sandbox';
                 cb.className = res.cloud_connected
-                    ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700'
-                    : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-paper border border-line text-mute';
+                    ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700'
+                    : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-paper border border-line text-mute';
             }
             updateBotStatusUI(res.bot_247_enabled);
 
@@ -322,15 +346,15 @@ export function initAmbonsMarketing() {
                         const initial = (c.contact_name || c.phone || 'W').trim().charAt(0).toUpperCase();
                         return `
                             <button type="button" data-wa-conv="${c.id}" class="w-full text-left px-3.5 py-3 flex items-start gap-2.5 transition cursor-pointer ${active ? 'bg-lav/70' : 'hover:bg-lav/30'}">
-                                <div class="w-9 h-9 rounded-full ${active ? 'bg-emerald-600 text-white' : 'bg-lav text-bluetext'} font-display font-bold text-xs grid place-items-center shrink-0">${esc(initial)}</div>
+                                <div class="w-9 h-9 rounded-full ${active ? 'bg-emerald-600 text-white' : 'bg-lav text-bluetext'} font-display font-semibold text-xs grid place-items-center shrink-0">${esc(initial)}</div>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center justify-between gap-1">
-                                        <b class="text-xs font-display font-bold text-ink truncate">${esc(c.contact_name)}</b>
+                                        <b class="text-xs font-display font-semibold text-ink truncate">${esc(c.contact_name)}</b>
                                         <span class="text-[10px] text-mute shrink-0">${esc(fmtWaTime(c.last_message_at))}</span>
                                     </div>
                                     <div class="flex items-center justify-between gap-1.5 mt-0.5">
                                         <p class="text-[11px] text-mute truncate">${esc(c.last_message_preview || c.phone)}</p>
-                                        ${c.unread_count > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shrink-0">${c.unread_count}</span>` : ''}
+                                        ${c.unread_count > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-semibold shrink-0">${c.unread_count}</span>` : ''}
                                     </div>
                                 </div>
                             </button>
@@ -345,11 +369,11 @@ export function initAmbonsMarketing() {
                 rulesEl.innerHTML = (res.auto_replies || []).map((r) => `
                     <div class="py-2 flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1">
-                            <span class="inline-block px-2 py-0.5 rounded-full bg-lav text-bluetext font-mono text-[10px] font-bold mb-0.5">${esc(r.keyword === '*' ? '* (Default 24/7)' : r.keyword)}</span>
+                            <span class="inline-block px-2 py-0.5 rounded-full bg-lav text-bluetext font-mono text-[10px] font-semibold mb-0.5">${esc(r.keyword === '*' ? '* (Default 24/7)' : r.keyword)}</span>
                             <p class="text-[11px] text-ink leading-snug">${esc(r.reply_text)}</p>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" data-wa-rule-toggle="${r.id}" class="px-2 py-0.5 rounded-full border border-line text-[10px] font-bold cursor-pointer ${r.is_active ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30' : 'bg-paper text-mute'}">${r.is_active ? 'ON' : 'OFF'}</button>
+                            <button type="button" data-wa-rule-toggle="${r.id}" class="px-2 py-0.5 rounded-full border border-line text-[10px] font-medium cursor-pointer ${r.is_active ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30' : 'bg-paper text-mute'}">${r.is_active ? 'ON' : 'OFF'}</button>
                             <button type="button" data-wa-rule-del="${r.id}" class="w-6 h-6 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[13px]"></i></button>
                         </div>
                     </div>
@@ -397,7 +421,7 @@ export function initAmbonsMarketing() {
                     return `
                         <div class="flex ${isOut ? 'justify-end' : 'justify-start'}">
                             <div class="max-w-[85%] px-3.5 py-2 shadow-xs ${bubbleCls}">
-                                ${isBot ? `<span class="block text-[10px] font-bold uppercase tracking-wider text-white/80 mb-0.5">24/7 Auto-Reply</span>` : ''}
+                                ${isBot ? `<span class="block text-[10px] font-semibold uppercase tracking-wider text-white/80 mb-0.5">24/7 Auto-Reply</span>` : ''}
                                 <p class="text-[13px] leading-relaxed whitespace-pre-wrap break-words">${esc(m.body)}</p>
                                 <div class="flex items-center justify-end gap-1 mt-1 text-[10px] ${isOut ? 'text-white/75' : 'text-mute'}">
                                     <span>${esc(fmtWaTime(m.created_at))}</span>
@@ -513,16 +537,16 @@ export function initAmbonsMarketing() {
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap mb-0.5">
                             <b class="text-sm text-ink">${esc(tpl.name)}</b>
-                            <span class="px-2.5 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-bold">${esc(tpl.category || 'Other / General')}</span>
-                            ${tpl.include_header !== false ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[10px] font-bold">Header</span>' : ''}
-                            ${tpl.include_signature !== false ? '<span class="px-2 py-0.5 rounded-full bg-blue/10 text-bluetext text-[10px] font-bold">Signature</span>' : ''}
-                            ${tpl.include_footer !== false ? '<span class="px-2 py-0.5 rounded-full bg-paper border border-line text-mute text-[10px] font-bold">Footer</span>' : ''}
+                            <span class="px-2.5 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-semibold">${esc(tpl.category || 'Other / General')}</span>
+                            ${tpl.include_header !== false ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[10px] font-semibold">Header</span>' : ''}
+                            ${tpl.include_signature !== false ? '<span class="px-2 py-0.5 rounded-full bg-blue/10 text-bluetext text-[10px] font-semibold">Signature</span>' : ''}
+                            ${tpl.include_footer !== false ? '<span class="px-2 py-0.5 rounded-full bg-paper border border-line text-mute text-[10px] font-semibold">Footer</span>' : ''}
                         </div>
                         <p class="text-xs text-mute truncate">Subject: ${esc(tpl.subject)}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button" data-edit-etpl="${tpl.id}" title="Edit template" class="w-9 h-9 rounded-full border border-line hover:border-blue grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-pencil-edit-01 text-[16px]"></i></button>
-                        <button type="button" data-send-campaign="${tpl.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-white px-4 py-2 text-xs font-display font-bold cursor-pointer">
+                        <button type="button" data-send-campaign="${tpl.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-white px-4 py-2 text-xs font-display font-medium cursor-pointer">
                             <i class="hgi-stroke hgi-navigation-03 text-[15px]"></i>Send Campaign (Queued)
                         </button>
                         <button type="button" data-del-etpl="${tpl.id}" class="w-9 h-9 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[16px]"></i></button>
@@ -594,8 +618,8 @@ export function initAmbonsMarketing() {
                         <div class="flex items-center justify-between gap-2">
                             <span class="flex items-center gap-1.5 min-w-0">
                                 ${!m.is_read && m.folder === 'inbox' ? '<span class="w-2 h-2 rounded-full bg-blue shrink-0"></span>' : ''}
-                                <b class="text-xs font-display font-bold text-ink truncate">${esc(who)}</b>
-                                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${m.folder === 'sent' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-lav text-bluetext'}">${esc(m.folder)}</span>
+                                <b class="text-xs font-display font-semibold text-ink truncate">${esc(who)}</b>
+                                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold uppercase ${m.folder === 'sent' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-lav text-bluetext'}">${esc(m.folder)}</span>
                             </span>
                             <span class="text-[10px] text-mute shrink-0">${esc(dt)}</span>
                         </div>
@@ -682,7 +706,7 @@ export function initAmbonsMarketing() {
                 const pills = ['ALL', ...st.emailNiches];
                 filterBar.innerHTML = pills.map((p) => {
                     const active = etActiveFilter === p;
-                    return `<button type="button" data-et-filter="${esc(p)}" class="min-h-[30px] px-3 rounded-full text-xs font-bold cursor-pointer ${active ? 'bg-blue text-white' : 'bg-paper border border-line text-mute hover:border-blue'}">${esc(p === 'ALL' ? 'All' : p)}</button>`;
+                    return `<button type="button" data-et-filter="${esc(p)}" class="min-h-[30px] px-3 rounded-full text-xs font-medium cursor-pointer ${active ? 'bg-blue text-white' : 'bg-paper border border-line text-mute hover:border-blue'}">${esc(p === 'ALL' ? 'All' : p)}</button>`;
                 }).join('');
             }
 
@@ -726,7 +750,7 @@ export function initAmbonsMarketing() {
                         <div class="flex items-center gap-1.5">
                             <button type="button" data-br-order="${b.id}" data-dir="-1" title="Move up" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-arrow-up-01 text-[15px]"></i></button>
                             <button type="button" data-br-order="${b.id}" data-dir="1" title="Move down" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-arrow-down-01 text-[15px]"></i></button>
-                            <button type="button" data-br-toggle="${b.id}" data-active="${b.is_active ? '0' : '1'}" class="min-h-[32px] px-3 rounded-full border border-line text-xs font-bold cursor-pointer ${b.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${b.is_active ? 'Active' : 'Hidden'}</button>
+                            <button type="button" data-br-toggle="${b.id}" data-active="${b.is_active ? '0' : '1'}" class="min-h-[32px] px-3 rounded-full border border-line text-xs font-medium cursor-pointer ${b.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${b.is_active ? 'Active' : 'Hidden'}</button>
                             <button type="button" data-del-brand="${b.id}" class="w-8 h-8 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                         </div>
                     </div>
@@ -750,14 +774,14 @@ export function initAmbonsMarketing() {
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2 flex-wrap mb-1">
                                 <b class="text-sm text-ink">${esc(r.client_name)}</b>
-                                <span class="px-2 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-bold">${esc(r.industry)}</span>
-                                <span class="text-xs font-bold text-amber-500">${'★'.repeat(r.rating)}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-semibold">${esc(r.industry)}</span>
+                                <span class="text-xs font-semibold text-amber-500">${'★'.repeat(r.rating)}</span>
                             </div>
                             <p class="text-xs text-mute mb-1">${esc(r.business_name)}</p>
                             <p class="text-xs text-ink leading-relaxed">“${esc(r.review_text)}”</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" data-rv-toggle="${r.id}" data-active="${r.is_active ? '0' : '1'}" class="min-h-[32px] px-2.5 rounded-full border border-line text-[11px] font-bold cursor-pointer ${r.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${r.is_active ? 'Live' : 'Hidden'}</button>
+                            <button type="button" data-rv-toggle="${r.id}" data-active="${r.is_active ? '0' : '1'}" class="min-h-[32px] px-2.5 rounded-full border border-line text-[11px] font-medium cursor-pointer ${r.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${r.is_active ? 'Live' : 'Hidden'}</button>
                             <button type="button" data-edit-rv="${r.id}" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-pencil-edit-01 text-[15px]"></i></button>
                             <button type="button" data-del-rv="${r.id}" class="w-8 h-8 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                         </div>
@@ -771,7 +795,7 @@ export function initAmbonsMarketing() {
     // Event Delegation
     document.addEventListener('click', async (e) => {
         const mainBtn = e.target.closest('[data-main-tab]');
-        if (mainBtn) { switchMainTab(mainBtn.dataset.mainTab, null, true); return; }
+        if (mainBtn) { switchMainTab(mainBtn.dataset.mainTab, mainBtn.dataset.ptId || null, true); return; }
 
         const mkBtn = e.target.closest('[data-mk-tab]');
         if (mkBtn) { switchMkTab(mkBtn.dataset.mkTab, true); return; }
@@ -883,7 +907,7 @@ export function initAmbonsMarketing() {
             etActiveFilter = etFilterBtn.dataset.etFilter;
             document.querySelectorAll('[data-et-filter]').forEach((b) => {
                 const act = b.dataset.etFilter === etActiveFilter;
-                b.className = `min-h-[30px] px-3 rounded-full text-xs font-bold cursor-pointer ${act ? 'bg-blue text-white' : 'bg-paper border border-line text-mute hover:border-blue'}`;
+                b.className = `min-h-[30px] px-3 rounded-full text-xs font-semibold cursor-pointer ${act ? 'bg-blue text-white' : 'bg-paper border border-line text-mute hover:border-blue'}`;
             });
             renderEmailTemplates();
             return;
@@ -894,7 +918,7 @@ export function initAmbonsMarketing() {
             emSelectedId = null;
             document.querySelectorAll('[data-em-folder]').forEach((b) => {
                 const act = b.dataset.emFolder === emFolder;
-                b.className = `em-folder-btn min-h-[34px] px-3.5 rounded-full text-xs font-display font-bold cursor-pointer ${act ? 'bg-blue text-white' : 'bg-paper border border-line text-ink hover:border-blue'}`;
+                b.className = `em-folder-btn min-h-[34px] px-3.5 rounded-full text-xs font-display font-semibold cursor-pointer ${act ? 'bg-blue text-white' : 'bg-paper border border-line text-ink hover:border-blue'}`;
             });
             loadEmailInbox();
             return;
@@ -1947,13 +1971,13 @@ export function initAmbonsMarketing() {
         if (badge) {
             if (cfg.enabled && cfg.has_api_key) {
                 badge.textContent = `24/7 AI Active (${cfg.model})`;
-                badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-bold';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-semibold';
             } else if (cfg.has_api_key) {
                 badge.textContent = 'Key Saved (Paused)';
-                badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 text-[11px] font-bold';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 text-[11px] font-semibold';
             } else {
                 badge.textContent = 'Not Configured';
-                badge.className = 'px-2.5 py-0.5 rounded-full bg-lav text-mute text-[11px] font-bold';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-lav text-mute text-[11px] font-semibold';
             }
         }
         const en = document.getElementById('aiEnabled');
@@ -2049,7 +2073,7 @@ export function initAmbonsMarketing() {
         if (tog) tog.checked = !!enabled;
         if (lbl) {
             lbl.textContent = enabled ? 'Enabled' : 'Disabled';
-            lbl.className = enabled ? 'text-xs font-bold text-emerald-700' : 'text-xs font-bold text-mute';
+            lbl.className = enabled ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-mute';
         }
     }
 
@@ -2085,8 +2109,8 @@ export function initAmbonsMarketing() {
             if (dbBadge) {
                 dbBadge.textContent = db.up_to_date ? 'DB Up to Date' : `${db.pending_count} Pending Update(s)`;
                 dbBadge.className = db.up_to_date
-                    ? 'px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-bold'
-                    : 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 text-xs font-bold';
+                    ? 'px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-semibold'
+                    : 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 text-xs font-semibold';
             }
             if (pendBox) {
                 if ((db.pending || []).length > 0) {
@@ -2183,12 +2207,17 @@ export function initAmbonsMarketing() {
         if (!p) return;
         const init = (p.name || 'A').trim().charAt(0).toUpperCase();
         const avatarHtml = p.avatar_path
-            ? `<img src="${esc(p.avatar_path)}" alt="${esc(p.name)}" class="w-full h-full object-cover">`
+            ? `<img src="${esc(p.avatar_path)}" alt="${esc(p.name)}" class="w-full h-full object-contain">`
             : esc(init);
         const sideAv = document.getElementById('sideAdminAvatar');
         const sideNm = document.getElementById('sideAdminName');
         const sideRl = document.getElementById('sideAdminRole');
         const modAv = document.getElementById('profAvatarPreview');
+        // A real photo keeps its own (transparent) background; the blue disc is only for the initial letter.
+        [sideAv, document.getElementById('profAvatarPreview')].forEach((el) => {
+            if (!el) return;
+            ['bg-blue', 'text-white'].forEach((c) => el.classList.toggle(c, !p.avatar_path));
+        });
         if (sideAv) sideAv.innerHTML = avatarHtml;
         if (sideNm) sideNm.textContent = p.name || 'Ambons Admin';
         if (sideRl) sideRl.textContent = p.role || 'Super Admin';
@@ -2260,10 +2289,18 @@ export function initAmbonsMarketing() {
         loadAdminProfile();
     }
 
-    // Deep-link initial route (/admin/marketing/*)
-    const m = window.location.pathname.match(/^\/admin\/marketing(?:\/([a-z_]+))?/);
-    if (m && window.__AMBONS_ADMIN__.authenticated) {
-        switchMainTab('marketing', m[1] || 'analytics', false);
+    // Deep links + browser back/forward: the URL decides which tab is shown.
+    function routeFromPath() {
+        if (!window.__AMBONS_ADMIN__.authenticated) return;
+        const path = window.location.pathname;
+        const m = path.match(/^\/admin\/marketing(?:\/([a-z_]+))?/);
+        const pm = path.match(/^\/admin\/partners(?:\/(\d+))?\/?$/);
+        if (m) switchMainTab('marketing', m[1] || 'analytics', false);
+        else if (pm) switchMainTab('partners', pm[1] || null, false);
+        else if (/^\/admin\/plans\/?$/.test(path)) switchMainTab('plans', null, false);
+        else if (path.replace(/\/$/, '') === '/admin') switchMainTab('ambons', null, false);
     }
+    routeFromPath();
+    window.addEventListener('popstate', routeFromPath);
 }
 

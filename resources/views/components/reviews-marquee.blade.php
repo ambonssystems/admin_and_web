@@ -9,11 +9,11 @@
 <section id="reviews" class="border-t border-line bg-paper py-16 md:py-24 overflow-hidden" aria-label="Client reviews">
   <div class="max-w-site mx-auto px-5 md:px-8 mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div>
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-lav text-bluetext px-3.5 py-1 text-xs font-display font-bold mb-3">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-lav text-bluetext px-3.5 py-1 text-xs font-display font-semibold mb-3">
         <x-icon name="star" size="text-[15px]" />
         <span>{{ $avgRating }} / 5 from {{ $reviews->count() }} clients</span>
       </span>
-      <h2 class="font-display font-extrabold text-[32px] md:text-[44px] leading-[1.06] tracking-[-0.02em]">What our clients say</h2>
+      <h2 class="font-display font-semibold text-[32px] md:text-[44px] leading-[1.06] tracking-[-0.02em]">What our clients say</h2>
     </div>
     <p class="text-mute text-sm sm:text-base max-w-md">Hover over any card to pause and read. Built for medical stores, hospitals, salons, coaching centres and e-commerce brands.</p>
   </div>
@@ -32,7 +32,7 @@
                       <x-icon name="star" size="text-[17px]" class="{{ $s <= $rev->rating ? 'text-amber-500' : 'text-line' }}" />
                     @endfor
                   </div>
-                  <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-[11px] font-display font-bold text-bluetext">{{ $rev->industry }}</span>
+                  <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-[11px] font-display font-semibold text-bluetext">{{ $rev->industry }}</span>
                 </div>
                 <p class="text-[15px] leading-relaxed text-ink">“{{ $rev->review_text }}”</p>
               </div>
@@ -40,12 +40,12 @@
                 @if ($rev->avatar_path)
                   <img src="{{ $rev->avatar_path }}" alt="{{ $rev->client_name }}" class="w-10 h-10 rounded-full object-cover border border-line shrink-0">
                 @else
-                  <span class="w-10 h-10 rounded-full bg-blue text-blueink font-display font-bold text-sm grid place-items-center shrink-0">
+                  <span class="w-10 h-10 rounded-full bg-blue text-blueink font-display font-semibold text-sm grid place-items-center shrink-0">
                     {{ strtoupper(substr($rev->client_name, 0, 2)) }}
                   </span>
                 @endif
                 <div class="min-w-0">
-                  <b class="block font-display text-sm font-bold text-ink truncate">{{ $rev->client_name }}</b>
+                  <b class="block font-display text-sm font-semibold text-ink truncate">{{ $rev->client_name }}</b>
                   <span class="block text-xs text-mute truncate">{{ $rev->business_name }}</span>
                 </div>
               </div>
@@ -70,7 +70,7 @@
                       <x-icon name="star" size="text-[17px]" class="{{ $s <= $rev->rating ? 'text-amber-500' : 'text-line' }}" />
                     @endfor
                   </div>
-                  <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-[11px] font-display font-bold text-bluetext">{{ $rev->industry }}</span>
+                  <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-[11px] font-display font-semibold text-bluetext">{{ $rev->industry }}</span>
                 </div>
                 <p class="text-[15px] leading-relaxed text-ink">“{{ $rev->review_text }}”</p>
               </div>
@@ -78,12 +78,12 @@
                 @if ($rev->avatar_path)
                   <img src="{{ $rev->avatar_path }}" alt="{{ $rev->client_name }}" class="w-10 h-10 rounded-full object-cover border border-line shrink-0">
                 @else
-                  <span class="w-10 h-10 rounded-full bg-blue text-blueink font-display font-bold text-sm grid place-items-center shrink-0">
+                  <span class="w-10 h-10 rounded-full bg-blue text-blueink font-display font-semibold text-sm grid place-items-center shrink-0">
                     {{ strtoupper(substr($rev->client_name, 0, 2)) }}
                   </span>
                 @endif
                 <div class="min-w-0">
-                  <b class="block font-display text-sm font-bold text-ink truncate">{{ $rev->client_name }}</b>
+                  <b class="block font-display text-sm font-semibold text-ink truncate">{{ $rev->client_name }}</b>
                   <span class="block text-xs text-mute truncate">{{ $rev->business_name }}</span>
                 </div>
               </div>

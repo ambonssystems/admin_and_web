@@ -36,31 +36,34 @@ class PublicMarketingController extends Controller
     public static function buildSitemapXml(): string
     {
         $urls = [
-            ['loc' => url('/'), 'priority' => '1.0'],
-            ['loc' => url('/store-demo/demo-store/'), 'priority' => '0.9'],
-            ['loc' => url('/blog'), 'priority' => '0.8'],
+            ['loc' => url('/'), 'priority' => '1.0', 'mod' => now()],
+            ['loc' => url('/store-demo/demo-store/'), 'priority' => '0.9', 'mod' => now()],
+            ['loc' => url('/blog'), 'priority' => '0.8', 'mod' => Blog::max('updated_at') ?: now()],
         ];
 
         foreach (Blog::where('status', 'published')->orderByDesc('published_at')->get() as $blog) {
-            $urls[] = ['loc' => url('/blog/' . $blog->slug), 'priority' => '0.7'];
+            $urls[] = ['loc' => url('/blog/' . $blog->slug), 'priority' => '0.7', 'mod' => $blog->updated_at];
         }
 
         foreach (PseoPage::where('status', 'published')->get() as $p) {
             if (str_starts_with($p->slug, 'admin') || str_starts_with($p->slug, 'api')) continue;
-            $urls[] = ['loc' => url('/' . $p->slug), 'priority' => '0.8'];
+            $urls[] = ['loc' => url('/' . $p->slug), 'priority' => '0.8', 'mod' => $p->updated_at];
         }
 
         foreach (CustomPage::where('is_active', true)->get() as $cp) {
             if (str_starts_with($cp->slug, 'admin') || str_starts_with($cp->slug, 'api')) continue;
-            $urls[] = ['loc' => url('/' . $cp->slug), 'priority' => '0.5'];
+            $urls[] = ['loc' => url('/' . $cp->slug), 'priority' => '0.5', 'mod' => $cp->updated_at];
         }
+
+        $noindex = array_map(fn ($p) => url($p), \App\Services\SeoTools::noindexPaths());
+        $urls = array_values(array_filter($urls, fn ($u) => !in_array($u['loc'], $noindex, true)));
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
         foreach ($urls as $u) {
             $xml .= "  <url>\n";
             $xml .= '    <loc>' . htmlspecialchars($u['loc'], ENT_XML1) . "</loc>\n";
-            $xml .= '    <lastmod>' . now()->toDateString() . "</lastmod>\n";
+            $xml .= '    <lastmod>' . \Illuminate\Support\Carbon::parse($u['mod'] ?? now())->toDateString() . "</lastmod>\n";
             $xml .= '    <priority>' . $u['priority'] . "</priority>\n";
             $xml .= "  </url>\n";
         }

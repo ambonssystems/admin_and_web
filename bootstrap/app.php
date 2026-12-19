@@ -12,7 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias(['feature' => \App\Http\Middleware\RequireFeature::class]);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->web(append: [\App\Http\Middleware\SeoHead::class, \App\Http\Middleware\EnsurePartnerConsent::class]);
+        $middleware->prependToPriorityList(before: \Illuminate\Routing\Middleware\SubstituteBindings::class, prepend: \App\Http\Middleware\RequireAdmin::class);
         $middleware->validateCsrfTokens(except: [
             'api/track',
             'api/webhook/whatsapp',

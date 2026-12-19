@@ -52,8 +52,8 @@ class MarketingSeeder extends Seeder
             SeoPage::create([
                 'page_key' => 'home',
                 'page_path' => '/',
-                'meta_title' => 'Ambons Systems | Software company for websites, apps and custom software',
-                'meta_description' => 'Ambons Systems builds websites, mobile apps, e-commerce stores and custom business software across India.',
+                'meta_title' => 'Ambons Systems | Digital products that grow your business',
+                'meta_description' => 'Ambons Systems is a digital agency in Bengaluru building websites, mobile apps and custom software for businesses across India. One team from strategy to launch and support.',
                 'canonical_url' => 'https://ambons.com/',
             ]);
             SeoPage::create([

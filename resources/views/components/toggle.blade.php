@@ -1,7 +1,7 @@
 @props(['label' => 'Show on website', 'checked' => true])
 
 <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-    <span class="text-xs font-bold text-mute">{{ $label }}</span>
+    <span class="text-xs font-semibold text-mute">{{ $label }}</span>
     <span class="relative inline-flex items-center">
         <input type="checkbox" @checked($checked) {{ $attributes->merge(['class' => 'peer sr-only']) }}>
         <span class="w-11 h-6 rounded-full bg-line peer-checked:bg-blue transition-colors duration-200 block"></span>
