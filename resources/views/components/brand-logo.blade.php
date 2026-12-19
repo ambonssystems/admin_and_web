@@ -9,8 +9,8 @@
 @endphp
 <span {{ $attributes->merge(['class' => 'inline-flex flex-col leading-none max-w-full']) }} style="gap:3px">
     @if ($show && $sg['position'] === 'above'){!! $slogan !!}@endif
-    @if ($img)
-        <img src="{{ $img }}" alt="{{ ($brand['wordmark'] ?? 'AMBONS') . ' ' . ($brand['submark'] ?? 'Systems') }}" style="height: {{ $h }}px;max-width:{{ $maxW }}px" class="w-auto object-contain object-left self-start">
+    @if ($img || !empty($brand['footer_logo_url']))
+        <x-theme-logo :brand="$brand" surface="page" :height="$h" :max-w="$maxW" />
     @else
         <span class="font-logo tracking-[0.02em] text-blue self-start" style="font-size: {{ $wordSize }}px">{{ $brand['wordmark'] ?? 'AMBONS' }}</span>
     @endif

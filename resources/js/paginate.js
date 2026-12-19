@@ -44,9 +44,9 @@ export function renderPaginated(key, items, containerEl, renderItem, emptyHtml, 
         <div class="pt-3 flex items-center justify-between gap-2 flex-wrap text-xs">
             <span class="text-[11px] text-mute">Showing <b class="text-ink">${from}–${to}</b> of <b class="text-ink">${total}</b></span>
             <div class="flex items-center gap-1.5">
-                <button type="button" data-pg-prev class="min-h-[30px] px-3 rounded-full border border-line bg-paper text-xs font-medium text-ink cursor-pointer disabled:opacity-40" ${cur <= 1 ? 'disabled' : ''}>← Prev</button>
+                <button type="button" data-pg-prev class="min-h-[30px] px-3 rounded-full border border-line bg-paper text-xs font-medium text-ink cursor-pointer disabled:opacity-40" ${cur <= 1 ? 'disabled' : ''}> Prev</button>
                 <span class="px-2 text-[11px] font-mono font-semibold text-ink">${cur} / ${totalPages}</span>
-                <button type="button" data-pg-next class="min-h-[30px] px-3 rounded-full border border-line bg-paper text-xs font-medium text-ink cursor-pointer disabled:opacity-40" ${cur >= totalPages ? 'disabled' : ''}>Next →</button>
+                <button type="button" data-pg-next class="min-h-[30px] px-3 rounded-full border border-line bg-paper text-xs font-medium text-ink cursor-pointer disabled:opacity-40" ${cur >= totalPages ? 'disabled' : ''}>Next</button>
             </div>
         </div>
     `;

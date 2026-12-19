@@ -21,10 +21,10 @@ export function initAmbonsRejectReasons() {
         list.innerHTML = items.length ? items.map((r, i) => `
             <div class="flex items-center gap-2 py-2.5" data-rr="${r.id}">
                 <input data-rr-text value="${esc(r.text)}" maxlength="200" class="h-[38px] flex-1 min-w-0 rounded-xl border border-transparent hover:border-line focus:border-blue bg-transparent focus:bg-paper px-2.5 text-sm text-ink focus:outline-none ${r.is_active ? '' : 'opacity-50'}" aria-label="Reason">
-                <button type="button" data-rr-toggle role="switch" aria-checked="${r.is_active}" aria-label="Active" class="relative w-10 h-6 rounded-full shrink-0 cursor-pointer transition-colors ${r.is_active ? 'bg-blue' : 'bg-line'}"><span class="absolute top-0.5 ${r.is_active ? 'left-[18px]' : 'left-0.5'} w-5 h-5 rounded-full bg-white transition-all"></span></button>
+                <button type="button" data-rr-toggle role="switch" aria-checked="${r.is_active}" aria-label="Active" class="relative w-10 h-6 rounded-full shrink-0 cursor-pointer transition-colors ${r.is_active ? 'bg-blue' : 'bg-line'}"><span class="absolute top-0.5 ${r.is_active ? 'left-[18px]' : 'left-0.5'} w-5 h-5 rounded-full bg-paper transition-all"></span></button>
                 <button type="button" data-rr-up class="${btn}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">${ic('arrow-up-01')}</button>
                 <button type="button" data-rr-down class="${btn}" ${i === items.length - 1 ? 'disabled' : ''} aria-label="Move down">${ic('arrow-down-01')}</button>
-                <button type="button" data-rr-del class="${btn} !text-red-600 hover:!border-red-300" aria-label="Delete">${ic('delete-02')}</button>
+                <button type="button" data-rr-del class="${btn} !text-danger hover:!border-danger/40" aria-label="Delete">${ic('delete-02')}</button>
             </div>`).join('') : '<p class="py-3 text-sm text-mute">No reasons yet. Add the first one below.</p>';
     }
     const load = async () => { try { items = (await api(U)).reasons; render(); } catch (e) { /* not logged in */ } };

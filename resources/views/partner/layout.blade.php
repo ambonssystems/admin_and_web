@@ -17,40 +17,30 @@
 @if (!empty($brand['favicon_url']))<link rel="icon" href="{{ $brand['favicon_url'] }}">@endif
 @include('partials.fonts')
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-@if (!empty($theme))
-<style>
-  :root, :root[data-theme='light'], :root[data-theme='dark'] {
-    --blue: {{ $theme['blue'] ?? '#2f3fe6' }} !important;
-    --blue-ink: {{ $theme['blue_ink'] ?? '#ffffff' }} !important;
-    --blue-text: {{ $theme['blue_text'] ?? '#2f3fe6' }} !important;
-    --paper: {{ $theme['paper'] ?? '#ffffff' }} !important;
-    --ink: {{ $theme['ink'] ?? '#0d0f1a' }} !important;
-    --mute: {{ $theme['mute'] ?? '#474c62' }} !important;
-    --lav: {{ $theme['lav'] ?? '#eef0fd' }} !important;
-    --line: {{ $theme['line'] ?? '#d7daf1' }} !important;
-    --grid: {{ $theme['grid'] ?? '#eceefb' }} !important;
-    --night: {{ $theme['night'] ?? '#0d0f1a' }} !important;
-    --footer-ink: {{ $theme['footer_ink'] ?? '#ffffff' }} !important;
-  }
-</style>
-@endif
+@include('partials.theme-vars')
+@include('partials.doodle-flag')
 @include('partials.marketing-head')
 </head>
-<body class="bg-paper text-ink font-body text-[16px] leading-[1.6] antialiased">
+<body class="page-col bg-paper text-ink font-body text-[16px] leading-[1.6] antialiased">
 @include('partials.site-header', ['simple' => !View::hasSection('header_full')])
 
-<main class="@yield('main_class', 'bg-lav/50 py-12 md:py-16 px-5')">
+<main class="@yield('main_class', 'bg-lav/50 py-12 md:py-16 px-5') {{ View::hasSection('art') ? 'relative overflow-hidden grid place-items-center min-h-[calc(100svh-3.5rem-2px)] md:min-h-[calc(100svh-73px)] [--art-h:clamp(190px,38svh,340px)]' : '' }}">
+@hasSection('art')
+<x-login-art />
+<div class="relative z-10 w-full pb-[var(--art-h)] px-0">@yield('content')</div>
+@else
 @yield('content')
+@endif
 </main>
 
-<footer class="bg-night text-footerink">
+<footer class="bg-footerbg text-footerfg">
   <div class="max-w-site mx-auto px-5 md:px-8 py-14 grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-10 items-start">
     <div>
       <a href="/" class="inline-flex flex-col leading-none" aria-label="Ambons Systems home">
-        @if (!empty($footerLogo))
-          <img src="{{ $footerLogo }}" alt="{{ $brand['wordmark'] ?? 'AMBONS' }}" style="height: {{ $footerLogoH }}px" class="w-auto max-w-[240px] object-contain object-left">
+        @if (!empty($brand['logo_url']) || !empty($brand['footer_logo_url']))
+          <x-theme-logo :brand="$brand" surface="footer" :height="$footerLogoH" :max-w="240" />
         @else
-          <span class="font-logo text-[30px] tracking-[0.02em] text-[#9aa5ff]">{{ $brand['wordmark'] ?? 'AMBONS' }}</span>
+          <span class="font-logo text-[30px] tracking-[0.02em] text-footerfg">{{ $brand['wordmark'] ?? 'AMBONS' }}</span>
           <span class="font-display font-semibold text-[13px] tracking-[0.04em] mt-[3px] ml-[2px]">{{ $brand['submark'] ?? 'Systems' }}</span>
         @endif
       </a>
@@ -88,7 +78,7 @@
   <div class="max-w-site mx-auto px-5 md:px-8 overflow-hidden" aria-hidden="true">
     <p class="giant font-logo text-center leading-[0.9] pb-[0.04em] select-none">{{ $footer['giant_wordmark'] ?? 'AMBONS' }}</p>
   </div>
-  <div class="border-t border-white/10">
+  <div class="border-t border-footerfg/10">
     <p class="max-w-site mx-auto px-5 md:px-8 py-5 text-[14px] opacity-65">{{ $footer['copyright'] ?? '© 2026 Ambons Systems · Bengaluru, India' }}</p>
   </div>
 </footer>

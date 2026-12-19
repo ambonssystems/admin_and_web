@@ -1,8 +1,10 @@
 @extends('partner.layout')
 @section('title', 'User sign up')
+@section('art', '1')
+@section('main_class', 'bg-paper py-10 px-5')
 @section('content')
 @php $field = 'h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none w-full'; @endphp
-<div class="mx-auto w-full max-w-[560px] rounded-[28px] border border-line bg-paper p-6 sm:p-8 shadow-sm">
+<div data-art-card class="mx-auto w-full max-w-[560px] rounded-[28px] border border-line bg-paper p-6 sm:p-8 shadow-sm">
     <h1 class="font-display font-semibold text-[28px] leading-tight">User sign up</h1>
     <p class="text-mute mt-1 mb-5 text-[15px]">Tell us about your business. We will verify your email, then you can start a free trial. Already registered? <a class="text-bluetext hover:underline" href="{{ route('partner.login') }}">Login</a></p>
     <form id="ssStep1" class="grid gap-4" novalidate>

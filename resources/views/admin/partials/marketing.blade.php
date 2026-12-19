@@ -13,7 +13,7 @@
 
     {{-- 7 Horizontally Scrollable Nested Sub-Tabs --}}
     <div id="mkSubTabs" role="tablist" class="flex gap-2 overflow-x-auto md:flex-wrap no-scrollbar pb-1">
-        <button type="button" role="tab" data-mk-tab="analytics" aria-selected="true" class="mk-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer bg-blue text-white">
+        <button type="button" role="tab" data-mk-tab="analytics" aria-selected="true" class="mk-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer bg-blue text-blueink">
             <x-icon name="dashboard-square-01" size="text-[17px]" /><span>Live Analytics</span>
         </button>
         <button type="button" role="tab" data-mk-tab="seo_geo" aria-selected="false" class="mk-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer border border-line bg-paper text-ink">
@@ -68,7 +68,7 @@
         <x-admin-card id="vtList" title="Visitors" subtitle="First-party visitor tracking, set only after cookie consent">
             <x-slot:header>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center gap-2 rounded-full bg-lav px-3.5 py-1.5 text-xs font-semibold text-bluetext"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span id="vtLive">0</span> live now</span>
+                    <span class="inline-flex items-center gap-2 rounded-full bg-lav px-3.5 py-1.5 text-xs font-semibold text-bluetext"><span class="w-2 h-2 rounded-full bg-success"></span><span id="vtLive">0</span> live now</span>
                     <select id="vtDays" data-ui-select class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="1">Last 24h</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
                     <select id="vtCity" data-ui-select class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="all">All cities</option></select>
                     <select id="vtSource" data-ui-select class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="all">All sources</option></select>
@@ -87,6 +87,25 @@
             <p id="vtAnon" class="mt-3 text-xs text-mute"></p>
         </x-admin-card>
 
+
+        {{-- Traffic quality: humans vs bots vs VPN; waste leads are kept out of visitors and leads --}}
+        <x-admin-card id="tqCard" title="Traffic quality" subtitle="Bots, crawlers, VPN and spam traffic are kept in Waste leads and never counted as visitors or leads.">
+            <x-slot:header>
+                <select id="tqDays" data-ui-select aria-label="Period" class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+            </x-slot:header>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="rounded-2xl border border-line bg-lav/25 p-4"><div class="flex items-center gap-2 text-xs text-mute"><x-icon name="user-check-01" size="text-[18px]" class="text-success" />Human</div><span id="tqHuman" class="block mt-2 font-display font-medium text-[28px] text-ink tabular-nums">0</span></div>
+                <div class="rounded-2xl border border-line bg-lav/25 p-4"><div class="flex items-center gap-2 text-xs text-mute"><x-icon name="robot-01" size="text-[18px]" class="text-danger" />Bot</div><span id="tqBot" class="block mt-2 font-display font-medium text-[28px] text-ink tabular-nums">0</span></div>
+                <div class="rounded-2xl border border-line bg-lav/25 p-4"><div class="flex items-center gap-2 text-xs text-mute"><x-icon name="shield-user" size="text-[18px]" class="text-warn" />VPN or mismatch</div><span id="tqVpn" class="block mt-2 font-display font-medium text-[28px] text-ink tabular-nums">0</span></div>
+            </div>
+            <h3 class="mt-6 mb-2 font-display font-medium text-sm text-ink">Waste leads</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-sm">
+                    <thead><tr class="border-b border-line text-left text-xs font-medium text-mute"><th class="py-2.5 px-2">When</th><th class="py-2.5 px-2">Type</th><th class="py-2.5 px-2">Why</th><th class="py-2.5 px-2">Page</th><th class="py-2.5 px-2">IP</th><th class="py-2.5 px-2">Browser</th></tr></thead>
+                    <tbody id="tqRows" class="divide-y divide-line/60"></tbody>
+                </table>
+            </div>
+        </x-admin-card>
 
         <x-admin-card title="Live Click &amp; Pageview Log" subtitle="IP geolocation by DB-IP.com (IP to City Lite, CC BY 4.0). Lookups run locally on this server.">
             <x-slot:header>
@@ -278,10 +297,10 @@
                         <input type="file" id="blCoverFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                         <div id="blCoverPreview" class="hidden relative mb-3 rounded-2xl overflow-hidden border border-line">
                             <img id="blCoverImg" src="" alt="Cover" class="w-full max-h-[260px] object-cover">
-                            <button type="button" id="blCoverRemove" class="absolute top-3 right-3 rounded-full bg-night/80 text-white px-3 py-1 text-xs font-medium cursor-pointer hover:bg-red-600">Remove Cover</button>
+                            <button type="button" id="blCoverRemove" class="absolute top-3 right-3 rounded-full bg-night/80 text-blueink px-3 py-1 text-xs font-medium cursor-pointer hover:bg-danger">Remove Cover</button>
                         </div>
                         <button type="button" id="blCoverBtn" class="inline-flex items-center gap-2 text-xs font-medium text-mute hover:text-bluetext cursor-pointer">
-                            <x-icon name="upload-01" size="text-[16px]" /><span>Add / Change Cover Image</span>
+                            <span>Add / Change Cover Image</span>
                         </button>
                     </div>
 
@@ -311,12 +330,12 @@
                         {{-- Insert Inline Image (with Alignment controls!) --}}
                         <input type="file" id="edInlineImgFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
                         <button type="button" id="edInsertImgBtn" class="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-full border border-line bg-lav/40 hover:border-blue text-xs font-medium text-ink cursor-pointer">
-                            <x-icon name="upload-01" size="text-[15px]" class="text-bluetext" /><span>Insert Image</span>
+                            <span>Insert Image</span>
                         </button>
 
                         {{-- Insert Copyable Command / Code Block --}}
-                        <button type="button" id="edInsertCmdBtn" class="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-full bg-night text-white hover:bg-blue text-xs font-medium cursor-pointer">
-                            <x-icon name="copy-01" size="text-[15px]" /><span>+ Command Block</span>
+                        <button type="button" id="edInsertCmdBtn" class="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-full bg-night text-blueink hover:bg-blue text-xs font-medium cursor-pointer">
+                            <span>+ Command Block</span>
                         </button>
                     </div>
 
@@ -340,7 +359,7 @@
                                 <button type="button" data-img-width="75" class="min-h-[26px] px-2 rounded-full bg-paper border border-line text-[11px] font-medium hover:border-blue cursor-pointer">75%</button>
                                 <button type="button" data-img-width="100" class="min-h-[26px] px-2 rounded-full bg-paper border border-line text-[11px] font-medium hover:border-blue cursor-pointer">100%</button>
                             </div>
-                            <button type="button" id="edImgDeleteBtn" class="min-h-[30px] px-3 rounded-full bg-red-600 text-white text-xs font-medium cursor-pointer">Remove</button>
+                            <button type="button" id="edImgDeleteBtn" class="min-h-[30px] px-3 rounded-full bg-danger text-blueink text-xs font-medium cursor-pointer">Remove</button>
                         </div>
                     </div>
 
@@ -392,14 +411,14 @@
         {{-- Top Action Bar --}}
         <div class="flex items-center justify-between gap-3 flex-wrap">
             <div class="flex items-center gap-2.5 flex-wrap">
-                <span id="waBotStatusPill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-semibold">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>24/7 Active
+                <span id="waBotStatusPill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success/15 text-success text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>24/7 Active
                 </span>
                 <span id="waCloudBadge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-paper border border-line text-mute">Local Sandbox</span>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
                 <button type="button" data-open-modal="waSettingsModal" class="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-full border border-line bg-paper hover:border-blue text-xs font-display font-medium text-ink cursor-pointer">
-                    <x-icon name="settings-02" size="text-[16px]" class="text-bluetext" /><span>WhatsApp API &amp; 24/7 Rules</span>
+                    <span>WhatsApp API &amp; 24/7 Rules</span>
                 </button>
             </div>
         </div>
@@ -410,9 +429,9 @@
             <div class="rounded-[24px] border border-line bg-paper overflow-hidden flex flex-col h-[540px] xl:h-[660px]">
                 <div class="px-4 py-3 bg-lav/35 border-b border-line flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <x-icon name="whatsapp" size="text-[18px]" class="text-emerald-600" />
+                        <x-icon name="whatsapp" size="text-[18px]" class="text-success" />
                         <h3 class="font-display font-semibold text-sm text-ink">WhatsApp Inbox</h3>
-                        <span id="waUnreadBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold">0</span>
+                        <span id="waUnreadBadge" class="hidden px-2 py-0.5 rounded-full bg-success text-blueink text-[11px] font-semibold">0</span>
                     </div>
                     <button type="button" id="waNewChatToggle" title="New Chat" class="w-8 h-8 rounded-full border border-line bg-paper hover:border-blue grid place-items-center cursor-pointer">
                         <x-icon name="add-01" size="text-[15px]" />
@@ -423,7 +442,7 @@
                 <form id="waNewChatForm" class="hidden p-3 bg-lav/20 border-b border-line grid gap-2">
                     <input id="waNewPhone" required placeholder="+91 98765 43210" class="h-[36px] rounded-xl border border-line bg-paper px-3 text-xs text-ink">
                     <input id="waNewName" placeholder="Customer name (optional)" class="h-[36px] rounded-xl border border-line bg-paper px-3 text-xs text-ink">
-                    <button type="submit" class="h-[34px] rounded-full bg-blue text-white text-xs font-medium cursor-pointer">Start Chat</button>
+                    <button type="submit" class="h-[34px] rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">Start Chat</button>
                 </form>
 
                 <div id="waConvList" class="flex-1 overflow-y-auto divide-y divide-line/70"></div>
@@ -431,19 +450,19 @@
 
             {{-- 2. Center: Wide & Tall WhatsApp Chat Screen --}}
             <div class="min-w-0 rounded-[28px] border-2 border-line bg-paper shadow-sm overflow-hidden flex flex-col h-[580px] xl:h-[660px]">
-                <div class="px-5 py-3.5 bg-night text-white flex items-center justify-between gap-2">
+                <div class="px-5 py-3.5 bg-night text-footerink flex items-center justify-between gap-2">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div id="waChatAvatar" class="w-10 h-10 rounded-full bg-emerald-500 text-white font-display font-semibold text-sm grid place-items-center shrink-0">W</div>
+                        <div id="waChatAvatar" class="w-10 h-10 rounded-full bg-success text-blueink font-display font-semibold text-sm grid place-items-center shrink-0">W</div>
                         <div class="min-w-0">
                             <b id="waChatName" class="block text-sm font-display font-semibold truncate">Select a chat</b>
-                            <span id="waChatPhone" class="block text-[11px] text-white/70 font-mono truncate">Live 24/7 WhatsApp</span>
+                            <span id="waChatPhone" class="block text-[11px] text-footerink/70 font-mono truncate">Live 24/7 WhatsApp</span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>24/7
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success/20 text-success text-[11px] font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>24/7
                         </span>
-                        <a id="waChatOpenExt" href="#" target="_blank" rel="noopener" title="Open in WhatsApp" class="hidden w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center">
+                        <a id="waChatOpenExt" href="#" target="_blank" rel="noopener" title="Open in WhatsApp" class="hidden w-8 h-8 rounded-full bg-footerink/10 hover:bg-footerink/20 grid place-items-center">
                             <x-icon name="whatsapp" size="text-[16px]" />
                         </a>
                     </div>
@@ -464,7 +483,7 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <input id="waReplyInput" autocomplete="off" placeholder="Type a reply…" class="flex-1 h-[42px] rounded-full border border-line bg-lav/25 px-4 text-sm text-ink focus:outline-none focus:border-blue">
-                        <button type="submit" class="w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white grid place-items-center shrink-0 cursor-pointer" title="Send Reply">
+                        <button type="submit" class="w-11 h-11 rounded-full bg-success hover:bg-success text-blueink grid place-items-center shrink-0 cursor-pointer" title="Send Reply">
                             <x-icon name="navigation-03" size="text-[18px]" />
                         </button>
                     </div>
@@ -498,13 +517,13 @@
                     <div class="rounded-2xl border border-line p-4 space-y-3">
                         <div class="flex items-center justify-between">
                             <b class="font-display text-sm font-semibold text-ink">24/7 Auto-Reply Bot &amp; Webhook</b>
-                            <label class="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 cursor-pointer">
-                                <input type="checkbox" id="waBot247Toggle" checked class="w-4 h-4 accent-emerald-600 cursor-pointer">Active 24/7
+                            <label class="inline-flex items-center gap-2 text-xs font-medium text-success cursor-pointer">
+                                <input type="checkbox" id="waBot247Toggle" checked class="w-4 h-4 accent-success cursor-pointer">Active 24/7
                             </label>
                         </div>
                         <div class="flex items-center gap-2">
                             <input id="waWebhookUrl" readonly class="flex-1 h-[36px] rounded-xl border border-line bg-lav/25 px-3 font-mono text-[11px] text-ink">
-                            <button type="button" id="waCopyWebhookBtn" class="h-[36px] px-3 rounded-xl bg-night text-white text-xs font-medium cursor-pointer">Copy</button>
+                            <button type="button" id="waCopyWebhookBtn" class="h-[36px] px-3 rounded-xl bg-night text-footerink text-xs font-medium cursor-pointer">Copy</button>
                         </div>
                         <p class="text-[11px] text-mute">Verify Token: <code id="waVerifyTokenTxt" class="font-mono font-semibold text-ink">ambons_wa_247_verify</code></p>
                         <div id="waAutoRulesList" class="divide-y divide-line max-h-[160px] overflow-y-auto"></div>
@@ -512,7 +531,7 @@
                             <input id="waRuleKeyword" required placeholder="Keywords (e.g. price,demo or *)" class="h-[36px] rounded-xl border border-line bg-lav/25 px-3 text-xs text-ink">
                             <div class="flex gap-2">
                                 <input id="waRuleReply" required placeholder="Auto-reply message…" class="flex-1 h-[36px] rounded-xl border border-line bg-lav/25 px-3 text-xs text-ink">
-                                <button type="submit" class="h-[36px] px-3.5 rounded-full bg-blue text-white text-xs font-medium cursor-pointer shrink-0">+ Add</button>
+                                <button type="submit" class="h-[36px] px-3.5 rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer shrink-0">+ Add</button>
                             </div>
                         </form>
                     </div>
@@ -548,21 +567,21 @@
         {{-- Top Action Bar --}}
         <div class="flex items-center justify-between gap-3 flex-wrap">
             <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" data-em-folder="all" class="em-folder-btn min-h-[34px] px-3.5 rounded-full bg-blue text-white text-xs font-display font-medium cursor-pointer">All Mail</button>
+                <button type="button" data-em-folder="all" class="em-folder-btn min-h-[34px] px-3.5 rounded-full bg-blue text-blueink text-xs font-display font-medium cursor-pointer">All Mail</button>
                 <button type="button" data-em-folder="inbox" class="em-folder-btn min-h-[34px] px-3.5 rounded-full bg-paper border border-line text-xs font-display font-medium text-ink hover:border-blue cursor-pointer">
-                    Inbox <span id="emUnreadBadge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">0</span>
+                    Inbox <span id="emUnreadBadge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-success text-blueink text-[10px]">0</span>
                 </button>
                 <button type="button" data-em-folder="sent" class="em-folder-btn min-h-[34px] px-3.5 rounded-full bg-paper border border-line text-xs font-display font-medium text-ink hover:border-blue cursor-pointer">Sent</button>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
                 <button type="button" id="emSyncImapBtn" class="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full border border-line bg-paper hover:border-blue text-xs font-medium text-ink cursor-pointer">
-                    <x-icon name="refresh" size="text-[15px]" class="text-bluetext" /><span>Sync Inbox</span>
+                    <span>Sync Inbox</span>
                 </button>
-                <button type="button" data-open-modal="emComposeModal" class="inline-flex items-center gap-1.5 min-h-[36px] px-4 rounded-full bg-blue text-white text-xs font-display font-medium cursor-pointer">
-                    <x-icon name="pencil-edit-01" size="text-[15px]" /><span>Compose Email</span>
+                <button type="button" data-open-modal="emComposeModal" class="inline-flex items-center gap-1.5 min-h-[36px] px-4 rounded-full bg-blue text-blueink text-xs font-display font-medium cursor-pointer">
+                    <span>Compose Email</span>
                 </button>
                 <button type="button" data-open-modal="emSettingsModal" class="inline-flex items-center gap-2 min-h-[36px] px-4 rounded-full border border-line bg-paper hover:border-blue text-xs font-display font-medium text-ink cursor-pointer">
-                    <x-icon name="settings-02" size="text-[16px]" class="text-bluetext" /><span>SMTP, IMAP &amp; Branding</span>
+                    <span>SMTP, IMAP &amp; Branding</span>
                 </button>
             </div>
         </div>
@@ -586,12 +605,12 @@
                         <h3 id="emReadSubject" class="font-display font-semibold text-base text-ink truncate">Select an email to read</h3>
                         <p id="emReadMeta" class="text-xs text-mute truncate mt-0.5">Incoming emails via IMAP or 24/7 Inbound Webhook appear here</p>
                     </div>
-                    <button type="button" id="emDeleteCurrentBtn" class="hidden w-8 h-8 rounded-full border border-line bg-paper text-red-600 grid place-items-center shrink-0 cursor-pointer" title="Delete email">
+                    <button type="button" id="emDeleteCurrentBtn" class="hidden w-8 h-8 rounded-full border border-line bg-paper text-danger grid place-items-center shrink-0 cursor-pointer" title="Delete email">
                         <x-icon name="delete-02" size="text-[15px]" />
                     </button>
                 </div>
                 <div class="flex-1 p-4 bg-lav/15">
-                    <iframe id="emReadFrame" title="Email Viewer" class="w-full h-[250px] rounded-2xl border border-line bg-white"></iframe>
+                    <iframe id="emReadFrame" title="Email Viewer" class="w-full h-[250px] rounded-2xl border border-line bg-paper"></iframe>
                 </div>
                 <form id="emDirectReplyForm" class="p-4 border-t border-line bg-paper space-y-2.5">
                     <input type="hidden" id="emReplyTo">
@@ -602,7 +621,7 @@
                     </div>
                     <div class="flex gap-2 items-end">
                         <textarea id="emReplyBody" rows="2" placeholder="Write your reply here…" class="flex-1 rounded-xl border border-line bg-lav/25 p-2.5 text-sm text-ink focus:outline-none focus:border-blue"></textarea>
-                        <button type="submit" class="h-[42px] px-5 rounded-full bg-blue text-white text-xs font-display font-medium cursor-pointer shrink-0">Send Reply</button>
+                        <button type="submit" class="h-[42px] px-5 rounded-full bg-blue text-blueink text-xs font-display font-medium cursor-pointer shrink-0">Send Reply</button>
                     </div>
                 </form>
             </div>
@@ -670,7 +689,7 @@
                     <span id="etPrevCat" class="px-2.5 py-0.5 rounded-full bg-paper border border-line font-semibold text-[11px] text-bluetext shrink-0">General</span>
                 </div>
                 <div class="p-4 bg-lav/20">
-                    <iframe id="etLivePreview" title="Live Email Preview" class="w-full h-[460px] rounded-2xl border border-line bg-white"></iframe>
+                    <iframe id="etLivePreview" title="Live Email Preview" class="w-full h-[460px] rounded-2xl border border-line bg-paper"></iframe>
                 </div>
             </x-admin-card>
         </div>
@@ -709,7 +728,7 @@
                     <div class="rounded-2xl border border-line bg-lav/25 p-4 flex items-center justify-between gap-4 flex-wrap">
                         <div class="flex items-center gap-3.5 min-w-0">
                             <div id="emLogoPreviewBox" class="h-12 min-w-[110px] px-3 rounded-xl bg-night border border-line flex items-center justify-center shrink-0">
-                                <span class="font-logo text-sm text-white">AMBONS</span>
+                                <span class="font-logo text-sm text-footerink">AMBONS</span>
                             </div>
                             <div class="min-w-0">
                                 <b class="block font-display text-sm font-semibold text-ink">Email Header &amp; Footer Logo</b>
@@ -718,8 +737,8 @@
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <input type="file" id="emLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
-                            <button type="button" id="emUploadLogoBtn" class="inline-flex items-center gap-1.5 h-[34px] px-3.5 rounded-full bg-blue text-white text-xs font-medium cursor-pointer">
-                                <x-icon name="upload-01" size="text-[14px]" /><span>Upload Logo</span>
+                            <button type="button" id="emUploadLogoBtn" class="inline-flex items-center gap-1.5 h-[34px] px-3.5 rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">
+                                <span>Upload Logo</span>
                             </button>
                             <button type="button" id="emUseSiteLogoBtn" class="h-[34px] px-3 rounded-full border border-line bg-paper hover:border-blue text-xs font-medium text-ink cursor-pointer">Use Website Logo</button>
                             <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-mute ml-1">
@@ -742,7 +761,7 @@
                         <div class="rounded-2xl border border-line bg-lav/20 p-3.5 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <b class="font-display text-xs font-semibold text-ink">Email Header HTML</b>
-                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 cursor-pointer"><input type="checkbox" id="emHeaderOn" checked class="w-4 h-4 accent-emerald-600 cursor-pointer">Enabled</label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-success cursor-pointer"><input type="checkbox" id="emHeaderOn" checked class="w-4 h-4 accent-success cursor-pointer">Enabled</label>
                             </div>
                             <textarea id="emHeaderHtml" rows="6" class="w-full rounded-xl border border-line bg-paper p-2.5 font-mono text-[11px] text-ink"></textarea>
                         </div>
@@ -750,7 +769,7 @@
                         <div class="rounded-2xl border border-line bg-lav/20 p-3.5 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <b class="font-display text-xs font-semibold text-ink">Email Signature HTML</b>
-                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 cursor-pointer"><input type="checkbox" id="emSigOn" checked class="w-4 h-4 accent-emerald-600 cursor-pointer">Enabled</label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-success cursor-pointer"><input type="checkbox" id="emSigOn" checked class="w-4 h-4 accent-success cursor-pointer">Enabled</label>
                             </div>
                             <textarea id="emSigHtml" rows="6" class="w-full rounded-xl border border-line bg-paper p-2.5 font-mono text-[11px] text-ink"></textarea>
                         </div>
@@ -758,7 +777,7 @@
                         <div class="rounded-2xl border border-line bg-lav/20 p-3.5 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <b class="font-display text-xs font-semibold text-ink">Email Footer HTML</b>
-                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 cursor-pointer"><input type="checkbox" id="emFooterOn" checked class="w-4 h-4 accent-emerald-600 cursor-pointer">Enabled</label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-medium text-success cursor-pointer"><input type="checkbox" id="emFooterOn" checked class="w-4 h-4 accent-success cursor-pointer">Enabled</label>
                             </div>
                             <textarea id="emFooterHtml" rows="6" class="w-full rounded-xl border border-line bg-paper p-2.5 font-mono text-[11px] text-ink"></textarea>
                         </div>

@@ -1,5 +1,7 @@
 @extends('partner.layout')
 @section('title', 'Sign up')
+@section('art', '1')
+@section('main_class', 'bg-paper py-10 px-5')
 @section('content')
 <div class="max-w-[820px] mx-auto">
     <div class="text-center mb-8">
@@ -11,13 +13,13 @@
             <span class="w-12 h-12 rounded-2xl bg-lav text-bluetext grid place-items-center"><i class="hgi-stroke hgi-user-group text-[24px]"></i></span>
             <h2 class="font-display font-semibold text-[22px]">Partner</h2>
             <p class="text-mute text-[15px]">Visit medical stores near you, help them get online and earn commission on paid plans.</p>
-            <span class="mt-auto inline-flex items-center gap-1.5 text-bluetext font-display font-medium">Become a partner <i class="hgi-stroke hgi-arrow-right-02"></i></span>
+            <span class="mt-auto inline-flex items-center gap-1.5 text-bluetext font-display font-medium">Become a partner</span>
         </a>
         <a href="{{ route('store.signup') }}" class="group rounded-[24px] border border-line bg-paper p-6 hover:border-blue transition-colors flex flex-col gap-3">
             <span class="w-12 h-12 rounded-2xl bg-lav text-bluetext grid place-items-center"><i class="hgi-stroke hgi-store-02 text-[24px]"></i></span>
             <h2 class="font-display font-semibold text-[22px]">User</h2>
             <p class="text-mute text-[15px]">Get your own business website or product. Start with a free trial, build it, and go live when you are ready.</p>
-            <span class="mt-auto inline-flex items-center gap-1.5 text-bluetext font-display font-medium">Sign up as a user <i class="hgi-stroke hgi-arrow-right-02"></i></span>
+            <span class="mt-auto inline-flex items-center gap-1.5 text-bluetext font-display font-medium">Sign up as a user</span>
         </a>
     </div>
 </div>

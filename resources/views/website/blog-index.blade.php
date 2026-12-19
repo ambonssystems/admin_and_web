@@ -9,9 +9,11 @@
 @if (!empty($brand['favicon_url']))<link rel="icon" href="{{ $brand['favicon_url'] }}">@endif
 @include('partials.fonts')
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+@include('partials.theme-vars')
+@include('partials.doodle-flag')
 @include('partials.marketing-head')
 </head>
-<body class="bg-paper text-ink font-body antialiased">
+<body class="page-col bg-paper text-ink font-body antialiased">
 @include('partials.site-header')
 
 <main class="max-w-site mx-auto px-5 md:px-8 py-14 space-y-10">

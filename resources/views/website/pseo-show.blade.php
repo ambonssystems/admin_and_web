@@ -9,9 +9,11 @@
 @if (!empty($brand['favicon_url']))<link rel="icon" href="{{ $brand['favicon_url'] }}">@endif
 @include('partials.fonts')
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+@include('partials.theme-vars')
+@include('partials.doodle-flag')
 @include('partials.marketing-head')
 </head>
-<body class="bg-paper text-ink font-body antialiased">
+<body class="page-col bg-paper text-ink font-body antialiased">
 @include('partials.site-header')
 
 <section class="sheet border-b border-line">
@@ -27,7 +29,7 @@
         <i class="hgi-stroke hgi-whatsapp text-[20px]"></i><span>WhatsApp Us</span>
       </a>
       <a href="tel:{{ preg_replace('/\s+/', '', $contact['phone'] ?? '+918884560800') }}" data-track="call_btn" class="btn border-2 border-ink bg-paper">
-        <i class="hgi-stroke hgi-call text-[18px]"></i><span>Call {{ $contact['phone'] ?? '+91 88845 60800' }}</span>
+        <span>Call {{ $contact['phone'] ?? '+91 88845 60800' }}</span>
       </a>
     </div>
   </div>

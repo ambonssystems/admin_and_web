@@ -74,7 +74,7 @@ export function initAmbonsMarketing() {
             const on = b.dataset.mkTab === sub;
             b.setAttribute('aria-selected', on ? 'true' : 'false');
             b.classList.toggle('bg-blue', on);
-            b.classList.toggle('text-white', on);
+            b.classList.toggle('text-blueink', on);
             b.classList.toggle('border', !on);
             b.classList.toggle('border-line', !on);
             b.classList.toggle('bg-paper', !on);
@@ -124,14 +124,14 @@ export function initAmbonsMarketing() {
                     const pill = {
                         pageview: () => chip('view', 'Pageview', 'bg-lav text-mute'),
                         click: () => chip('cursor-pointer-01', `Click: ${ev.element_name || 'element'}`, 'bg-blue/10 text-bluetext'),
-                        form_start: () => chip('file-01', `Form started: ${ev.element_name || ''}`, 'bg-amber-50 text-amber-700'),
-                        form_submit: () => chip('file-01', `Form submitted: ${ev.element_name || ''}`, 'bg-green-50 text-green-700'),
+                        form_start: () => chip('file-01', `Form started: ${ev.element_name || ''}`, 'bg-warn/10 text-warn'),
+                        form_submit: () => chip('file-01', `Form submitted: ${ev.element_name || ''}`, 'bg-success/10 text-success'),
                         section_view: () => chip('layers-01', `Section: ${ev.element_name || ''}`, 'bg-lav text-mute'),
                         page_exit: () => chip('clock-01', `Left after ${ev.duration || 0}s, scrolled ${ev.scroll_depth ?? 0}%`, 'bg-lav text-mute'),
                     }[ev.event_type]?.() || chip('view', ev.event_type, 'bg-lav text-mute');
                     const place = [cityLabel(ev.city), ev.region && cityLabel(ev.city) !== 'City unknown (local)' ? ev.region : ''].filter(Boolean).join(', ');
                     const visitor = ev.visitor_id
-                        ? `<button type="button" data-vt-view="${esc(ev.visitor_id)}" title="Open visitor" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:border-blue hover:text-bluetext cursor-pointer">${esc(ev.visitor_id.slice(0, 6))}<span class="text-mute font-normal">${ev.consent_level === 'all' ? 'all' : 'default'}</span>${ev.has_lead ? '<i class="hgi-stroke hgi-checkmark-circle-02 text-[14px] leading-none text-green-700" aria-label="Lead"></i>' : ''}</button>`
+                        ? `<button type="button" data-vt-view="${esc(ev.visitor_id)}" title="Open visitor" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-xs font-medium text-ink hover:border-blue hover:text-bluetext cursor-pointer">${esc(ev.visitor_id.slice(0, 6))}<span class="text-mute font-normal">${ev.consent_level === 'all' ? 'all' : 'default'}</span>${ev.has_lead ? '' : ''}</button>`
                         : '<span class="text-xs text-mute">Anonymous</span>';
                     return `
                         <tr class="hover:bg-lav/30">
@@ -191,7 +191,7 @@ export function initAmbonsMarketing() {
                             <b class="text-sm text-ink">${esc(p.page_key)}</b> <code class="text-xs text-bluetext">${esc(p.page_path)}</code>
                             <p class="text-xs text-mute truncate">${esc(p.meta_title)}</p>
                         </div>
-                        <button type="button" data-del-seopage="${p.id}" class="w-9 h-9 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer shrink-0"><i class="hgi-stroke hgi-delete-02 text-[17px]"></i></button>
+                        <button type="button" data-del-seopage="${p.id}" class="w-9 h-9 rounded-full border border-line text-danger grid place-items-center cursor-pointer shrink-0"><i class="hgi-stroke hgi-delete-02 text-[17px]"></i></button>
                     </div>
                 `,
                 `<p class="py-4 text-xs text-mute">No SEO pages yet.</p>`,
@@ -208,7 +208,7 @@ export function initAmbonsMarketing() {
                             <b class="text-sm text-ink">${esc(p.headline)}</b>
                             <div class="text-xs text-mute">${esc(p.city)} · ${esc(p.industry)} · <a href="/${esc(p.slug)}" target="_blank" class="text-bluetext font-mono underline">/${esc(p.slug)}</a></div>
                         </div>
-                        <button type="button" data-del-pseo="${p.id}" class="w-9 h-9 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[17px]"></i></button>
+                        <button type="button" data-del-pseo="${p.id}" class="w-9 h-9 rounded-full border border-line text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[17px]"></i></button>
                     </div>
                 `,
                 `<p class="py-4 text-xs text-mute">No pSEO landing pages yet.</p>`,
@@ -237,7 +237,7 @@ export function initAmbonsMarketing() {
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button" data-edit-blog="${b.id}" class="w-9 h-9 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-pencil-edit-01 text-[16px]"></i></button>
-                            <button type="button" data-del-blog="${b.id}" class="w-9 h-9 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[16px]"></i></button>
+                            <button type="button" data-del-blog="${b.id}" class="w-9 h-9 rounded-full border border-line text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[16px]"></i></button>
                         </div>
                     </div>
                 `,
@@ -273,10 +273,10 @@ export function initAmbonsMarketing() {
                         </div>
                         <p class="text-xs text-mute flex-1 leading-relaxed">${esc(t.body)}</p>
                         <div class="flex items-center justify-between gap-2 pt-2 border-t border-line/60">
-                            <a href="${url}" target="_blank" rel="noopener" data-wa-launch="${t.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-white px-3.5 py-2 text-xs font-display font-medium">
-                                <i class="hgi-stroke hgi-whatsapp text-[16px]"></i>Launch wa.me
+                            <a href="${url}" target="_blank" rel="noopener" data-wa-launch="${t.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-blueink px-3.5 py-2 text-xs font-display font-medium">
+                                Launch wa.me
                             </a>
-                            <button type="button" data-del-watpl="${t.id}" class="w-8 h-8 rounded-full border border-line bg-paper text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
+                            <button type="button" data-del-watpl="${t.id}" class="w-8 h-8 rounded-full border border-line bg-paper text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                         </div>
                     </div>
                 `;
@@ -303,10 +303,10 @@ export function initAmbonsMarketing() {
         if (tog) tog.checked = !!enabled;
         if (pill) {
             pill.className = enabled
-                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-semibold'
+                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success/15 text-success text-[11px] font-semibold'
                 : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lav text-mute text-[11px] font-semibold';
             pill.innerHTML = enabled
-                ? '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>24/7 Active'
+                ? '<span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>24/7 Active'
                 : '<span class="w-2 h-2 rounded-full bg-mute"></span>Bot Paused';
         }
     }
@@ -330,7 +330,7 @@ export function initAmbonsMarketing() {
             if (cb) {
                 cb.textContent = res.cloud_connected ? 'Meta Cloud Connected' : 'Local Sandbox';
                 cb.className = res.cloud_connected
-                    ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700'
+                    ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-success/15 text-success'
                     : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-paper border border-line text-mute';
             }
             updateBotStatusUI(res.bot_247_enabled);
@@ -346,7 +346,7 @@ export function initAmbonsMarketing() {
                         const initial = (c.contact_name || c.phone || 'W').trim().charAt(0).toUpperCase();
                         return `
                             <button type="button" data-wa-conv="${c.id}" class="w-full text-left px-3.5 py-3 flex items-start gap-2.5 transition cursor-pointer ${active ? 'bg-lav/70' : 'hover:bg-lav/30'}">
-                                <div class="w-9 h-9 rounded-full ${active ? 'bg-emerald-600 text-white' : 'bg-lav text-bluetext'} font-display font-semibold text-xs grid place-items-center shrink-0">${esc(initial)}</div>
+                                <div class="w-9 h-9 rounded-full ${active ? 'bg-success text-blueink' : 'bg-lav text-bluetext'} font-display font-semibold text-xs grid place-items-center shrink-0">${esc(initial)}</div>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center justify-between gap-1">
                                         <b class="text-xs font-display font-semibold text-ink truncate">${esc(c.contact_name)}</b>
@@ -354,7 +354,7 @@ export function initAmbonsMarketing() {
                                     </div>
                                     <div class="flex items-center justify-between gap-1.5 mt-0.5">
                                         <p class="text-[11px] text-mute truncate">${esc(c.last_message_preview || c.phone)}</p>
-                                        ${c.unread_count > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-semibold shrink-0">${c.unread_count}</span>` : ''}
+                                        ${c.unread_count > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-success text-blueink text-[10px] font-semibold shrink-0">${c.unread_count}</span>` : ''}
                                     </div>
                                 </div>
                             </button>
@@ -373,8 +373,8 @@ export function initAmbonsMarketing() {
                             <p class="text-[11px] text-ink leading-snug">${esc(r.reply_text)}</p>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" data-wa-rule-toggle="${r.id}" class="px-2 py-0.5 rounded-full border border-line text-[10px] font-medium cursor-pointer ${r.is_active ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30' : 'bg-paper text-mute'}">${r.is_active ? 'ON' : 'OFF'}</button>
-                            <button type="button" data-wa-rule-del="${r.id}" class="w-6 h-6 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[13px]"></i></button>
+                            <button type="button" data-wa-rule-toggle="${r.id}" class="px-2 py-0.5 rounded-full border border-line text-[10px] font-medium cursor-pointer ${r.is_active ? 'bg-success/15 text-success border-success/30' : 'bg-paper text-mute'}">${r.is_active ? 'ON' : 'OFF'}</button>
+                            <button type="button" data-wa-rule-del="${r.id}" class="w-6 h-6 rounded-full border border-line text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[13px]"></i></button>
                         </div>
                     </div>
                 `).join('') || `<p class="py-3 text-xs text-mute">No 24/7 auto-reply rules yet.</p>`;
@@ -416,14 +416,14 @@ export function initAmbonsMarketing() {
                     const isOut = m.direction === 'outbound';
                     const isBot = m.sender_type === 'bot';
                     const bubbleCls = isOut
-                        ? (isBot ? 'bg-blue text-white rounded-2xl rounded-tr-sm' : 'bg-emerald-600 text-white rounded-2xl rounded-tr-sm')
+                        ? (isBot ? 'bg-blue text-blueink rounded-2xl rounded-tr-sm' : 'bg-success text-blueink rounded-2xl rounded-tr-sm')
                         : 'bg-paper border border-line text-ink rounded-2xl rounded-tl-sm';
                     return `
                         <div class="flex ${isOut ? 'justify-end' : 'justify-start'}">
                             <div class="max-w-[85%] px-3.5 py-2 shadow-xs ${bubbleCls}">
-                                ${isBot ? `<span class="block text-[10px] font-semibold uppercase tracking-wider text-white/80 mb-0.5">24/7 Auto-Reply</span>` : ''}
+                                ${isBot ? `<span class="block text-[10px] font-semibold uppercase tracking-wider text-footerink/80 mb-0.5">24/7 Auto-Reply</span>` : ''}
                                 <p class="text-[13px] leading-relaxed whitespace-pre-wrap break-words">${esc(m.body)}</p>
-                                <div class="flex items-center justify-end gap-1 mt-1 text-[10px] ${isOut ? 'text-white/75' : 'text-mute'}">
+                                <div class="flex items-center justify-end gap-1 mt-1 text-[10px] ${isOut ? 'text-footerink/75' : 'text-mute'}">
                                     <span>${esc(fmtWaTime(m.created_at))}</span>
                                     ${isOut ? `<i class="hgi-stroke hgi-tick-02 text-[12px]"></i>` : ''}
                                 </div>
@@ -476,7 +476,7 @@ export function initAmbonsMarketing() {
             const url = document.getElementById('emLogoUrl')?.value.trim() || st.siteLogoUrl || '';
             box.innerHTML = url
                 ? `<img src="${esc(url)}" alt="Email Logo" style="height:${Math.min(38, h)}px;width:auto;max-width:140px;object-fit:contain;">`
-                : `<span class="font-logo text-sm text-white">AMBONS</span>`;
+                : `<span class="font-logo text-sm text-footerink">AMBONS</span>`;
         }
     }
 
@@ -538,7 +538,7 @@ export function initAmbonsMarketing() {
                         <div class="flex items-center gap-2 flex-wrap mb-0.5">
                             <b class="text-sm text-ink">${esc(tpl.name)}</b>
                             <span class="px-2.5 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-semibold">${esc(tpl.category || 'Other / General')}</span>
-                            ${tpl.include_header !== false ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 text-[10px] font-semibold">Header</span>' : ''}
+                            ${tpl.include_header !== false ? '<span class="px-2 py-0.5 rounded-full bg-success/10 text-success text-[10px] font-semibold">Header</span>' : ''}
                             ${tpl.include_signature !== false ? '<span class="px-2 py-0.5 rounded-full bg-blue/10 text-bluetext text-[10px] font-semibold">Signature</span>' : ''}
                             ${tpl.include_footer !== false ? '<span class="px-2 py-0.5 rounded-full bg-paper border border-line text-mute text-[10px] font-semibold">Footer</span>' : ''}
                         </div>
@@ -546,10 +546,10 @@ export function initAmbonsMarketing() {
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button" data-edit-etpl="${tpl.id}" title="Edit template" class="w-9 h-9 rounded-full border border-line hover:border-blue grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-pencil-edit-01 text-[16px]"></i></button>
-                        <button type="button" data-send-campaign="${tpl.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-white px-4 py-2 text-xs font-display font-medium cursor-pointer">
-                            <i class="hgi-stroke hgi-navigation-03 text-[15px]"></i>Send Campaign (Queued)
+                        <button type="button" data-send-campaign="${tpl.id}" class="inline-flex items-center gap-1.5 rounded-full bg-blue text-blueink px-4 py-2 text-xs font-display font-medium cursor-pointer">
+                            Send Campaign (Queued)
                         </button>
-                        <button type="button" data-del-etpl="${tpl.id}" class="w-9 h-9 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[16px]"></i></button>
+                        <button type="button" data-del-etpl="${tpl.id}" class="w-9 h-9 rounded-full border border-line text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[16px]"></i></button>
                     </div>
                 </div>
             `,
@@ -619,7 +619,7 @@ export function initAmbonsMarketing() {
                             <span class="flex items-center gap-1.5 min-w-0">
                                 ${!m.is_read && m.folder === 'inbox' ? '<span class="w-2 h-2 rounded-full bg-blue shrink-0"></span>' : ''}
                                 <b class="text-xs font-display font-semibold text-ink truncate">${esc(who)}</b>
-                                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold uppercase ${m.folder === 'sent' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-lav text-bluetext'}">${esc(m.folder)}</span>
+                                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold uppercase ${m.folder === 'sent' ? 'bg-success/15 text-success' : 'bg-lav text-bluetext'}">${esc(m.folder)}</span>
                             </span>
                             <span class="text-[10px] text-mute shrink-0">${esc(dt)}</span>
                         </div>
@@ -706,7 +706,7 @@ export function initAmbonsMarketing() {
                 const pills = ['ALL', ...st.emailNiches];
                 filterBar.innerHTML = pills.map((p) => {
                     const active = etActiveFilter === p;
-                    return `<button type="button" data-et-filter="${esc(p)}" class="min-h-[30px] px-3 rounded-full text-xs font-medium cursor-pointer ${active ? 'bg-blue text-white' : 'bg-paper border border-line text-mute hover:border-blue'}">${esc(p === 'ALL' ? 'All' : p)}</button>`;
+                    return `<button type="button" data-et-filter="${esc(p)}" class="min-h-[30px] px-3 rounded-full text-xs font-medium cursor-pointer ${active ? 'bg-blue text-blueink' : 'bg-paper border border-line text-mute hover:border-blue'}">${esc(p === 'ALL' ? 'All' : p)}</button>`;
                 }).join('');
             }
 
@@ -717,7 +717,7 @@ export function initAmbonsMarketing() {
                 (sub) => `
                     <div class="py-2.5 flex items-center justify-between gap-2 text-sm">
                         <div class="min-w-0"><b class="text-ink">${esc(sub.name || 'Lead')}</b> <span class="text-xs text-mute">${esc(sub.email)}</span></div>
-                        <button type="button" data-del-sub="${sub.id}" class="w-8 h-8 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer shrink-0"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
+                        <button type="button" data-del-sub="${sub.id}" class="w-8 h-8 rounded-full border border-line text-danger grid place-items-center cursor-pointer shrink-0"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                     </div>
                 `,
                 `<p class="py-4 text-xs text-mute">No subscribers yet.</p>`,
@@ -751,7 +751,7 @@ export function initAmbonsMarketing() {
                             <button type="button" data-br-order="${b.id}" data-dir="-1" title="Move up" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-arrow-up-01 text-[15px]"></i></button>
                             <button type="button" data-br-order="${b.id}" data-dir="1" title="Move down" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-arrow-down-01 text-[15px]"></i></button>
                             <button type="button" data-br-toggle="${b.id}" data-active="${b.is_active ? '0' : '1'}" class="min-h-[32px] px-3 rounded-full border border-line text-xs font-medium cursor-pointer ${b.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${b.is_active ? 'Active' : 'Hidden'}</button>
-                            <button type="button" data-del-brand="${b.id}" class="w-8 h-8 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
+                            <button type="button" data-del-brand="${b.id}" class="w-8 h-8 rounded-full border border-line text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                         </div>
                     </div>
                 `,
@@ -775,7 +775,7 @@ export function initAmbonsMarketing() {
                             <div class="flex items-center gap-2 flex-wrap mb-1">
                                 <b class="text-sm text-ink">${esc(r.client_name)}</b>
                                 <span class="px-2 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-semibold">${esc(r.industry)}</span>
-                                <span class="text-xs font-semibold text-amber-500">${'★'.repeat(r.rating)}</span>
+                                <span class="text-xs font-semibold text-warn">${'★'.repeat(r.rating)}</span>
                             </div>
                             <p class="text-xs text-mute mb-1">${esc(r.business_name)}</p>
                             <p class="text-xs text-ink leading-relaxed">“${esc(r.review_text)}”</p>
@@ -783,7 +783,7 @@ export function initAmbonsMarketing() {
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button" data-rv-toggle="${r.id}" data-active="${r.is_active ? '0' : '1'}" class="min-h-[32px] px-2.5 rounded-full border border-line text-[11px] font-medium cursor-pointer ${r.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${r.is_active ? 'Live' : 'Hidden'}</button>
                             <button type="button" data-edit-rv="${r.id}" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-pencil-edit-01 text-[15px]"></i></button>
-                            <button type="button" data-del-rv="${r.id}" class="w-8 h-8 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
+                            <button type="button" data-del-rv="${r.id}" class="w-8 h-8 rounded-full border border-line text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                         </div>
                     </div>
                 `,
@@ -907,7 +907,7 @@ export function initAmbonsMarketing() {
             etActiveFilter = etFilterBtn.dataset.etFilter;
             document.querySelectorAll('[data-et-filter]').forEach((b) => {
                 const act = b.dataset.etFilter === etActiveFilter;
-                b.className = `min-h-[30px] px-3 rounded-full text-xs font-semibold cursor-pointer ${act ? 'bg-blue text-white' : 'bg-paper border border-line text-mute hover:border-blue'}`;
+                b.className = `min-h-[30px] px-3 rounded-full text-xs font-semibold cursor-pointer ${act ? 'bg-blue text-blueink' : 'bg-paper border border-line text-mute hover:border-blue'}`;
             });
             renderEmailTemplates();
             return;
@@ -918,7 +918,7 @@ export function initAmbonsMarketing() {
             emSelectedId = null;
             document.querySelectorAll('[data-em-folder]').forEach((b) => {
                 const act = b.dataset.emFolder === emFolder;
-                b.className = `em-folder-btn min-h-[34px] px-3.5 rounded-full text-xs font-display font-semibold cursor-pointer ${act ? 'bg-blue text-white' : 'bg-paper border border-line text-ink hover:border-blue'}`;
+                b.className = `em-folder-btn min-h-[34px] px-3.5 rounded-full text-xs font-display font-semibold cursor-pointer ${act ? 'bg-blue text-blueink' : 'bg-paper border border-line text-ink hover:border-blue'}`;
             });
             loadEmailInbox();
             return;
@@ -1229,7 +1229,7 @@ export function initAmbonsMarketing() {
         edImgAlignBar?.querySelectorAll('[data-img-width]').forEach((b) => {
             const active = Number(b.dataset.imgWidth) === clamped;
             b.classList.toggle('bg-blue', active);
-            b.classList.toggle('text-white', active);
+            b.classList.toggle('text-blueink', active);
             b.classList.toggle('bg-paper', !active);
         });
     }
@@ -1285,7 +1285,7 @@ export function initAmbonsMarketing() {
             edImgAlignBar?.querySelectorAll('[data-img-align]').forEach((btn) => {
                 const active = btn.dataset.imgAlign === cur;
                 btn.classList.toggle('bg-blue', active);
-                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('text-blueink', active);
                 btn.classList.toggle('bg-paper', !active);
             });
             attachDragResize(selectedImgFigure);
@@ -1311,7 +1311,7 @@ export function initAmbonsMarketing() {
         row.innerHTML = `
             <input data-faq-q value="${esc(q)}" placeholder="Question" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-xs font-semibold text-ink">
             <input data-faq-a value="${esc(a)}" placeholder="Answer" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-xs text-ink">
-            <button type="button" data-del-faq class="w-9 h-9 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer" title="Remove FAQ"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
+            <button type="button" data-del-faq class="w-9 h-9 rounded-full border border-line text-danger grid place-items-center cursor-pointer" title="Remove FAQ"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
         `;
         list.appendChild(row);
     }
@@ -1411,7 +1411,7 @@ export function initAmbonsMarketing() {
             <div class="cmd-block">
                 <div class="cmd-head">
                     <span contenteditable="true">${esc(cleanLabel)}</span>
-                    <button type="button" class="cmd-copy-btn" contenteditable="false"><i class="hgi-stroke hgi-copy-01 text-[14px]"></i><span>Copy</span></button>
+                    <button type="button" class="cmd-copy-btn" contenteditable="false"><span>Copy</span></button>
                 </div>
                 <pre contenteditable="true">php artisan migrate</pre>
             </div>
@@ -1971,10 +1971,10 @@ export function initAmbonsMarketing() {
         if (badge) {
             if (cfg.enabled && cfg.has_api_key) {
                 badge.textContent = `24/7 AI Active (${cfg.model})`;
-                badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-semibold';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-success/15 text-success text-[11px] font-semibold';
             } else if (cfg.has_api_key) {
                 badge.textContent = 'Key Saved (Paused)';
-                badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 text-[11px] font-semibold';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-warn/15 text-warn text-[11px] font-semibold';
             } else {
                 badge.textContent = 'Not Configured';
                 badge.className = 'px-2.5 py-0.5 rounded-full bg-lav text-mute text-[11px] font-semibold';
@@ -2073,7 +2073,7 @@ export function initAmbonsMarketing() {
         if (tog) tog.checked = !!enabled;
         if (lbl) {
             lbl.textContent = enabled ? 'Enabled' : 'Disabled';
-            lbl.className = enabled ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-mute';
+            lbl.className = enabled ? 'text-xs font-semibold text-success' : 'text-xs font-semibold text-mute';
         }
     }
 
@@ -2085,7 +2085,7 @@ export function initAmbonsMarketing() {
             const db = res.db || {};
             const git = res.git || {};
             document.querySelectorAll('.sys-db-dot').forEach((dot) => {
-                dot.className = `sys-db-dot absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${db.up_to_date ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`;
+                dot.className = `sys-db-dot absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${db.up_to_date ? 'bg-success' : 'bg-warn animate-pulse'}`;
             });
 
             const checkedAt = document.getElementById('sysCheckedAt');
@@ -2109,12 +2109,12 @@ export function initAmbonsMarketing() {
             if (dbBadge) {
                 dbBadge.textContent = db.up_to_date ? 'DB Up to Date' : `${db.pending_count} Pending Update(s)`;
                 dbBadge.className = db.up_to_date
-                    ? 'px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-semibold'
-                    : 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 text-xs font-semibold';
+                    ? 'px-3 py-1 rounded-full bg-success/15 text-success text-xs font-semibold'
+                    : 'px-3 py-1 rounded-full bg-warn/15 text-warn text-xs font-semibold';
             }
             if (pendBox) {
                 if ((db.pending || []).length > 0) {
-                    pendBox.innerHTML = `<b class="block text-amber-700 mb-1">Pending Migrations:</b>` + db.pending.map((m) => `<div>• ${esc(m)}</div>`).join('');
+                    pendBox.innerHTML = `<b class="block text-warn mb-1">Pending Migrations:</b>` + db.pending.map((m) => `<div>• ${esc(m)}</div>`).join('');
                     pendBox.classList.remove('hidden');
                 } else {
                     pendBox.classList.add('hidden');
@@ -2216,7 +2216,7 @@ export function initAmbonsMarketing() {
         // A real photo keeps its own (transparent) background; the blue disc is only for the initial letter.
         [sideAv, document.getElementById('profAvatarPreview')].forEach((el) => {
             if (!el) return;
-            ['bg-blue', 'text-white'].forEach((c) => el.classList.toggle(c, !p.avatar_path));
+            ['bg-blue', 'text-blueink'].forEach((c) => el.classList.toggle(c, !p.avatar_path));
         });
         if (sideAv) sideAv.innerHTML = avatarHtml;
         if (sideNm) sideNm.textContent = p.name || 'Ambons Admin';

@@ -19,6 +19,7 @@ Route::get('/demo/{product}', [\App\Http\Controllers\DemoServeController::class,
 Route::redirect('/medical-store', '/demo/medical-store');   // header and footer "Medical store website" link
 Route::post('/api/chat', [HomeController::class, 'storeChat'])->name('chat.store');
 Route::post('/api/track', [MarketingApiController::class, 'track'])->name('marketing.track');
+Route::post('/api/track/fp', [MarketingApiController::class, 'fingerprint'])->middleware('throttle:30,1')->name('marketing.fp');
 
 // Public SEO / GEO / Blog routes
 Route::get('/robots.txt', [PublicMarketingController::class, 'robots']);
@@ -66,6 +67,17 @@ Route::get('/admin/{any}', [AdminController::class, 'index'])->where('any', '.*'
 
 Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)->group(function () {
     Route::post('/login', [AdminController::class, 'login'])->middleware('throttle:10,1')->withoutMiddleware(\App\Http\Middleware\RequireAdmin::class);
+    Route::post('/login/2fa', [\App\Http\Controllers\AdminTwoFactorController::class, 'challenge'])->middleware('throttle:20,1')->withoutMiddleware(\App\Http\Middleware\RequireAdmin::class);
+    Route::prefix('2fa')->middleware('throttle:20,1')->controller(\App\Http\Controllers\AdminTwoFactorController::class)->group(function () {
+        Route::get('/', 'show');
+        Route::post('/setup', 'setup');
+        Route::post('/confirm', 'confirm');
+        Route::post('/enable', 'enable');
+        Route::post('/disable', 'disable');
+        Route::post('/recovery', 'recovery');
+        Route::post('/reset', 'reset');
+        Route::post('/devices/forget', 'forgetDevices');
+    });
     Route::post('/logout', [AdminController::class, 'logout']);
     Route::get('/profile', [AdminController::class, 'getProfile']);
     Route::put('/profile', [AdminController::class, 'updateProfile']);
@@ -143,6 +155,7 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
         Route::delete('/demos/themes/{theme}', [\App\Http\Controllers\DemoAdminController::class, 'deleteTheme'])->whereNumber('theme');
         Route::get('/traffic-sources', [MarketingApiController::class, 'trafficSources']);
         Route::get('/visitors', [MarketingApiController::class, 'visitors']);
+        Route::get('/traffic-quality', [MarketingApiController::class, 'trafficQuality']);
         Route::prefix('seo')->group(function () {
             Route::get('/overview', [SeoController::class, 'overview']);
             Route::post('/audit', [SeoController::class, 'audit']);

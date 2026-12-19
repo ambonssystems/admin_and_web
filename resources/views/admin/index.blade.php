@@ -9,47 +9,42 @@
     <link rel="icon" id="admFaviconLink" href="{{ $site->brand['favicon_url'] ?? '' }}">
     @include('partials.fonts')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.theme-vars')
 </head>
 <body class="bg-lav/50 text-ink font-body antialiased min-h-screen">
 
     {{-- LOGIN VIEW (Zero-reload AJAX) --}}
-    <section id="admLogin" @class(['min-h-screen grid lg:grid-cols-[1.05fr_1fr] p-4 gap-4', 'hidden' => $authenticated])>
-        <div class="hidden lg:flex flex-col justify-between rounded-[28px] bg-blue text-white p-12 relative overflow-hidden">
-            <div class="flex flex-col leading-none">
-                <span class="font-logo text-[32px] tracking-[0.02em]">AMBONS</span>
-                <span class="font-display font-semibold text-[13px] opacity-85 tracking-[0.04em] mt-1">Systems · Admin</span>
-            </div>
-            <div class="space-y-4 max-w-md">
-                <h1 class="font-display font-semibold text-[44px] leading-[1.04] tracking-tight">Manage Ambons Systems in one place.</h1>
-                <p class="text-white/85 text-base leading-relaxed">
-                    Every heading, service card, process step, marquee niche, contact link, and chat message on your live website updates instantly via AJAX.
-                </p>
-            </div>
-            <p class="text-xs text-white/70">© 2026 Ambons Systems · Bengaluru, India</p>
-        </div>
-
-        <div class="grid place-items-center py-6 px-2">
-            <form id="admLoginForm" autocomplete="off" class="w-full max-w-[400px] rounded-[28px] border border-line bg-paper p-7 sm:p-8 shadow-sm grid gap-4">
-                <div class="flex flex-col leading-none lg:hidden mb-1">
-                    <span class="font-logo text-[26px] text-blue">AMBONS</span>
-                    <span class="font-display font-semibold text-xs text-ink">Systems · Admin</span>
-                </div>
-                <h2 class="font-display font-semibold text-[28px] text-ink">Admin Login</h2>
-                <label class="grid gap-1.5 text-sm font-semibold text-mute">
+    <section id="admLogin" @class(['relative overflow-hidden min-h-screen flex flex-col bg-paper p-4 sm:p-6 [--art-h:clamp(190px,38svh,340px)]', 'hidden' => $authenticated])>
+        <x-login-art />
+        <div class="relative z-10 flex-1 grid place-items-center py-6 px-2 pb-[var(--art-h)]">
+            <form id="admLoginForm" data-art-card autocomplete="off" class="w-full max-w-[400px] rounded-[28px] border border-line bg-paper p-7 sm:p-8 shadow-sm grid gap-4">
+                <x-login-logo />
+                <h2 class="font-display font-medium text-[28px] text-ink">Admin Login</h2>
+                <div id="loginStep1" class="grid gap-4">
+                <label class="grid gap-1.5 text-sm font-medium text-mute">
                     <span>Email</span>
                     <input id="loginEmail" type="email" placeholder="admin@ambos.com" autocomplete="username" required class="h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none">
                 </label>
-                <label class="grid gap-1.5 text-sm font-semibold text-mute">
+                <label class="grid gap-1.5 text-sm font-medium text-mute">
                     <span>Password</span>
                     <input id="loginPass" type="password" placeholder="Enter your password" autocomplete="current-password" required class="h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none">
                 </label>
-                <p id="loginErr" class="hidden text-sm font-semibold text-red-600 bg-red-50 rounded-xl px-3 py-2"></p>
-                <x-admin-button type="submit" variant="primary" icon="login-01" class="w-full min-h-[48px] text-base">
+                </div>
+                <div id="loginStep2" class="hidden grid gap-3">
+                    <p class="text-sm text-mute">Open your authenticator app and enter the 6-digit code. You can also use one of your recovery codes.</p>
+                    <label class="grid gap-1.5 text-sm font-medium text-mute">
+                        <span>Verification code</span>
+                        <input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="123456" class="h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base tracking-[0.25em] text-ink focus:border-blue focus:bg-paper focus:outline-none">
+                    </label>
+                    <label class="inline-flex items-center gap-2.5 text-sm text-ink cursor-pointer select-none"><input id="loginRemember" type="checkbox" class="w-4 h-4 accent-blue"><span>Remember this device for 30 days</span></label>
+                    <button type="button" id="loginBack" class="justify-self-start text-sm text-bluetext hover:underline cursor-pointer">Use a different account</button>
+                </div>
+                <p id="loginErr" class="hidden text-sm font-medium text-danger bg-danger/10 rounded-xl px-3 py-2"></p>
+                <x-admin-button type="submit" id="loginSubmit" variant="primary" class="w-full min-h-[48px] text-base">
                     Sign in
                 </x-admin-button>
                 <div class="flex items-center justify-between pt-2 border-t border-line text-xs text-mute">
                     <span>Protected Admin Area</span>
-                    <a href="/" class="text-bluetext font-semibold hover:underline">Open Website →</a>
                 </div>
             </form>
         </div>
@@ -72,7 +67,7 @@
                 >
                     <x-icon name="globe-02" size="text-[20px]" />
                     <span>Ambons</span>
-                    <span id="sideLeadsBadge" class="hidden ml-auto text-xs font-semibold bg-blue text-white rounded-full px-2 py-0.5">0</span>
+                    <span id="sideLeadsBadge" class="hidden ml-auto text-xs font-semibold bg-blue text-blueink rounded-full px-2 py-0.5">0</span>
                 </button>
                 <button
                     type="button"
@@ -91,7 +86,7 @@
                 >
                     <x-icon name="user-group" size="text-[20px]" />
                     <span>Partners</span>
-                    <span data-pt-newdot hidden class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-medium inline-flex items-center justify-center"></span>
+                    <span data-pt-newdot hidden class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-danger text-blueink text-[11px] font-medium inline-flex items-center justify-center"></span>
                 </button>
                 <button
                     type="button"
@@ -101,13 +96,13 @@
                 >
                     <x-icon name="money-bag-02" size="text-[20px]" />
                     <span>Plans</span>
-                    <span data-pl-badge hidden class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-medium inline-flex items-center justify-center"></span>
+                    <span data-pl-badge hidden class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-danger text-blueink text-[11px] font-medium inline-flex items-center justify-center"></span>
                 </button>
             </nav>
 
             <div class="mt-auto grid gap-1.5 border-t border-line pt-3">
                 <button type="button" data-open-modal="adminProfileModal" class="flex items-center gap-2.5 w-full p-2 rounded-2xl border border-line bg-lav/25 hover:border-blue text-left cursor-pointer transition-colors mb-1">
-                    <div id="sideAdminAvatar" class="w-9 h-9 rounded-full {{ empty($adminUser?->avatar_path) ? 'bg-blue text-white' : '' }} font-display font-semibold text-xs grid place-items-center overflow-hidden shrink-0">
+                    <div id="sideAdminAvatar" class="w-9 h-9 rounded-full {{ empty($adminUser?->avatar_path) ? 'bg-blue text-blueink' : '' }} font-display font-semibold text-xs grid place-items-center overflow-hidden shrink-0">
                         @if (!empty($adminUser?->avatar_path))
                             <img src="{{ $adminUser->avatar_path }}" alt="Admin" class="w-full h-full object-contain">
                         @else
@@ -127,7 +122,7 @@
                     <x-icon name="refresh" size="text-[18px]" />
                     <span>Reset Defaults</span>
                 </button>
-                <button type="button" id="admLogoutBtn" class="flex items-center gap-3 w-full min-h-[42px] px-3 rounded-2xl text-sm font-medium text-mute hover:bg-red-50 hover:text-red-600 cursor-pointer transition-colors">
+                <button type="button" id="admLogoutBtn" class="flex items-center gap-3 w-full min-h-[42px] px-3 rounded-2xl text-sm font-medium text-mute hover:bg-danger/10 hover:text-danger cursor-pointer transition-colors">
                     <x-icon name="logout-01" size="text-[18px]" />
                     <span>Log out</span>
                 </button>
@@ -137,18 +132,18 @@
         {{-- Right Workspace --}}
         <div class="min-w-0 flex flex-col">
             {{-- Mobile Topbar (< md) --}}
-            <header class="md:hidden sticky top-0 z-40 bg-paper/95 backdrop-blur-md border-b border-line px-4 py-3 flex items-center justify-between gap-2">
+            <header class="md:hidden sticky top-0 z-40 bg-paper/95 backdrop-blur-md border-b border-line px-4 h-14 flex items-center justify-between gap-2">
                 <div id="admMobBrand">
-                    <x-brand-logo :brand="$site->brand ?? []" :max-h="34" :max-w="150" :word-size="22" fallback-slogan="Admin Panel" />
+                    <x-brand-logo :brand="$site->brand ?? []" :max-h="30" :max-w="150" :word-size="22" fallback-slogan="Admin Panel" />
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="/" target="_blank" rel="noopener" aria-label="View website" class="w-10 h-10 rounded-full border border-line bg-paper text-ink grid place-items-center">
+                    <a href="/" target="_blank" rel="noopener" aria-label="View website" class="w-11 h-11 rounded-full bg-paper text-ink grid place-items-center">
                         <x-icon name="globe-02" size="text-[18px]" />
                     </a>
-                    <button type="button" id="admThemeMob" aria-label="Toggle theme" class="w-10 h-10 rounded-full border border-line bg-paper text-ink grid place-items-center cursor-pointer">
+                    <button type="button" id="admThemeMob" aria-label="Toggle theme" class="w-11 h-11 rounded-full bg-paper text-ink grid place-items-center cursor-pointer">
                         <x-icon name="moon-02" size="text-[18px]" />
                     </button>
-                    <button type="button" id="admLogoutMob" aria-label="Log out" class="w-10 h-10 rounded-full border border-line bg-paper text-ink grid place-items-center cursor-pointer">
+                    <button type="button" id="admLogoutMob" aria-label="Log out" class="w-11 h-11 rounded-full bg-paper text-ink grid place-items-center cursor-pointer">
                         <x-icon name="logout-01" size="text-[18px]" />
                     </button>
                 </div>
@@ -168,7 +163,7 @@
 
                 {{-- Sub-section Pills inside Ambons tab (Zero-reload AJAX switch) --}}
                 <div id="secTabs" role="tablist" class="flex gap-2 overflow-x-auto md:flex-wrap no-scrollbar pb-1">
-                    <button type="button" role="tab" data-sec="brand_hero" aria-selected="true" class="sec-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer bg-blue text-white">
+                    <button type="button" role="tab" data-sec="brand_hero" aria-selected="true" class="sec-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer bg-blue text-blueink">
                         <x-icon name="home-01" size="text-[17px]" /><span>Brand &amp; Hero</span>
                     </button>
                     <button type="button" role="tab" data-sec="colors" aria-selected="false" class="sec-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer border border-line bg-paper text-ink">
@@ -191,7 +186,7 @@
                     </button>
                     <button type="button" role="tab" data-sec="chat_leads" aria-selected="false" class="sec-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer border border-line bg-paper text-ink">
                         <x-icon name="notification-02" size="text-[17px]" /><span>Chat &amp; Leads</span>
-                        <span id="pillLeadsBadge" class="hidden text-xs font-semibold bg-blue text-white rounded-full px-1.5 py-0.5">0</span>
+                        <span id="pillLeadsBadge" class="hidden text-xs font-semibold bg-blue text-blueink rounded-full px-1.5 py-0.5">0</span>
                     </button>
                     <button type="button" role="tab" data-sec="otp" aria-selected="false" class="sec-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer border border-line bg-paper text-ink">
                         <x-icon name="key-01" size="text-[17px]" /><span>OTP &amp; Test setup</span>
@@ -202,12 +197,12 @@
                 <div id="panel-brand_hero" class="space-y-5">
                     <div class="ab-wide grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-5 items-stretch">
                         <x-admin-card title="Logo & Favicon" subtitle="Header/Admin logo, separate dark-footer logo, and browser favicon — all in one row">
-                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,0.75fr)] gap-4">
                             {{-- 1. Brand Logo (Header & Admin) --}}
                             <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
                                 <div class="flex items-center justify-between gap-2">
                                     <b class="font-display text-sm font-semibold text-ink">1. Header &amp; Admin Logo</b>
-                                    <button type="button" id="removeLogoBtn" class="hidden text-xs font-medium text-red-600 hover:underline cursor-pointer">Remove</button>
+                                    <button type="button" id="removeLogoBtn" class="hidden text-xs font-medium text-danger hover:underline cursor-pointer">Remove</button>
                                 </div>
                                 <div id="logoPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-line bg-paper p-3 flex items-center justify-center">
                                     <span class="text-xs text-mute text-center">Using text wordmark (PNG / SVG / WebP)</span>
@@ -232,10 +227,10 @@
                             <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
                                 <div class="flex items-center justify-between gap-2">
                                     <b class="font-display text-sm font-semibold text-ink">2. Footer Logo</b>
-                                    <button type="button" id="removeFooterLogoBtn" class="hidden text-xs font-medium text-red-600 hover:underline cursor-pointer">Remove</button>
+                                    <button type="button" id="removeFooterLogoBtn" class="hidden text-xs font-medium text-danger hover:underline cursor-pointer">Remove</button>
                                 </div>
-                                <div id="footerLogoPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-white/20 bg-night p-3 flex items-center justify-center">
-                                    <span class="text-xs text-white/60 text-center">Falls back to main logo if empty</span>
+                                <div id="footerLogoPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-footerink/20 bg-night p-3 flex items-center justify-center">
+                                    <span class="text-xs text-footerink/60 text-center">Falls back to main logo if empty</span>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <input type="file" id="footerLogoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
@@ -253,18 +248,42 @@
                                 </div>
                             </div>
 
-                            {{-- 3. Browser Favicon (LAST) --}}
+                            {{-- 3. Login & sign up page logo (one logo for every login/signup page) --}}
                             <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
                                 <div class="flex items-center justify-between gap-2">
-                                    <b class="font-display text-sm font-semibold text-ink">3. Browser Favicon</b>
-                                    <button type="button" id="removeFaviconBtn" class="hidden text-xs font-medium text-red-600 hover:underline cursor-pointer">Remove</button>
+                                    <b class="font-display text-sm font-semibold text-ink">3. Login Page Logo</b>
+                                    <button type="button" id="removeLoginLogoBtn" class="hidden text-xs font-medium text-red-600 hover:underline cursor-pointer">Remove</button>
                                 </div>
-                                <div id="faviconPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-line bg-paper p-3 flex items-center justify-center gap-3">
+                                <div id="loginLogoPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-line bg-paper p-3 flex items-center justify-center">
+                                    <span class="text-xs text-mute text-center">Using the text Ambons Systems</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <input type="file" id="loginLogoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                                    <x-admin-button id="uploadLoginLogoBtn" variant="primary" class="!min-h-[38px] !px-3.5 text-xs">Upload Login Logo</x-admin-button>
+                                </div>
+                                <div class="mt-auto pt-2 border-t border-line/70 space-y-1.5">
+                                    <div class="flex items-center justify-between text-xs font-semibold text-mute"><span>Logo size</span><span id="loginLogoMobLabel" class="font-mono font-semibold text-ink">28px</span></div>
+                                    <div class="flex items-center gap-2">
+                                        <input id="loginLogoMobH" type="range" min="16" max="56" step="2" value="28" class="flex-1 accent-blue cursor-pointer">
+                                        <x-admin-button id="saveLoginLogoMobBtn" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button>
+                                    </div>
+                                    <div id="loginLogoMobPreview" class="rounded-lg border border-line bg-paper px-3 py-2 flex items-center min-h-[40px]" aria-label="Preview"></div>
+                                    <p class="text-[11px] text-mute">Used on every login and sign up page. SVG, or PNG at 2x.</p>
+                                </div>
+                            </div>
+
+                            {{-- 4. Browser Favicon (last, narrow, square preview) --}}
+                            <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
+                                <div class="flex items-center justify-between gap-2">
+                                    <b class="font-display text-sm font-semibold text-ink">4. Browser Favicon</b>
+                                    <button type="button" id="removeFaviconBtn" class="hidden text-xs font-medium text-danger hover:underline cursor-pointer">Remove</button>
+                                </div>
+                                <div id="faviconPreviewBox" class="aspect-square w-full max-w-[150px] mx-auto rounded-xl border border-dashed border-line bg-paper p-3 flex items-center justify-center gap-3">
                                     <span class="text-xs text-mute text-center">No custom favicon uploaded yet</span>
                                 </div>
                                 <div class="flex items-center gap-2 mt-auto">
                                     <input type="file" id="faviconFileInput" accept=".ico,image/x-icon,image/png,image/svg+xml,image/webp" hidden>
-                                    <x-admin-button id="uploadFaviconBtn" variant="primary" icon="upload-01" class="!min-h-[38px] !px-3.5 text-xs">Upload Favicon</x-admin-button>
+                                    <x-admin-button id="uploadFaviconBtn" variant="primary" class="!min-h-[38px] !px-3.5 text-xs">Upload Favicon</x-admin-button>
                                 </div>
                                 <p class="text-[11px] text-mute pt-2 border-t border-line/70">ICO, PNG, SVG (32×32 or 64×64)</p>
                             </div>
@@ -289,6 +308,10 @@
                     </div>
                     <x-admin-card title="Header &amp; Brand Identity" subtitle="Wordmark, navigation labels and top CTA button">
                         <form id="formBrand" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl bg-lav/40 px-3.5 py-3">
+                                <span class="grid gap-0.5"><span class="text-sm font-medium text-ink">Doodle animations on the website</span><span class="text-xs text-mute">Small stick-figure gags and the rotating headline. Off for everyone when this is switched off. Saves at once.</span></span>
+                                <x-toggle id="bDoodle" label="" />
+                            </div>
                             <label class="grid gap-1 text-xs font-semibold text-mute"><span>Wordmark</span><input id="bWordmark" class="h-[44px] rounded-xl border border-line bg-lav/35 px-3.5 text-sm text-ink focus:border-blue focus:bg-paper focus:outline-none"></label>
                             <label class="grid gap-1 text-xs font-semibold text-mute"><span>Submark</span><input id="bSubmark" class="h-[44px] rounded-xl border border-line bg-lav/35 px-3.5 text-sm text-ink focus:border-blue focus:bg-paper focus:outline-none"></label>
                             <label class="grid gap-1 text-xs font-semibold text-mute"><span>Highlight Pill Label (blank to hide)</span><input id="bNavHiLabel" class="h-[44px] rounded-xl border border-line bg-lav/35 px-3.5 text-sm text-ink focus:border-blue focus:bg-paper focus:outline-none"></label>
@@ -336,7 +359,7 @@
                                 <p class="text-xs text-mute">Show the 1:1 Terminal button in the header and allow running migration / cache / custom Artisan commands on live server.</p>
                             </div>
                             <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                                <span id="sysTermToggleLabel" class="text-xs font-semibold text-emerald-700">Enabled</span>
+                                <span id="sysTermToggleLabel" class="text-xs font-semibold text-success">Enabled</span>
                                 <input type="checkbox" id="sysTerminalToggle" checked class="w-4 h-4 accent-blue cursor-pointer">
                             </label>
                         </div>
@@ -357,7 +380,7 @@
                 <div id="panel-colors" class="hidden space-y-5">
                     {{-- Nested tabs: Ambons site + one tab per registered demo product (demo_products table, rendered by demos.js) --}}
                     <div id="cuTabs" role="tablist" class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full w-fit rounded-full border border-line bg-lav/50 p-1">
-                        <button type="button" role="tab" data-cu-tab="ambons" aria-selected="true" class="cu-tab shrink-0 min-h-[36px] px-4 rounded-full text-sm font-display font-medium cursor-pointer whitespace-nowrap bg-blue text-white">Ambons Systems website</button>
+                        <button type="button" role="tab" data-cu-tab="ambons" aria-selected="true" class="cu-tab shrink-0 min-h-[36px] px-4 rounded-full text-sm font-display font-medium cursor-pointer whitespace-nowrap bg-blue text-blueink">Ambons Systems website</button>
                         <span id="cuProductTabs" class="contents"></span>
                         <button type="button" id="cuAddProduct" aria-label="Add a demo product" class="shrink-0 w-9 h-9 rounded-full text-ink hover:bg-paper grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-add-01 text-[18px]"></i></button>
                     </div>
@@ -456,13 +479,13 @@
                         <div class="rounded-[24px] border border-line bg-paper overflow-hidden shadow-xs flex flex-col">
                             <div class="px-4 py-3 border-b border-line bg-lav/30 flex items-center justify-between gap-3 flex-wrap">
                                 <div class="flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-danger"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-warn"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
                                     <span class="ml-2 text-xs font-mono text-mute">{{ url('/') }} — Live Real Website</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <button type="button" data-preview-mode="desktop" class="pv-mode-btn inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-medium bg-blue text-white cursor-pointer">
+                                    <button type="button" data-preview-mode="desktop" class="pv-mode-btn inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-medium bg-blue text-blueink cursor-pointer">
                                         <x-icon name="globe-02" size="text-[15px]" /><span>Desktop</span>
                                     </button>
                                     <button type="button" data-preview-mode="mobile" class="pv-mode-btn inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-medium border border-line bg-paper text-ink cursor-pointer">
@@ -478,7 +501,7 @@
                                     id="liveSitePreviewFrame"
                                     src="/"
                                     title="Ambons Systems Real Live Website Preview"
-                                    class="w-full h-[calc(100vh-210px)] min-h-[620px] rounded-2xl border border-line bg-white shadow-sm transition-all duration-300"
+                                    class="w-full h-[calc(100vh-210px)] min-h-[620px] rounded-2xl border border-line bg-paper shadow-sm transition-all duration-300"
                                 ></iframe>
                             </div>
                         </div>
@@ -633,7 +656,7 @@
                 
                     <x-admin-card class="ab-wide" title="Partner terms" subtitle="Shown at /partner-terms (direct link only). Paste from Google Docs to keep headings, lists, links and emphasis. The version is only stored with each partner's consent record; changing it does not ask anyone to accept again.">
                         <x-slot:header><x-admin-button id="ptermsSave" variant="primary" icon="tick-02" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button></x-slot:header>
-                        <div id="ptermsErr" class="hidden mb-3 text-sm font-medium text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+                        <div id="ptermsErr" class="hidden mb-3 text-sm font-medium text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
                         <div class="grid gap-3">
                             <label class="grid gap-1 text-xs font-medium text-mute sm:max-w-[200px]"><span>Version</span><input id="ptermsVersion" maxlength="40" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none"></label>
                             <div class="grid gap-1 text-xs font-medium text-mute"><span>Terms text</span><div id="ptermsEditor"></div></div>
@@ -642,7 +665,7 @@
 
                     <x-admin-card class="ab-wide" title="User policy" subtitle="Shown publicly at /user-policy. Paste from Google Docs to keep headings, lists, links and emphasis.">
                         <x-slot:header><x-admin-button id="upolSave" variant="primary" icon="tick-02" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button></x-slot:header>
-                        <div id="upolErr" class="hidden mb-3 text-sm font-medium text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+                        <div id="upolErr" class="hidden mb-3 text-sm font-medium text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
                         <div id="upolEditor"></div>
                     </x-admin-card>
                 </div>
@@ -665,8 +688,8 @@
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <x-toggle data-sec-toggle="chat" label="Show chat widget" />
-                            <button type="button" data-open-modal="aiBotModal" class="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-full bg-blue text-white text-xs font-display font-medium cursor-pointer">
-                                <x-icon name="settings-02" size="text-[16px]" /><span>Configure OpenAI Bot &amp; Rules</span>
+                            <button type="button" data-open-modal="aiBotModal" class="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-full bg-blue text-blueink text-xs font-display font-medium cursor-pointer">
+                                <span>Configure OpenAI Bot &amp; Rules</span>
                             </button>
                         </div>
                     </div>
@@ -702,7 +725,7 @@
                                 <label class="inline-flex items-center gap-2 text-sm font-display font-medium text-ink cursor-pointer">
                                     <input type="checkbox" id="aiEnabled" class="w-4 h-4 accent-blue cursor-pointer">Enable OpenAI 24/7 Bot on Website Chat
                                 </label>
-                                <span id="aiKeySavedTag" class="hidden text-xs font-mono font-semibold text-emerald-700 bg-emerald-500/15 px-2.5 py-1 rounded-full"></span>
+                                <span id="aiKeySavedTag" class="hidden text-xs font-mono font-semibold text-success bg-success/15 px-2.5 py-1 rounded-full"></span>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -736,7 +759,7 @@
                                     <div class="flex items-center gap-2">
                                         <input type="file" id="aiKnowledgeFile" accept=".txt,.md,.csv,.json" hidden>
                                         <button type="button" id="aiUploadFileBtn" class="inline-flex items-center gap-1.5 h-[32px] px-3 rounded-full border border-line bg-paper hover:border-blue text-xs font-medium text-ink cursor-pointer">
-                                            <x-icon name="upload-01" size="text-[14px]" class="text-bluetext" /><span>Upload .txt / .md Control File</span>
+                                            <span>Upload .txt / .md Control File</span>
                                         </button>
                                         <button type="button" id="aiResetDefaultsBtn" class="h-[32px] px-3 rounded-full border border-line bg-paper hover:border-blue text-xs font-medium text-mute cursor-pointer">Reset Defaults</button>
                                     </div>
@@ -764,7 +787,7 @@
             <x-admin-button id="otpTestBtn" icon="mail-01" class="!min-h-[34px] !px-3 text-xs">Send test email</x-admin-button>
             <x-admin-button id="otpSaveBtn" variant="primary" icon="tick-02" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button>
         </x-slot:header>
-        <div id="otpErr" class="hidden mb-3 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+        <div id="otpErr" class="hidden mb-3 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
         <div class="grid sm:grid-cols-2 gap-4">
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Code length</span>
                 <select id="otpLength" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="4">4 digits</option><option value="6">6 digits</option></select></label>
@@ -784,7 +807,7 @@
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Test email recipient</span><input id="otpTestTo" type="email" placeholder="info@ambons.com" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><small class="font-normal">Used by the Send test email button.</small></label>
         </div>
         <div class="mt-5 rounded-2xl border border-line bg-lav/30 p-4 grid gap-3 sm:grid-cols-[auto_minmax(0,220px)] sm:items-end">
-            <label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" id="otpTestOn" class="mt-1 w-4 h-4 accent-[#2f3fe6]">
+            <label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" id="otpTestOn" class="mt-1 w-4 h-4 accent-blue">
                 <span class="text-sm text-ink">Test OTP mode<small class="block text-xs text-mute font-normal">Test users (below) sign in with the fixed code and no email is sent. Real partners always get a real code.</small></span></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Fixed test code</span><input id="otpTestCode" inputmode="numeric" maxlength="6" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
         </div>
@@ -793,7 +816,7 @@
     <x-admin-card title="Test users" subtitle="Demo partner and store accounts. They sign in with the fixed Test OTP code and never appear in the real Partners list or counts.">
         <x-slot:header><x-admin-button id="tuNewBtn" variant="primary" icon="add-01" class="!min-h-[34px] !px-3 text-xs">Add test user</x-admin-button></x-slot:header>
         <form id="tuForm" hidden class="mb-4 rounded-2xl border border-line bg-lav/30 p-4 grid gap-3 sm:grid-cols-2">
-            <div id="tuErr" class="hidden sm:col-span-2 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+            <div id="tuErr" class="hidden sm:col-span-2 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Name</span><input name="name" maxlength="120" required class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Email</span><input name="email" type="email" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Mobile (10 digits)</span><input name="mobile" inputmode="numeric" maxlength="10" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
@@ -830,14 +853,14 @@
         <div class="flex items-center justify-between gap-2 mb-2">
             <p id="mtSubject" class="text-xs text-mute truncate min-w-0"></p>
             <div class="inline-flex rounded-full border border-line p-0.5 shrink-0">
-                <button type="button" data-mt-view="desktop" class="px-3 min-h-[28px] rounded-full text-xs font-medium cursor-pointer bg-blue text-white">Desktop</button>
+                <button type="button" data-mt-view="desktop" class="px-3 min-h-[28px] rounded-full text-xs font-medium cursor-pointer bg-blue text-blueink">Desktop</button>
                 <button type="button" data-mt-view="mobile" class="px-3 min-h-[28px] rounded-full text-xs font-medium cursor-pointer text-ink">Mobile</button>
             </div>
         </div>
-        <div class="rounded-2xl border border-line bg-[#f3f4f9] overflow-hidden grid place-items-start justify-items-center">
+        <div class="rounded-2xl border border-line bg-lav/50 overflow-hidden grid place-items-start justify-items-center">
             <iframe id="mtFrame" title="Email preview" class="bg-transparent border-0" style="width:100%;height:640px" sandbox="allow-same-origin"></iframe>
         </div>
-        <div id="mtErr" class="hidden mt-3 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+        <div id="mtErr" class="hidden mt-3 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
         <div class="mt-4 flex items-center gap-3 rounded-2xl border border-line p-3">
             <img id="mtLogo" alt="" hidden class="h-11 max-w-[120px] rounded-lg border border-line object-contain bg-paper"><span id="mtLogoNone" class="h-11 px-3 grid place-items-center rounded-lg border border-line bg-lav/40 text-xs text-ink">No logo</span>
             <div class="min-w-0 flex-1 text-xs text-mute">Email logo (PNG or JPG, 2x size, light background works best). With no logo the header shows the brand name as text.</div>
@@ -879,7 +902,7 @@
                 <dialog id="sysUpdateModal" class="w-[min(640px,94vw)] max-h-[88vh] rounded-[28px] border border-line bg-paper p-0 shadow-2xl overflow-hidden">
                     <div class="px-6 py-4 bg-lav/35 border-b border-line flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-xl bg-blue text-white grid place-items-center shrink-0">
+                            <div class="w-9 h-9 rounded-xl bg-blue text-blueink grid place-items-center shrink-0">
                                 <x-icon name="database-01" size="text-[18px]" />
                             </div>
                             <div>
@@ -910,14 +933,14 @@
                                     <b class="block font-display text-sm font-semibold text-ink">Database &amp; Migrations</b>
                                     <span id="sysDbInfo" class="text-xs text-mute font-mono">—</span>
                                 </div>
-                                <span id="sysDbBadge" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-semibold">Checking…</span>
+                                <span id="sysDbBadge" class="px-3 py-1 rounded-full bg-success/15 text-success text-xs font-semibold">Checking…</span>
                             </div>
-                            <div id="sysPendingList" class="hidden rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-mono text-ink space-y-1"></div>
+                            <div id="sysPendingList" class="hidden rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs font-mono text-ink space-y-1"></div>
                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-line flex-wrap">
                                 <span id="sysRuntimeInfo" class="text-[11px] text-mute font-mono">PHP — · Laravel —</span>
                                 <div class="flex items-center gap-2">
                                     <button type="button" id="sysRefreshStatusBtn" class="min-h-[34px] px-3.5 rounded-full border border-line bg-paper hover:border-blue text-xs font-medium text-ink cursor-pointer">Check Again</button>
-                                    <button type="button" id="sysQuickMigrateBtn" class="hidden min-h-[34px] px-4 rounded-full bg-blue text-white text-xs font-display font-medium cursor-pointer">Run migrate --force</button>
+                                    <button type="button" id="sysQuickMigrateBtn" class="hidden min-h-[34px] px-4 rounded-full bg-blue text-blueink text-xs font-display font-medium cursor-pointer">Run migrate --force</button>
                                 </div>
                             </div>
                         </div>
@@ -926,17 +949,17 @@
 
                 {{-- POPUP 2: Live Admin Terminal Card (Migration, Cache Clear & Custom Commands) --}}
                 <dialog id="sysTerminalModal" class="w-[min(820px,95vw)] max-h-[90vh] rounded-[28px] border border-line bg-paper p-0 shadow-2xl overflow-hidden">
-                    <div class="px-6 py-4 bg-night text-white flex items-center justify-between gap-3">
+                    <div class="px-6 py-4 bg-night text-footerink flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-xl bg-blue text-white grid place-items-center shrink-0">
+                            <div class="w-9 h-9 rounded-xl bg-blue text-blueink grid place-items-center shrink-0">
                                 <x-icon name="command-line" size="text-[18px]" />
                             </div>
                             <div>
                                 <h3 class="font-display font-semibold text-base">Live Admin Terminal</h3>
-                                <p class="text-xs text-white/70">Run migrations, cache clear &amp; custom Laravel Artisan commands live</p>
+                                <p class="text-xs text-footerink/70">Run migrations, cache clear &amp; custom Laravel Artisan commands live</p>
                             </div>
                         </div>
-                        <button type="button" data-close-modal="sysTerminalModal" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white grid place-items-center cursor-pointer font-medium text-sm">✕</button>
+                        <button type="button" data-close-modal="sysTerminalModal" class="w-9 h-9 rounded-full bg-footerink/10 hover:bg-footerink/20 text-footerink grid place-items-center cursor-pointer font-medium text-sm">✕</button>
                     </div>
                     <div class="p-5 overflow-y-auto max-h-[calc(90vh-76px)] space-y-4">
                         {{-- Major Quick Action Buttons --}}
@@ -962,19 +985,19 @@
                                 <span class="font-mono text-xs font-semibold text-bluetext mr-2 select-none shrink-0">$</span>
                                 <input id="sysTerminalCmd" autocomplete="off" placeholder="php artisan about, git status, composer dump-autoload, npm run build, php -v…" class="w-full bg-transparent text-xs font-mono text-ink focus:outline-none">
                             </div>
-                            <button type="submit" class="h-[42px] px-5 rounded-xl bg-night hover:bg-blue text-white text-xs font-display font-medium cursor-pointer shrink-0">Run</button>
+                            <button type="submit" class="h-[42px] px-5 rounded-xl bg-night hover:bg-blue text-blueink text-xs font-display font-medium cursor-pointer shrink-0">Run</button>
                         </form>
 
                         {{-- Dark Monospace Output Console --}}
-                        <div class="rounded-2xl bg-night text-[#eef0ff] border border-white/10 overflow-hidden">
-                            <div class="px-4 py-2 bg-white/5 border-b border-white/10 flex items-center justify-between text-[11px] font-mono text-white/70">
+                        <div class="rounded-2xl bg-night text-footerink border border-footerink/10 overflow-hidden">
+                            <div class="px-4 py-2 bg-footerink/5 border-b border-footerink/10 flex items-center justify-between text-[11px] font-mono text-footerink/70">
                                 <span>Console Output</span>
                                 <div class="flex items-center gap-2">
-                                    <button type="button" id="sysTermCopyBtn" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-blue text-white text-[11px] font-sans font-medium cursor-pointer">Copy</button>
-                                    <button type="button" id="sysTermClearBtn" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-red-600 text-white text-[11px] font-sans font-medium cursor-pointer">Clear</button>
+                                    <button type="button" id="sysTermCopyBtn" class="px-2.5 py-1 rounded-full bg-footerink/10 hover:bg-blue text-blueink text-[11px] font-sans font-medium cursor-pointer">Copy</button>
+                                    <button type="button" id="sysTermClearBtn" class="px-2.5 py-1 rounded-full bg-footerink/10 hover:bg-danger text-blueink text-[11px] font-sans font-medium cursor-pointer">Clear</button>
                                 </div>
                             </div>
-                            <pre id="sysTerminalOutput" class="p-4 text-xs font-mono leading-relaxed max-h-[300px] overflow-auto whitespace-pre-wrap break-words text-emerald-300">Ready. Click any quick command above or type an Artisan command.</pre>
+                            <pre id="sysTerminalOutput" class="p-4 text-xs font-mono leading-relaxed max-h-[300px] overflow-auto whitespace-pre-wrap break-words text-success">Ready. Click any quick command above or type an Artisan command.</pre>
                         </div>
                     </div>
                 </dialog>
@@ -989,13 +1012,13 @@
                     </div>
                     <form id="formAdminProfile" class="p-6 overflow-y-auto max-h-[calc(90vh-76px)] space-y-4">
                         <div class="flex items-center gap-4 rounded-2xl border border-line bg-lav/20 p-4">
-                            <div id="profAvatarPreview" class="w-16 h-16 rounded-full bg-blue text-white font-display font-semibold text-xl grid place-items-center overflow-hidden shrink-0">A</div>
+                            <div id="profAvatarPreview" class="w-16 h-16 rounded-full bg-blue text-blueink font-display font-semibold text-xl grid place-items-center overflow-hidden shrink-0">A</div>
                             <div class="space-y-1.5 min-w-0 flex-1">
                                 <b class="block font-display text-sm font-semibold text-ink">Profile Photo</b>
                                 <p class="text-xs text-mute">PNG, JPG or WebP (max 3 MB)</p>
                                 <input type="file" id="profAvatarFile" accept="image/png,image/jpeg,image/webp" hidden>
-                                <button type="button" id="profUploadAvatarBtn" class="inline-flex items-center gap-1.5 h-[32px] px-3.5 rounded-full bg-blue text-white text-xs font-medium cursor-pointer">
-                                    <x-icon name="upload-01" size="text-[14px]" /><span>Upload Photo</span>
+                                <button type="button" id="profUploadAvatarBtn" class="inline-flex items-center gap-1.5 h-[32px] px-3.5 rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">
+                                    <span>Upload Photo</span>
                                 </button>
                             </div>
                         </div>
@@ -1015,6 +1038,32 @@
                                 <label class="grid gap-1 text-xs font-semibold text-mute"><span>Current Password</span><input id="profCurPass" type="password" autocomplete="current-password" class="h-[40px] rounded-xl border border-line bg-lav/30 px-3 text-sm text-ink"></label>
                                 <label class="grid gap-1 text-xs font-semibold text-mute"><span>New Password (min 8 chars)</span><input id="profNewPass" type="password" autocomplete="new-password" class="h-[40px] rounded-xl border border-line bg-lav/30 px-3 text-sm text-ink"></label>
                             </div>
+                        </div>
+
+                        <div id="tfaBox" class="pt-3 border-t border-line space-y-3">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="grid gap-0.5"><b class="font-display text-xs font-semibold uppercase tracking-wider text-mute">Two-factor authentication</b><span id="tfaState" class="text-xs text-mute">Loading...</span></span>
+                                <x-toggle id="tfaToggle" label="" />
+                            </div>
+                            <div id="tfaSetup" class="hidden rounded-2xl bg-lav/40 p-4 grid gap-3">
+                                <p class="text-xs text-mute">Scan this code with Google Authenticator, Authy or 1Password, then type the 6-digit code to finish. Nothing is switched on until the code is correct.</p>
+                                <div class="flex flex-wrap items-center gap-4">
+                                    <div id="tfaQr" class="w-[148px] h-[148px] rounded-xl bg-white p-2 grid place-items-center [&>svg]:w-full [&>svg]:h-full" aria-label="QR code"></div>
+                                    <div class="grid gap-1 min-w-0 text-xs text-mute"><span>Cannot scan? Enter this key:</span><code id="tfaKey" class="break-all font-mono text-ink select-all"></code></div>
+                                </div>
+                                <div class="flex gap-2"><input id="tfaCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" class="h-[40px] flex-1 rounded-xl bg-lav/40 px-3 text-sm tracking-[0.2em] text-ink"><button type="button" id="tfaConfirm" class="min-h-[40px] px-4 rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">Confirm</button></div>
+                            </div>
+                            <div id="tfaCodes" class="hidden rounded-2xl bg-lav/40 p-4 grid gap-2">
+                                <p class="text-xs text-ink">Save these recovery codes now. Each works once if you lose your phone. They are not shown again.</p>
+                                <pre id="tfaCodesList" class="font-mono text-sm text-ink select-all whitespace-pre-wrap"></pre>
+                            </div>
+                            <div id="tfaPassRow" class="hidden"><input id="tfaPass" type="password" autocomplete="current-password" placeholder="Current password, needed to change this" class="h-[40px] w-full rounded-xl bg-lav/40 px-3 text-sm text-ink"></div>
+                            <div id="tfaActions" class="hidden flex flex-wrap gap-2 text-xs">
+                                <button type="button" id="tfaNewCodes" class="min-h-[34px] px-3 rounded-full border border-line text-ink cursor-pointer">New recovery codes</button>
+                                <button type="button" id="tfaForget" class="min-h-[34px] px-3 rounded-full border border-line text-ink cursor-pointer">Forget trusted devices</button>
+                                <button type="button" id="tfaReset" class="min-h-[34px] px-3 rounded-full border border-danger/40 text-danger cursor-pointer">Reset authenticator</button>
+                            </div>
+                            <p id="tfaMsg" class="hidden text-xs text-danger"></p>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-2">
@@ -1045,7 +1094,7 @@
                     <x-icon name="notification-02" size="text-[20px]" /><span>Leads</span>
                 </button>
                 <button type="button" data-main-tab="partners" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
-                    <span class="relative inline-flex"><x-icon name="user-group" size="text-[20px]" /><i data-pt-newdot-mini hidden class="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-red-500"></i></span><span>Partners</span>
+                    <span class="relative inline-flex"><x-icon name="user-group" size="text-[20px]" /><i data-pt-newdot-mini hidden class="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-danger"></i></span><span>Partners</span>
                 </button>
                 <button type="button" data-main-tab="plans" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
                     <x-icon name="money-bag-02" size="text-[20px]" /><span>Plans</span>
@@ -1056,7 +1105,7 @@
 
     {{-- Toast --}}
     <div id="admToast" hidden role="status" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-50 bg-ink text-paper px-4 py-2.5 rounded-full shadow-xl text-sm font-semibold flex items-center gap-2 max-w-[calc(100vw-32px)]">
-        <x-icon name="checkmark-circle-02" size="text-[18px]" class="text-[#19d17f]" />
+        <x-icon name="checkmark-circle-02" size="text-[18px]" class="text-success" />
         <span id="admToastMsg"></span>
     </div>
 

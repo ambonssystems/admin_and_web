@@ -43,6 +43,14 @@ class HomeController extends Controller
         ]);
 
         $userMsg = trim($validated['message']);
+        // Crawlers and datacenter/VPN IPs: keep the message in waste_leads, no lead and no AI reply cost.
+        $geo = \App\Services\VisitorTracker::geo($request->ip());
+        $g = \App\Services\TrafficGuard::check($request, [], $geo);
+        if ($g['kind'] !== 'human') {
+            \App\Services\TrafficGuard::toWaste($request, ['event_type' => 'chat_lead', 'page_url' => '/'], $g, $geo, 'chat_lead', $userMsg);
+
+            return response()->json(['id' => 0, 'reply' => 'Thanks! We received your message.', 'ai_powered' => false], 201);
+        }
         $lead = ChatLead::create([
             'message' => $userMsg,
             'status' => 'new',

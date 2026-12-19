@@ -8,7 +8,7 @@
     <div id="ptList" class="space-y-4">
         <div id="ptFilters" role="tablist" class="flex gap-2 overflow-x-auto md:flex-wrap no-scrollbar pb-1">
             @foreach (['new' => 'New requests', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'all' => 'All'] as $k => $label)
-                <button type="button" role="tab" data-pt-filter="{{ $k }}" aria-selected="{{ $k === 'new' ? 'true' : 'false' }}" class="pt-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer {{ $k === '' ? 'bg-blue text-white' : 'border border-line bg-paper text-ink' }}">
+                <button type="button" role="tab" data-pt-filter="{{ $k }}" aria-selected="{{ $k === 'new' ? 'true' : 'false' }}" class="pt-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer {{ $k === '' ? 'bg-blue text-blueink' : 'border border-line bg-paper text-ink' }}">
                     <span>{{ $label }}</span><span data-pt-count="{{ $k }}" class="opacity-70"></span>
                 </button>
             @endforeach

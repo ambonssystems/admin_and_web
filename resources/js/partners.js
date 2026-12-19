@@ -6,7 +6,7 @@ export function initAmbonsPartners() {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const pill = { approved: 'bg-green-50 text-green-700', rejected: 'bg-red-50 text-red-600', pending: 'bg-lav text-bluetext' };
+    const pill = { approved: 'bg-success/10 text-success', rejected: 'bg-danger/10 text-danger', pending: 'bg-lav text-bluetext' };
     const LS = 'ambons_pt_prefs';
     const saved = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })();
     const st = { sort: saved.sort || 'applied', dir: saved.dir || 'desc', filter: saved.filter || 'new', partners: [], reasons: [], gallery: [], modal: null, pushed: false };
@@ -76,7 +76,7 @@ export function initAmbonsPartners() {
             document.querySelectorAll('.pt-pill').forEach((b) => {
                 const on = b.dataset.ptFilter === st.filter;
                 b.setAttribute('aria-selected', on ? 'true' : 'false');
-                ['bg-blue', 'text-white'].forEach((k) => b.classList.toggle(k, on));
+                ['bg-blue', 'text-blueink'].forEach((k) => b.classList.toggle(k, on));
                 ['border', 'border-line', 'bg-paper', 'text-ink'].forEach((k) => b.classList.toggle(k, !on));
             });
             $('ptRows').innerHTML = st.partners.length ? `
@@ -90,12 +90,12 @@ export function initAmbonsPartners() {
                             <td class="pr-3">${esc(p.mobile)}</td>
                             <td class="pr-3">${esc(p.district)}, ${esc(p.state)}<span class="block text-xs text-mute">${esc(p.km_range)} km</span></td>
                             <td class="pr-3 text-mute whitespace-nowrap">${esc(p.applied)}</td>
-                            <td class="pr-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${pill[p.status] || pill.pending}">${esc(p.status)}</span>${p.is_locked ? '<span class="ml-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-600">locked</span>' : ''}</td>
+                            <td class="pr-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${pill[p.status] || pill.pending}">${esc(p.status)}</span>${p.is_locked ? '<span class="ml-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger/10 text-danger">locked</span>' : ''}</td>
                             <td><div class="flex justify-end gap-1.5">
                                 ${iconBtn('data-pt-view', p.id, 'view', 'View')}
                                 ${iconBtn('data-pt-edit', p.id, 'pencil-edit-02', 'Edit')}
-                                ${iconBtn('data-pt-lockrow', p.id, p.is_locked ? 'square-unlock-01' : 'square-lock-02', p.is_locked ? 'Unlock' : 'Lock', p.is_locked ? 'text-red-600 hover:border-red-300' : 'text-ink hover:border-blue hover:text-bluetext')}
-                                ${iconBtn('data-pt-delete', p.id, 'delete-02', 'Delete', 'text-red-600 hover:border-red-300')}
+                                ${iconBtn('data-pt-lockrow', p.id, p.is_locked ? 'square-unlock-01' : 'square-lock-02', p.is_locked ? 'Unlock' : 'Lock', p.is_locked ? 'text-danger hover:border-danger/40' : 'text-ink hover:border-blue hover:text-bluetext')}
+                                ${iconBtn('data-pt-delete', p.id, 'delete-02', 'Delete', 'text-danger hover:border-danger/40')}
                             </div></td>
                         </tr>`).join('')}
                     </tbody>
@@ -155,10 +155,10 @@ export function initAmbonsPartners() {
                 <div><h2 class="font-display font-semibold text-[19px] text-ink leading-tight">${esc(p.name)}</h2>
                 <p class="text-[13px] text-mute mt-0.5 flex items-center gap-2 flex-wrap">Application #${p.id}
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${pill[p.status] || pill.pending}">${esc(p.status)}</span>
-                    ${p.is_locked ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-600">locked</span>' : ''}</p></div>
+                    ${p.is_locked ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger/10 text-danger">locked</span>' : ''}</p></div>
                 ${closeBtn}
             </header>
-            ${p.is_locked ? `<div class="mb-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><span class="font-medium">Locked ${esc(p.locked_at || '')}.</span> ${esc(p.lock_note || '')}</div>` : ''}
+            ${p.is_locked ? `<div class="mb-4 rounded-2xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger"><span class="font-medium">Locked ${esc(p.locked_at || '')}.</span> ${esc(p.lock_note || '')}</div>` : ''}
             <div class="rounded-2xl border border-line p-4 flex gap-4 items-start">
                 ${p.selfie ? `<button type="button" data-pt-zoom="${idxOf('selfie')}" class="shrink-0 w-[112px] aspect-[35/45] rounded-lg border border-line overflow-hidden bg-lav/35 cursor-pointer hover:border-blue" aria-label="Open selfie"><img src="${docUrl(p, 'selfie')}" alt="Selfie" class="w-full h-full object-cover"></button>`
                     : '<div class="shrink-0 w-[112px] aspect-[35/45] rounded-lg border border-dashed border-line grid place-items-center text-xs text-mute text-center">No selfie</div>'}
@@ -176,17 +176,17 @@ export function initAmbonsPartners() {
                     <textarea id="ptNote" rows="2" maxlength="1000" class="rounded-xl border border-line bg-lav/35 p-3 text-sm text-ink font-normal focus:border-blue focus:bg-paper focus:outline-none">${esc(p.admin_note || '')}</textarea></label>
                 ${st.reasons.length ? `<div class="grid gap-1.5"><span class="text-xs font-medium text-mute">Rejection reasons (tap to add to the note)</span>
                     <div id="ptReasons" class="flex flex-wrap gap-1.5">${st.reasons.map((r, i) => `<button type="button" data-pt-reason="${i}" aria-pressed="false" class="px-3 py-1.5 rounded-full border border-line bg-paper text-xs text-ink text-left cursor-pointer hover:border-blue transition-colors">${esc(r)}</button>`).join('')}</div></div>` : ''}
-                <div id="ptLockBox" hidden class="grid gap-2 rounded-2xl border border-red-200 bg-red-50/50 p-3">
-                    <label class="grid gap-1 text-xs font-medium text-red-700"><span>Lock note (required, shown to the partner)</span>
-                        <textarea id="ptLockNote" rows="2" maxlength="1000" class="rounded-xl border border-red-200 bg-paper p-3 text-sm text-ink font-normal focus:outline-none"></textarea></label>
-                    <div class="flex gap-2"><button type="button" data-pt-lock-confirm="${p.id}" class="${btnBase} bg-red-600 text-white hover:bg-ink">Confirm lock</button><button type="button" data-pt-lock-cancel class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>
+                <div id="ptLockBox" hidden class="grid gap-2 rounded-2xl border border-danger/30 bg-danger/50 p-3">
+                    <label class="grid gap-1 text-xs font-medium text-danger"><span>Lock note (required, shown to the partner)</span>
+                        <textarea id="ptLockNote" rows="2" maxlength="1000" class="rounded-xl border border-danger/30 bg-paper p-3 text-sm text-ink font-normal focus:outline-none"></textarea></label>
+                    <div class="flex gap-2"><button type="button" data-pt-lock-confirm="${p.id}" class="${btnBase} bg-danger text-blueink hover:bg-ink">Confirm lock</button><button type="button" data-pt-lock-cancel class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>
                 </div>
                 <div class="flex gap-2 flex-wrap">
-                    <button type="button" data-pt-decide="approve" data-id="${p.id}" class="${btnBase} bg-blue text-white hover:bg-ink">${icon('checkmark-circle-02')}Approve</button>
-                    <button type="button" data-pt-decide="reject" data-id="${p.id}" class="${btnBase} border border-red-300 bg-paper text-red-600 hover:bg-red-50">${icon('cancel-circle')}Reject</button>
+                    <button type="button" data-pt-decide="approve" data-id="${p.id}" class="${btnBase} bg-blue text-blueink hover:bg-ink">${icon('checkmark-circle-02')}Approve</button>
+                    <button type="button" data-pt-decide="reject" data-id="${p.id}" class="${btnBase} border border-danger/40 bg-paper text-danger hover:bg-danger/10">${icon('cancel-circle')}Reject</button>
                     ${p.is_locked
                         ? `<button type="button" data-pt-unlock="${p.id}" class="${btnBase} border border-line bg-paper text-ink hover:border-blue hover:text-bluetext">${icon('square-unlock-01')}Unlock</button>`
-                        : `<button type="button" data-pt-lockopen class="${btnBase} border border-line bg-paper text-ink hover:border-red-300 hover:text-red-600">${icon('square-lock-02')}Lock</button>`}
+                        : `<button type="button" data-pt-lockopen class="${btnBase} border border-line bg-paper text-ink hover:border-danger/40 hover:text-danger">${icon('square-lock-02')}Lock</button>`}
                 </div>
             </div>
             ${p.logs.length ? `<h3 class="font-display font-semibold text-sm text-ink mt-5 mb-1">History</h3><ul>${p.logs.map(logLine).join('')}</ul>` : ''}`;
@@ -225,7 +225,7 @@ export function initAmbonsPartners() {
                     ${file('Driving Licence front', 'dl_file', p.docs.dl)}${file('Driving Licence back', 'dl_back', p.docs.dl_back)}
                     ${file('Selfie', 'selfie_file', p.selfie)}
                 </div>
-                <div class="flex gap-2"><button type="submit" class="${btnBase} bg-blue text-white hover:bg-ink">Save changes</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>
+                <div class="flex gap-2"><button type="submit" class="${btnBase} bg-blue text-blueink hover:bg-ink">Save changes</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>
             </form>`);
     }
 
@@ -236,7 +236,7 @@ export function initAmbonsPartners() {
         openModal(`
             <h2 class="font-display font-semibold text-[19px] text-ink">Delete ${esc(p.name)}?</h2>
             <p class="text-sm text-mute mt-2">This permanently removes the application and all private files (Aadhaar, Driving Licence, selfie). This cannot be undone.</p>
-            <div class="flex gap-2 mt-5"><button type="button" data-pt-delete-confirm="${p.id}" class="${btnBase} bg-red-600 text-white hover:bg-ink">${icon('delete-02')}Delete</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>`, false);
+            <div class="flex gap-2 mt-5"><button type="button" data-pt-delete-confirm="${p.id}" data-hold-confirm title="Press and hold to delete" class="${btnBase} bg-danger text-blueink hover:bg-ink">${icon('delete-02')}Delete</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>`, false);
     }
 
     /* ---- quick lock from the list ---- */
@@ -248,7 +248,7 @@ export function initAmbonsPartners() {
             <h2 class="font-display font-semibold text-[19px] text-ink">Lock ${esc(p.name)}</h2>
             <p class="text-sm text-mute mt-1">The partner will see a warning with this note.</p>
             <textarea id="ptLockNote" rows="3" maxlength="1000" placeholder="Reason (required)" class="mt-3 w-full rounded-xl border border-line bg-lav/35 p-3 text-sm text-ink font-normal focus:border-blue focus:bg-paper focus:outline-none"></textarea>
-            <div class="flex gap-2 mt-4"><button type="button" data-pt-lock-confirm="${p.id}" data-from-list class="${btnBase} bg-red-600 text-white hover:bg-ink">Confirm lock</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>`, false);
+            <div class="flex gap-2 mt-4"><button type="button" data-pt-lock-confirm="${p.id}" data-from-list class="${btnBase} bg-danger text-blueink hover:bg-ink">Confirm lock</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>`, false);
     }
     async function lockCall(id, lock, note, reopen = false) {
         try {
@@ -276,14 +276,14 @@ export function initAmbonsPartners() {
         if (!lb) {
             lb = document.createElement('div');
             lb.className = 'fixed inset-0 z-[70] bg-night/85 flex flex-col';
-            const btn = 'w-10 h-10 grid place-items-center rounded-full bg-paper/10 text-white hover:bg-paper/25 cursor-pointer';
+            const btn = 'w-10 h-10 grid place-items-center rounded-full bg-paper/10 text-footerink hover:bg-paper/25 cursor-pointer';
             lb.innerHTML = `
-                <div class="flex items-center justify-between gap-3 px-4 py-3 text-white">
+                <div class="flex items-center justify-between gap-3 px-4 py-3 text-footerink">
                     <b data-lb-title class="font-display font-medium text-sm"></b>
                     <div class="flex items-center gap-2">
                         <button type="button" data-lb-out class="${btn}" aria-label="Zoom out"><i class="hgi-stroke hgi-search-minus text-[20px] leading-none"></i></button>
                         <button type="button" data-lb-in class="${btn}" aria-label="Zoom in"><i class="hgi-stroke hgi-search-add text-[20px] leading-none"></i></button>
-                        <a data-lb-open target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-paper/10 text-white hover:bg-paper/25 text-sm font-medium"><i class="hgi-stroke hgi-link-square-02 text-[18px] leading-none"></i><span>Open in new tab</span></a>
+                        <a data-lb-open target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-paper/10 text-footerink hover:bg-paper/25 text-sm font-medium"><span>Open in new tab</span></a>
                         <button type="button" data-lb-close class="${btn}" aria-label="Close"><i class="hgi-stroke hgi-cancel-01 text-[20px] leading-none"></i></button>
                     </div>
                 </div>
@@ -347,7 +347,7 @@ export function initAmbonsPartners() {
             const has = lines.includes(line), next = has ? lines.filter((l) => l !== line) : [...lines, line];
             note.value = next.join('\n').slice(0, 1000);
             el.setAttribute('aria-pressed', has ? 'false' : 'true');
-            ['bg-blue', 'text-white', 'border-blue'].forEach((k) => el.classList.toggle(k, !has));
+            ['bg-blue', 'text-blueink', 'border-blue'].forEach((k) => el.classList.toggle(k, !has));
             ['bg-paper', 'text-ink', 'border-line'].forEach((k) => el.classList.toggle(k, has));
             return;
         }

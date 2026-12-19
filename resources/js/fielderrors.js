@@ -43,7 +43,7 @@ function set(src, msg) {
     const r = resolve(src), st = { ...r, src };
     r.ctl.classList.add('fe-invalid');
     if (r.mode === 'slot') {
-        if (r.slot) { r.slot.textContent = msg; r.slot.className = 'text-xs text-red-600 fe-slot'; }
+        if (r.slot) { r.slot.textContent = msg; r.slot.className = 'text-xs text-danger fe-slot'; }
     } else if (r.mode === 'check') {
         r.container.classList.add('fe-chk');
         st.below = Object.assign(document.createElement('p'), { className: 'fe-below', textContent: msg });

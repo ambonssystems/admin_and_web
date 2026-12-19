@@ -15,7 +15,7 @@
     </x-admin-card>
 
     <x-admin-card id="helpCard" title="Setup help" subtitle="Add the times our team can visit a store. Stores pick a free slot on their setup page.">
-        <div id="helpErr" class="hidden mb-3 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+        <div id="helpErr" class="hidden mb-3 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
         <form id="helpAdd" class="grid gap-3 sm:grid-cols-[170px_1fr_auto] items-end rounded-2xl border border-line bg-lav/30 p-4">
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Date (DD/MM/YYYY)</span><input name="date" required placeholder="25/12/2026" maxlength="10" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Times (24-hour, separated by commas)</span><input name="times" required placeholder="10:00, 12:00, 15:30" maxlength="200" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
@@ -31,7 +31,7 @@
         <x-admin-card title="Features" subtitle="Every feature listed here appears in every plan. Code checks them with can('key') and limit('key').">
             <div id="ftList" class="grid gap-2 mb-4"></div>
             <form id="ftForm" class="grid sm:grid-cols-2 gap-3 rounded-2xl border border-line bg-lav/30 p-4">
-                <div id="ftErr" class="hidden sm:col-span-2 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+                <div id="ftErr" class="hidden sm:col-span-2 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>Name</span><input name="name" required maxlength="120" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>Key (a-z, 0-9, _)</span><input name="key" maxlength="60" placeholder="auto from name" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>Type</span><select name="type" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="bool">On / off</option><option value="limit">Limit (a number)</option></select></label>
@@ -47,7 +47,7 @@
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>UPI ID</span><input id="payUpi" maxlength="80" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>Payment note</span><textarea id="payNote" rows="3" maxlength="600" class="rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-blue focus:outline-none w-full"></textarea></label>
                 <div class="flex items-center gap-3 rounded-2xl border border-line p-3">
-                    <img id="payQrImg" alt="" hidden class="w-16 h-16 object-contain rounded-lg border border-line bg-white">
+                    <img id="payQrImg" alt="" hidden class="w-16 h-16 object-contain rounded-lg border border-line bg-paper">
                     <span id="payQrNone" class="w-16 h-16 rounded-lg border border-dashed border-line grid place-items-center text-[11px] text-mute text-center">No QR</span>
                     <div class="min-w-0 flex-1 text-xs text-mute">Payment QR image (PNG, JPG or WebP, max 1 MB).</div>
                     <input id="payQrFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -65,7 +65,7 @@
             <button type="button" data-pl-close class="w-9 h-9 rounded-full border border-line bg-paper hover:border-blue grid place-items-center cursor-pointer text-sm"><i class="hgi-stroke hgi-cancel-01"></i></button>
         </div>
         <div class="p-6 overflow-y-auto max-h-[calc(92vh-140px)]">
-            <div id="plErr" class="hidden mb-4 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+            <div id="plErr" class="hidden mb-4 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
             <form id="plForm" class="grid gap-5" novalidate>
                 <fieldset class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <label class="grid gap-1 text-xs font-medium text-mute lg:col-span-2"><span>Plan name</span><input name="name" maxlength="120" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
@@ -77,8 +77,8 @@
                     <label class="grid gap-1 text-xs font-medium text-mute"><span>Highlight badge</span><input name="badge" maxlength="40" placeholder="Most popular" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                     <label class="grid gap-1 text-xs font-medium text-mute"><span>Sort order</span><input name="sort_order" type="number" min="0" max="999" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                     <div class="grid gap-2 content-end text-sm text-ink">
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_trial" class="w-4 h-4 accent-[#2f3fe6]"><span>Free trial plan (Ambons subdomain only, no commission)</span></label>
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_active" class="w-4 h-4 accent-[#2f3fe6]"><span>Active</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_trial" class="w-4 h-4 accent-blue"><span>Free trial plan (Ambons subdomain only, no commission)</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_active" class="w-4 h-4 accent-blue"><span>Active</span></label>
                     </div>
                 </fieldset>
                 <div>

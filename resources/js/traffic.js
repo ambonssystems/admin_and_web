@@ -4,6 +4,7 @@ export function initAmbonsTraffic() {
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let modal = null;
+    const GROUP_ICON = { Facebook: 'facebook-01', Google: 'google', 'Other social': 'share-08', 'AI tools': 'ai-chat-02', 'Referral sites': 'link-square-02', Direct: 'globe-02' };
 
     async function fetchData(days) {
         const res = await fetch('/api/admin/marketing/traffic-sources?days=' + days, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -24,7 +25,7 @@ export function initAmbonsTraffic() {
 
     const change = (s) => s.change === null
         ? (s.visits ? '<span class="text-bluetext">New</span>' : '<span class="text-mute">-</span>')
-        : `<span class="${s.change >= 0 ? 'text-green-700' : 'text-red-600'}">${s.change >= 0 ? '+' : ''}${s.change}%</span>`;
+        : `<span class="${s.change >= 0 ? 'text-success' : 'text-danger'}">${s.change >= 0 ? '+' : ''}${s.change}%</span>`;
 
     function render(d) {
         const max = Math.max(1, ...d.sources.map((s) => s.visits));
@@ -32,6 +33,9 @@ export function initAmbonsTraffic() {
         const delta = d.prev_total > 0 ? Math.round((d.total - d.prev_total) * 100 / d.prev_total) : null;
         modal.querySelector('[data-tr-body]').innerHTML = `
             <p class="text-sm text-mute mb-3"><b class="text-ink font-semibold">${d.total}</b> visits${delta === null ? '' : ` · ${delta >= 0 ? '+' : ''}${delta}% vs previous period`}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-5">${(d.groups || []).map((g) => `
+                <div class="rounded-2xl border border-line bg-lav/25 p-3 ${g.visits ? '' : 'opacity-60'}"><div class="flex items-center gap-2 text-xs text-mute"><i class="hgi-stroke hgi-${GROUP_ICON[g.name] || 'globe-02'} text-[17px] leading-none text-bluetext" aria-hidden="true"></i>${esc(g.name)}</div>
+                <div class="mt-1.5 flex items-baseline gap-2"><span class="font-display font-medium text-[22px] text-ink tabular-nums">${g.visits}</span><span class="text-xs text-mute tabular-nums">${g.pct}%</span></div></div>`).join('')}</div>
             <div class="flex items-end gap-1 h-[70px] mb-5" aria-label="Visits trend">${d.trend.map((t) => `<div class="flex-1 min-w-[3px] rounded-t bg-blue/70" style="height:${Math.max(3, t.visits * 100 / tmax)}%" title="${esc(t.label)}: ${t.visits}"></div>`).join('')}</div>
             <div class="overflow-x-auto"><table class="w-full border-collapse text-sm">
                 <thead><tr class="border-b border-line text-left text-xs font-medium text-mute"><th class="py-2 px-2">Source</th><th class="py-2 px-2 w-[30%]">Share</th><th class="py-2 px-2 text-right">Visits</th><th class="py-2 px-2 text-right">%</th><th class="py-2 px-2 text-right">Leads</th><th class="py-2 px-2 text-right">vs previous</th></tr></thead>
@@ -39,7 +43,11 @@ export function initAmbonsTraffic() {
                     <tr class="${s.visits ? '' : 'text-mute'}"><td class="py-2 px-2 font-medium ${s.visits ? 'text-ink' : ''}">${esc(s.name)}</td>
                     <td class="py-2 px-2"><div class="h-2 rounded-full bg-lav overflow-hidden"><div class="h-full rounded-full bg-blue" style="width:${s.visits * 100 / max}%"></div></div></td>
                     <td class="py-2 px-2 text-right tabular-nums">${s.visits}</td><td class="py-2 px-2 text-right tabular-nums">${s.pct}%</td><td class="py-2 px-2 text-right tabular-nums">${s.leads}</td><td class="py-2 px-2 text-right tabular-nums">${change(s)}</td></tr>`).join('')}</tbody>
-            </table></div>`;
+            </table></div>
+            <h3 class="mt-6 mb-2 font-display font-medium text-sm text-ink">Campaigns (UTM)</h3>
+            ${(d.campaigns || []).length ? `<div class="overflow-x-auto"><table class="w-full border-collapse text-sm"><thead><tr class="border-b border-line text-left text-xs font-medium text-mute"><th class="py-2 px-2">Campaign</th><th class="py-2 px-2">Source</th><th class="py-2 px-2">Medium</th><th class="py-2 px-2 text-right">Visits</th></tr></thead>
+                <tbody class="divide-y divide-line/60">${d.campaigns.map((c) => `<tr><td class="py-2 px-2 text-ink">${esc(c.campaign)}</td><td class="py-2 px-2 text-mute">${esc(c.source || '-')}</td><td class="py-2 px-2 text-mute">${esc(c.medium || '-')}</td><td class="py-2 px-2 text-right tabular-nums">${c.visits}</td></tr>`).join('')}</tbody></table></div>`
+                : '<p class="text-xs text-mute">No campaign visits yet. Ad links need utm_source, utm_medium and utm_campaign.</p>'}`;
     }
 
     async function refreshModal() {

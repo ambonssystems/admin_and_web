@@ -1,12 +1,14 @@
 @extends('partner.layout')
 @section('title', 'Become a partner')
+@section('art', '1')
+@section('main_class', 'bg-paper py-10 px-5')
 @section('content')
 @php
     $districts = json_decode(file_get_contents(resource_path('data/districts.json')), true);
     $states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
     $field = 'h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none';
 @endphp
-<div class="mx-auto w-full max-w-[640px] rounded-[28px] border border-line bg-paper p-6 sm:p-10 shadow-sm">
+<div data-art-card class="mx-auto w-full max-w-[640px] rounded-[28px] border border-line bg-paper p-6 sm:p-10 shadow-sm">
     <h1 class="font-display font-semibold text-[30px] leading-tight">Become a partner</h1>
     <p class="text-mute mt-1 mb-6 text-[15px]">Fill in your details. Our team will check your ID and approve your application. Already applied? <a class="text-bluetext hover:underline" href="{{ route('partner.login') }}">Login</a></p>
 
@@ -81,7 +83,7 @@
             </div>
         </div>
         <div id="ptDone" class="hidden grid gap-4 text-center justify-items-center">
-            <span class="w-14 h-14 rounded-full bg-green-50 text-green-700 inline-flex items-center justify-center text-[26px]"><i class="hgi-stroke hgi-tick-02"></i></span>
+            <span class="w-14 h-14 rounded-full bg-success/10 text-success inline-flex items-center justify-center text-[26px]"><i class="hgi-stroke hgi-tick-02"></i></span>
             <h2 class="font-display font-semibold text-[22px]">Application submitted</h2>
             <p class="text-sm text-ink">Your application has been submitted. It is under review, we'll notify you once it's approved.</p>
             <a href="{{ route('partner.login') }}" class="inline-flex items-center justify-center min-h-[46px] px-6 rounded-full bg-blue text-blueink font-display font-medium text-base hover:bg-ink hover:text-paper transition-colors">Check status</a>

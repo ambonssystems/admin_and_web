@@ -48,7 +48,7 @@ export function initAmbonsPlans() {
         $('plFeatures').innerHTML = S.features.map((ft) => {
             const m = d.features?.[ft.key] || { enabled: false, limit: null };
             return `<div class="flex items-center gap-3 rounded-xl border border-line px-3 py-2" data-ft="${ft.key}">
-                <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0 text-sm text-ink"><input type="checkbox" data-ft-on ${m.enabled ? 'checked' : ''} class="w-4 h-4 accent-[#2f3fe6] shrink-0"><span class="truncate" title="${esc(ft.description)}">${esc(ft.name)}</span></label>
+                <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0 text-sm text-ink"><input type="checkbox" data-ft-on ${m.enabled ? 'checked' : ''} class="w-4 h-4 accent-blue shrink-0"><span class="truncate" title="${esc(ft.description)}">${esc(ft.name)}</span></label>
                 ${ft.type === 'limit' ? `<input type="number" min="0" data-ft-limit value="${m.limit ?? ''}" placeholder="Unlimited" title="Empty = unlimited" class="w-28 h-9 rounded-lg border border-line bg-paper px-2 text-sm text-ink focus:border-blue focus:outline-none"><span class="text-xs text-mute w-12 truncate">${esc(ft.unit || '')}</span>` : ''}
             </div>`;
         }).join('');

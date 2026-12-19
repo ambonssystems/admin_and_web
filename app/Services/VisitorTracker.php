@@ -28,14 +28,14 @@ class VisitorTracker
 
     public static function geo(?string $ip): array
     {
-        $none = ['city' => null, 'region' => null, 'country' => null];
+        $none = ['city' => null, 'region' => null, 'country' => null, 'iso' => null];
         $file = collect(glob(storage_path('app/geoip/*.mmdb')) ?: [])->first();
         if (!$ip || !$file || !class_exists(\GeoIp2\Database\Reader::class)) return $none;
         if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return $none;
         try {
             $r = (new \GeoIp2\Database\Reader($file))->city($ip);
 
-            return ['city' => $r->city->name, 'region' => $r->mostSpecificSubdivision->name, 'country' => $r->country->name];
+            return ['city' => $r->city->name, 'region' => $r->mostSpecificSubdivision->name, 'country' => $r->country->name, 'iso' => $r->country->isoCode];
         } catch (\Throwable) {
             return $none;
         }
@@ -75,11 +75,17 @@ class VisitorTracker
 
     public static function record(Request $request, array $d): ?AnalyticsEvent
     {
-        if (self::isDuplicateView($request, $d)) return null;
+        $geo = self::geo($request->ip());
+        $g = TrafficGuard::check($request, $d, $geo);
+        if ($g['kind'] !== 'human') { TrafficGuard::toWaste($request, $d, $g, $geo); return null; }
         $consent = !empty($d['consent']);
         $vid = $consent ? self::cleanId($d['visitor_id'] ?? null) : null;
+        if (($d['event_type'] ?? '') === 'page_exit' && $consent && ($d['interacted'] ?? null) === false && (int) ($d['duration'] ?? 99) <= 15 && !empty($d['session_id'])) {
+            TrafficGuard::demoteSession($request, substr((string) $d['session_id'], 0, 80), $vid, $geo);
+            return null;
+        }
+        if (self::isDuplicateView($request, $d)) return null;
         $ua = self::parseUa((string) $request->userAgent());
-        $geo = self::geo($request->ip());
         $s = fn ($k, $n) => isset($d[$k]) && $d[$k] !== '' ? substr((string) $d[$k], 0, $n) : null;
         $type = in_array($d['event_type'] ?? '', self::TYPES, true) ? $d['event_type'] : 'pageview';
         $sessionId = substr((string) ($d['session_id'] ?? bin2hex(random_bytes(8))), 0, 80);

@@ -50,26 +50,11 @@
 @endif
 @include('partials.fonts')
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-@if (!empty($theme))
-<style>
-  :root, :root[data-theme='light'], :root[data-theme='dark'] {
-    --blue: {{ $theme['blue'] ?? '#2f3fe6' }} !important;
-    --blue-ink: {{ $theme['blue_ink'] ?? '#ffffff' }} !important;
-    --blue-text: {{ $theme['blue_text'] ?? '#2f3fe6' }} !important;
-    --paper: {{ $theme['paper'] ?? '#ffffff' }} !important;
-    --ink: {{ $theme['ink'] ?? '#0d0f1a' }} !important;
-    --mute: {{ $theme['mute'] ?? '#474c62' }} !important;
-    --lav: {{ $theme['lav'] ?? '#eef0fd' }} !important;
-    --line: {{ $theme['line'] ?? '#d7daf1' }} !important;
-    --grid: {{ $theme['grid'] ?? '#eceefb' }} !important;
-    --night: {{ $theme['night'] ?? '#0d0f1a' }} !important;
-    --footer-ink: {{ $theme['footer_ink'] ?? '#ffffff' }} !important;
-  }
-</style>
-@endif
+@include('partials.theme-vars')
+@include('partials.doodle-flag')
 @include('partials.marketing-head')
 </head>
-<body class="bg-paper text-ink font-body text-[16px] leading-[1.6] antialiased">
+<body class="page-col bg-paper text-ink font-body text-[16px] leading-[1.6] antialiased">
 
 <!-- Header -->
 @include('partials.site-header')
@@ -82,13 +67,13 @@
   <div class="sheet sheet-fade absolute inset-0" aria-hidden="true"></div>
   <div class="relative max-w-site mx-auto px-5 md:px-8 pt-[56px] pb-14 md:pt-[84px] md:pb-20 lg:pb-24 grid lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] gap-10 lg:gap-10 items-start">
     <div>
-      <h1 class="hero-h font-display font-semibold">{{ $hero['headline'] ?? 'Digital products that grow your business.' }}</h1>
+      <h1 class="hero-h font-display font-semibold" data-lines="{{ json_encode($hero['headline_alt'] ?? ['Web apps that grow your business.', 'Digital tools that grow your shop.']) }}">{{ $hero['headline'] ?? 'Digital products that grow your business.' }}</h1>
       <p class="mt-6 text-[18px] leading-[1.6] text-mute max-w-[33rem]">{{ $hero['subtitle'] ?? '' }}</p>
       <div class="mt-8 flex flex-wrap gap-3">
         <a href="{{ $hero['primary_cta_url'] ?? '#contact' }}" data-track="demo_btn" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper">{{ $hero['primary_cta_label'] ?? 'Start a project' }}</a>
         <a href="{{ $hero['secondary_cta_url'] ?? '#services' }}" class="btn border-ink bg-paper hover:bg-ink hover:text-paper">
           {{ $hero['secondary_cta_label'] ?? 'See what we build' }}
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path class="s" d="M3 9h11M10 4.5 14.5 9 10 13.5"/></svg>
+          
         </a>
       </div>
       <ul class="mt-10 pt-6 border-t border-line grid grid-cols-1 {{ count($hero['highlights'] ?? []) > 3 ? 'sm:grid-cols-2' : 'sm:grid-cols-3' }} gap-4 text-[14px] leading-snug">
@@ -118,6 +103,7 @@
     </div>
 
     <figure class="m-0 tiltbox lg:mt-2">
+      <canvas id="heroDoodle" role="img" aria-label="Stick figures pushing around the pieces of a small website" class="hidden w-full h-auto" style="aspect-ratio:640/320"></canvas>
       <svg id="rig" viewBox="0 0 640 540" class="w-full h-auto text-ink" role="img" aria-label="Line drawing of a web dashboard, a shopping app on a phone, a property listing and desktop software, connected as one system">
         <path class="axis" d="M24 528 620 28"/>
         <path class="flow" d="M228 440H278M420 314V362"/>
@@ -172,7 +158,7 @@
           <path class="s s-thin" d="m86 232-6 6 6 6M98 238h44"/>
           <path class="s s-thin" d="M172 230h5l4 14h15l3-10h-20"/>
           <circle class="s s-thin" cx="183" cy="249" r="1.8"/><circle class="s s-thin" cx="194" cy="249" r="1.8"/>
-          <g class="badge"><circle class="f-blue" cx="202" cy="228" r="7"/><text x="202" y="231.5" text-anchor="middle" style="font:600 10px Inter,sans-serif;fill:#fff">1</text></g>
+          <g class="badge"><circle class="f-blue" cx="202" cy="228" r="7"/><text x="202" y="231.5" text-anchor="middle" style="font:600 10px Inter,sans-serif;fill:var(--blue-ink)">1</text></g>
           <rect class="s f-lav" x="76" y="258" width="128" height="96" rx="12"/>
           <rect class="s f-paper" x="128" y="266" width="24" height="80" rx="6"/>
           <circle class="s f-paper" cx="140" cy="306" r="22"/>
@@ -187,7 +173,7 @@
           <rect class="s s-thin f-blue" x="116" y="426" width="30" height="18" rx="9"/>
           <rect class="s s-thin f-paper" x="152" y="426" width="30" height="18" rx="9"/>
           <g class="ok"><rect class="s f-blue" x="76" y="454" width="128" height="34" rx="17"/>
-          <text x="140" y="475.5" text-anchor="middle" style="font:600 13px 'Plus Jakarta Sans',Inter,sans-serif;fill:#fff">Add to cart</text></g>
+          <text x="140" y="475.5" text-anchor="middle" style="font:600 13px 'Plus Jakarta Sans',Inter,sans-serif;fill:var(--blue-ink)">Add to cart</text></g>
         </g></g>
 
         <!-- Listing: property and classifieds -->
@@ -200,7 +186,7 @@
           <rect class="s s-thin f-paper" x="510" y="294" width="10" height="10" rx="1"/>
           <rect class="s s-thin f-paper" x="544" y="294" width="10" height="10" rx="1"/>
           <rect class="f-blue" x="480" y="250" width="54" height="16" rx="4"/>
-          <text x="507" y="261.5" text-anchor="middle" style="font:500 9.5px 'IBM Plex Mono',monospace;fill:#fff">FOR SALE</text>
+          <text x="507" y="261.5" text-anchor="middle" style="font:500 9.5px 'IBM Plex Mono',monospace;fill:var(--blue-ink)">FOR SALE</text>
           <text class="tag" x="476" y="356">{{ $hero['mock_property_price'] ?? '₹72 L' }}</text>
           <path class="s s-thin" d="M480 370c0-4 2.7-7 6-7s6 3 6 7c0 5-6 10-6 10s-6-5-6-10z"/>
           <path class="s s-thin" d="M500 372h60"/>
@@ -451,6 +437,24 @@
         </div>
       @endforeach
     </div>
+    {{-- Commitments: one full-width row under the timeline and the cards, plain items (no card, border or shadow) --}}
+    @php
+      $commit = $how['commitments'] ?? [
+        ['icon' => 'calendar-check-01', 'title' => 'The date we agree', 'text' => 'We plan around it and tell you early if anything may move.'],
+        ['icon' => 'shield-user', 'title' => 'Your data stays private', 'text' => 'Used only to build and run your project.'],
+        ['icon' => 'key-01', 'title' => 'You own it', 'text' => 'Your website, content and domain belong to you.'],
+        ['icon' => 'message-01', 'title' => 'Straight answers', 'text' => 'We say what is possible, what is not, and why.'],
+      ];
+    @endphp
+    <ul class="lg:col-span-2 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8 lg:gap-x-10 pt-2" data-reveal>
+      @foreach ($commit as $u)
+        <li class="flex flex-col gap-2.5 min-w-0">
+          <x-icon :name="$u['icon']" size="text-[26px]" class="text-bluetext" />
+          <h3 class="font-display font-medium text-[17px] md:text-[18px] leading-tight text-ink">{{ $u['title'] }}</h3>
+          <p class="text-[14px] md:text-[15px] leading-snug text-mute">{{ $u['text'] }}</p>
+        </li>
+      @endforeach
+    </ul>
   </div>
 </section>
 @endif
@@ -479,7 +483,7 @@
       @endif
     </div>
     <div>
-      <button type="button" data-chat-open data-track="chat_open" class="inline-flex items-center gap-3 rounded-full bg-blue text-blueink pl-2 pr-6 py-2 font-display font-medium text-[18px] hover:bg-ink hover:text-paper transition-colors cursor-pointer"><span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>{{ $contact['chat_cta_label'] ?? 'Ask us anything' }}</button>
+      <button type="button" data-chat-open data-track="chat_open" class="inline-flex items-center gap-3 rounded-full bg-blue text-blueink pl-2 pr-6 py-2 font-display font-medium text-[18px] hover:bg-ink hover:text-paper transition-colors cursor-pointer"><span class="w-10 h-10 rounded-full bg-footerink/15 flex items-center justify-center shrink-0"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>{{ $contact['chat_cta_label'] ?? 'Ask us anything' }}</button>
       <ul class="mt-6 border-t border-line">
         <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><rect class="s" x="2" y="3.5" width="14" height="11" rx="2"/><path class="s" d="m2.5 5 6.5 5 6.5-5"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['email_label'] ?? 'Email' }}</span><a class="font-display font-medium text-[18px] hover:text-bluetext" href="mailto:{{ $contact['email'] ?? 'info@ambons.com' }}">{{ $contact['email'] ?? 'info@ambons.com' }}</a></span></li>
         <li class="py-4 border-b border-line flex items-center gap-4"><span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path class="s" d="M4 2.5h3l1.5 3.5-2 1.2a8 8 0 0 0 4.3 4.3l1.2-2 3.5 1.5v3a1.5 1.5 0 0 1-1.6 1.5A13 13 0 0 1 2.5 4.1 1.5 1.5 0 0 1 4 2.5z"/></svg></span><span><span class="block text-[13px] text-mute">{{ $contact['phone_label'] ?? 'Phone' }}</span><a data-track="call_btn" class="font-display font-medium text-[18px] hover:text-bluetext" href="tel:{{ preg_replace('/\s+/', '', $contact['phone'] ?? '+918884560800') }}">{{ $contact['phone'] ?? '+91 88845 60800' }}</a></span></li>
@@ -496,14 +500,14 @@
   $footerLogo = !empty($brand['footer_logo_url']) ? $brand['footer_logo_url'] : ($brand['logo_url'] ?? '');
   $footerLogoH = (int) ($brand['footer_logo_height'] ?? ($brand['logo_height'] ?? 36));
 @endphp
-<footer class="bg-night text-footerink">
+<footer class="bg-footerbg text-footerfg">
   <div class="max-w-site mx-auto px-5 md:px-8 py-14 grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-10 items-start">
     <div>
       <a href="/" class="inline-flex flex-col leading-none" aria-label="Ambons Systems home">
-        @if (!empty($footerLogo))
-          <img src="{{ $footerLogo }}" alt="{{ $brand['wordmark'] ?? 'AMBONS' }}" style="height: {{ $footerLogoH }}px" class="w-auto max-w-[240px] object-contain object-left">
+        @if (!empty($brand['logo_url']) || !empty($brand['footer_logo_url']))
+          <x-theme-logo :brand="$brand" surface="footer" :height="$footerLogoH" :max-w="240" />
         @else
-          <span class="font-logo text-[30px] tracking-[0.02em] text-[#9aa5ff]">{{ $brand['wordmark'] ?? 'AMBONS' }}</span>
+          <span class="font-logo text-[30px] tracking-[0.02em] text-footerfg">{{ $brand['wordmark'] ?? 'AMBONS' }}</span>
           <span class="font-display font-semibold text-[13px] tracking-[0.04em] mt-[3px] ml-[2px]">{{ $brand['submark'] ?? 'Systems' }}</span>
         @endif
       </a>
@@ -541,7 +545,7 @@
   <div class="max-w-site mx-auto px-5 md:px-8 overflow-hidden" aria-hidden="true">
     <p class="giant font-logo text-center leading-[0.9] pb-[0.04em] select-none">{{ $footer['giant_wordmark'] ?? 'AMBONS' }}</p>
   </div>
-  <div class="border-t border-white/10">
+  <div class="border-t border-footerfg/10">
     <p class="max-w-site mx-auto px-5 md:px-8 py-5 text-[14px] opacity-65">{{ $footer['copyright'] ?? '© 2026 Ambons Systems · Bengaluru, India' }}</p>
   </div>
 </footer>
@@ -551,7 +555,7 @@
 <button type="button" class="chat-fab" data-chat-open aria-label="Open chat" aria-controls="chat" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 <div id="chat" class="chat" role="dialog" aria-label="Chat with Ambons Systems" hidden>
   <div class="chat-head">
-    <span class="flex items-center gap-3"><span class="w-9 h-9 rounded-full bg-blue text-white flex items-center justify-center" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span><span class="block font-display font-semibold text-[16px] leading-tight">{{ $chat['title'] ?? 'Chat with Ambons' }}</span><span class="block text-[13px] text-mute">{{ $chat['subtitle'] ?? 'Hindi or English' }}</span></span></span>
+    <span class="flex items-center gap-3"><span class="w-9 h-9 rounded-full bg-blue text-blueink flex items-center justify-center" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17h0A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span><span class="block font-display font-semibold text-[16px] leading-tight">{{ $chat['title'] ?? 'Chat with Ambons' }}</span><span class="block text-[13px] text-mute">{{ $chat['subtitle'] ?? 'Hindi or English' }}</span></span></span>
     <button type="button" class="w-10 h-10 rounded-full hover:bg-lav flex items-center justify-center cursor-pointer" data-chat-close aria-label="Close chat"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path class="s" d="m4.5 4.5 9 9M13.5 4.5l-9 9"/></svg></button>
   </div>
   <div class="chat-body" id="chat-log" aria-live="polite">

@@ -57,7 +57,7 @@ function initMailTemplate(api, toast) {
     const mode = () => data[slot + '_mode'] === 'html' ? 'html' : 'fields';
     const err = (m) => { $('mtErr').textContent = m || ''; $('mtErr').classList.toggle('hidden', !m); };
     const fit = () => { const f = $('mtFrame'); f.style.width = view === 'mobile' ? '375px' : '100%'; f.style.height = view === 'mobile' ? '760px' : '640px'; };
-    const on = (b, v) => { b.classList.toggle('bg-blue', v); b.classList.toggle('text-white', v); b.classList.toggle('border-blue', v); };
+    const on = (b, v) => { b.classList.toggle('bg-blue', v); b.classList.toggle('text-blueink', v); b.classList.toggle('border-blue', v); };
     const preview = async () => {
         const n = ++seq;
         try {
@@ -93,7 +93,7 @@ function initMailTemplate(api, toast) {
     }));
     document.querySelectorAll('[data-mt-view]').forEach((b) => b.addEventListener('click', () => {
         view = b.dataset.mtView; fit();
-        document.querySelectorAll('[data-mt-view]').forEach((x) => { const v = x === b; x.classList.toggle('bg-blue', v); x.classList.toggle('text-white', v); x.classList.toggle('text-ink', !v); });
+        document.querySelectorAll('[data-mt-view]').forEach((x) => { const v = x === b; x.classList.toggle('bg-blue', v); x.classList.toggle('text-blueink', v); x.classList.toggle('text-ink', !v); });
     }));
     $('mtSave').addEventListener('click', async () => { err(''); try { const r = await api('PUT', data, U); fill(r); toast(r.message); } catch (e) { err(e.message); } });
     $('mtReset').addEventListener('click', async () => { err(''); try { const r = await api('POST', {}, U + '/reset'); fill(r); toast(r.message); } catch (e) { err(e.message); } });
@@ -148,7 +148,7 @@ function initTestUsers(api, toast) {
                     </div>
                 </div>
                 ${open === u.id ? `<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs"><dt class="text-mute">Email</dt><dd>${esc(u.email || '-')}</dd><dt class="text-mute">Mobile</dt><dd>${esc(u.mobile || '-')}</dd><dt class="text-mute">Sign in</dt><dd>Partner login with the email or mobile above, then the fixed test code (Test OTP mode must be on).</dd></dl>` : ''}
-                ${confirming === u.id ? `<div class="mt-3 flex items-center gap-2 flex-wrap text-xs"><span class="text-ink">Delete this test user? This cannot be undone.</span><button type="button" data-a="yes" class="px-3 min-h-[30px] rounded-full bg-red-600 text-white font-medium cursor-pointer">Delete</button><button type="button" data-a="no" class="px-3 min-h-[30px] rounded-full border border-line font-medium cursor-pointer">Cancel</button></div>` : ''}
+                ${confirming === u.id ? `<div class="mt-3 flex items-center gap-2 flex-wrap text-xs"><span class="text-ink">Delete this test user? This cannot be undone.</span><button type="button" data-a="yes" class="px-3 min-h-[30px] rounded-full bg-danger text-blueink font-medium cursor-pointer">Delete</button><button type="button" data-a="no" class="px-3 min-h-[30px] rounded-full border border-line font-medium cursor-pointer">Cancel</button></div>` : ''}
             </div>`).join('');
     };
     const load = async () => { try { users = (await api('GET', null, U)).users; draw(); } catch (e) { /* not logged in */ } };

@@ -144,7 +144,6 @@ class AmbonsCmsSeeder extends Seeder
                 'media_label' => 'Your dashboard, live',
                 'cards' => [
                     ['title' => 'Why teams choose Ambons', 'items' => ['Clear scope and milestone-based delivery', 'A dedicated project manager for your project', 'Transparent pricing with no hidden costs']],
-                    ['title' => 'After launch', 'items' => ['Hosting, backups and updates from the same team', 'Support available 24/7']],
                 ],
             ],
             'contact_section' => [

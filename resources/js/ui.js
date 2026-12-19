@@ -29,7 +29,22 @@ export function enhancePassword(input) {
     wrap.appendChild(btn);
 }
 
+function initRipple() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('button, .btn, [role="button"], summary');
+        if (!b || b.disabled) return;
+        const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+        const s = document.createElement('span');
+        s.className = 'rpl';
+        s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+        b.appendChild(s);
+        setTimeout(() => s.remove(), 450);
+    }, { passive: true });
+}
+
 export function initAmbonsUi() {
+    initRipple();
     const scan = (root = document) => root.querySelectorAll('input[type="password"]').forEach(enhancePassword);
     scan();
     const scanSel = (root = document) => root.querySelectorAll('select[data-ui-select]').forEach(enhanceSelect);

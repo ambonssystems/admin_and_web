@@ -14,7 +14,7 @@
             <h1 class="font-display font-semibold text-[28px] leading-tight">Set up your medical store</h1>
             <p class="text-mute mt-1 text-[15px]">These details are checked with FSDA before your website goes live.</p>
         </div>
-        <button type="button" id="helpOpen" data-modal-open="helpModal" class="btn !min-h-[42px] border-line bg-paper text-ink hover:border-blue hover:text-bluetext"><i class="hgi-stroke hgi-help-circle"></i>Ask for help</button>
+        <button type="button" id="helpOpen" data-modal-open="helpModal" class="btn !min-h-[42px] border-line bg-paper text-ink hover:border-blue hover:text-bluetext">Ask for help</button>
     </div>
 
     <p id="helpDone" class="{{ $help?->slot ? '' : 'hidden' }} mt-4 rounded-2xl bg-lav text-bluetext text-sm px-4 py-3">@if ($help?->slot)Our team member will visit on {{ $help->slot->label() }}.@endif</p>

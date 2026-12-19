@@ -75,7 +75,16 @@ class MarketingApiController extends Controller
         if ($lead === 'no') $q->where('has_lead', false);
 
         $base = \Illuminate\Support\Facades\DB::table('visitors');
-        $rows = $q->orderByDesc('last_seen')->limit(200)->get()->map(function ($v) {
+        $host = request()->getHost();
+        $rows = $q->orderByDesc('last_seen')->limit(200)->get();
+        $ids = $rows->pluck('visitor_id');
+        $fps = \Illuminate\Support\Facades\DB::table('visitor_fingerprints')->whereIn('visitor_id', $ids)->pluck('fp_hash', 'visitor_id');
+        $mix = AnalyticsEvent::whereIn('visitor_id', $ids)->orderBy('id')->get(['visitor_id', 'session_id', 'utm_source', 'referrer'])
+            ->unique(fn ($e) => $e->visitor_id . '|' . $e->session_id)->groupBy('visitor_id')
+            ->map(fn ($g) => $g->map(fn ($e) => self::sourceLabel($e->utm_source, $e->referrer, $host))->countBy()->sortDesc());
+        $rows = $rows->map(function ($v) use ($fps, $mix) {
+            $v->fp = isset($fps[$v->visitor_id]) ? substr($fps[$v->visitor_id], 0, 8) : null;
+            $v->source_mix = $mix[$v->visitor_id] ?? [];
             $v->pageviews = AnalyticsEvent::where('visitor_id', $v->visitor_id)->where('event_type', 'pageview')->count();
             $v->clicks = AnalyticsEvent::where('visitor_id', $v->visitor_id)->where('event_type', 'click')->count();
             $v->returning = $v->visits > 1;
@@ -100,7 +109,18 @@ class MarketingApiController extends Controller
         $v->source_label = self::sourceLabel($v->utm_source, $v->first_referrer, $request->getHost());
         $v->own_host = $request->getHost();
 
+        $evs = AnalyticsEvent::where('visitor_id', $visitorId)->orderBy('id')->get(['session_id', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer', 'page_url', 'created_at'])->unique('session_id')->values();
+        $visits = $evs->map(function ($e) use ($request) {
+            $l = self::sourceLabel($e->utm_source, $e->referrer, $request->getHost());
+
+            return ['at' => $e->created_at, 'source' => $l, 'group' => \App\Services\TrafficSource::group($l), 'campaign' => $e->utm_campaign, 'medium' => $e->utm_medium, 'landing' => $e->page_url];
+        });
+        $fp = \Illuminate\Support\Facades\DB::table('visitor_fingerprints')->where('visitor_id', $visitorId)->first();
+
         return response()->json([
+            'visits' => $visits,
+            'source_mix' => $visits->countBy('source')->sortDesc(),
+            'fingerprint' => $fp ? ['hash' => $fp->fp_hash, 'signals' => json_decode($fp->signals, true), 'updated_at' => $fp->updated_at] : null,
             'visitor' => $v,
             'leads' => \Illuminate\Support\Facades\DB::table('visitor_leads')->where('visitor_id', $visitorId)->orderBy('created_at')->get(),
             'events' => AnalyticsEvent::where('visitor_id', $visitorId)->orderBy('created_at')->orderBy('id')->limit(1000)
@@ -118,7 +138,7 @@ class MarketingApiController extends Controller
         $prevStart = (clone $start)->subDays($days);
 
         $sessions = fn ($from, $to) => AnalyticsEvent::where('created_at', '>=', $from)->where('created_at', '<', $to)->orderBy('id')
-            ->get(['session_id', 'utm_source', 'referrer', 'created_at'])->unique('session_id')
+            ->get(['session_id', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer', 'created_at'])->unique('session_id')
             ->each(fn ($e) => $e->label = self::sourceLabel($e->utm_source, $e->referrer, $host));
         $cur = $sessions($start, now()->addMinute());
         $prev = $sessions($prevStart, $start)->countBy('label');
@@ -146,28 +166,50 @@ class MarketingApiController extends Controller
         if ($days === 1) { for ($h = 0; $h <= (int) now()->format('H'); $h++) { $k = sprintf('%02d', $h); $trend[] = ['label' => $k . ':00', 'visits' => $daily[$k] ?? 0]; } }
         else { for ($i = 0; $i < $days; $i++) { $d = (clone $start)->addDays($i); $trend[] = ['label' => $d->format('j M'), 'visits' => $daily[$d->format('Y-m-d')] ?? 0]; } }
 
-        return response()->json(['days' => $days, 'total' => $counts->sum(), 'prev_total' => $prev->sum(), 'sources' => $rows, 'trend' => $trend]);
+        $groupCounts = $cur->countBy(fn ($e) => \App\Services\TrafficSource::group($e->label));
+        $groups = collect(\App\Services\TrafficSource::GROUPS)->map(fn ($g) => ['name' => $g, 'visits' => (int) ($groupCounts[$g] ?? 0), 'pct' => round(($groupCounts[$g] ?? 0) * 100 / $total, 1)])->values();
+        $campaigns = $cur->filter(fn ($e) => $e->utm_campaign)->groupBy(fn ($e) => $e->utm_campaign . '|' . $e->utm_source . '|' . $e->utm_medium)
+            ->map(fn ($g) => ['campaign' => $g[0]->utm_campaign, 'source' => $g[0]->utm_source, 'medium' => $g[0]->utm_medium, 'visits' => $g->count()])->sortByDesc('visits')->values()->take(20);
+
+        return response()->json(['days' => $days, 'total' => $counts->sum(), 'prev_total' => $prev->sum(), 'sources' => $rows, 'groups' => $groups, 'campaigns' => $campaigns, 'trend' => $trend]);
+    }
+
+    /** Human / bot / VPN counts (visit sessions) and the waste_leads list. */
+    public function trafficQuality(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $days = in_array((int) $request->query('days', 7), [1, 7, 30, 90], true) ? (int) $request->query('days', 7) : 7;
+        $since = $days === 1 ? now()->startOfDay() : now()->subDays($days - 1)->startOfDay();
+        $db = \Illuminate\Support\Facades\DB::table('waste_leads')->where('created_at', '>=', $since);
+        $waste = fn (string $kind) => (clone $db)->where('kind', $kind)->selectRaw('COUNT(DISTINCT COALESCE(session_id, id)) c')->value('c');
+
+        return response()->json([
+            'days' => $days,
+            'human' => AnalyticsEvent::where('created_at', '>=', $since)->selectRaw('COUNT(DISTINCT session_id) c')->value('c'),
+            'bot' => (int) $waste('bot'), 'vpn' => (int) $waste('vpn'),
+            'chat_waste' => (clone $db)->where('source_type', 'chat_lead')->count(),
+            'rows' => (clone $db)->orderByDesc('id')->limit(100)->get(['id', 'source_type', 'kind', 'reasons', 'page_url', 'user_agent', 'ip_address', 'country', 'message', 'created_at']),
+        ]);
+    }
+
+    /** POST /api/track/fp: after consent only. Stores the device fingerprint and returns the visitor id to use (a cleared cookie maps back to the old id). */
+    public function fingerprint(Request $request): JsonResponse
+    {
+        $d = $request->validate(['consent' => ['required', 'accepted'], 'visitor_id' => ['nullable', 'string', 'max:64'], 'signals' => ['required', 'array', 'min:8', 'max:60']]);
+        $sig = [];
+        foreach (\App\Services\Fingerprint::CODES as $c) {
+            if (isset($d['signals'][$c]) && is_scalar($d['signals'][$c])) $sig[$c] = substr((string) $d['signals'][$c], 0, 300);
+        }
+        abort_if(count($sig) < 8, 422);
+        $vid = \App\Services\Fingerprint::resolve(\App\Services\VisitorTracker::cleanId($d['visitor_id'] ?? null), $sig);
+
+        return response()->json(['visitor_id' => $vid]);
     }
 
     /** Human name for a traffic source (utm first, then referrer host; own site or empty = Direct visit). */
     public static function sourceLabel(?string $utm, ?string $referrer, string $ownHost = ''): string
     {
-        $known = ['google' => 'Google Search', 'bing' => 'Bing', 'duckduckgo' => 'DuckDuckGo', 'instagram' => 'Instagram', 'facebook' => 'Facebook', 'fb' => 'Facebook', 'whatsapp' => 'WhatsApp',
-            'linkedin' => 'LinkedIn', 'youtube' => 'YouTube', 'twitter' => 'X (Twitter)', 't' => 'X (Twitter)', 'x' => 'X (Twitter)', 'telegram' => 'Telegram', 'newsletter' => 'Email', 'email' => 'Email'];
-        $pick = function (string $raw) use ($known) {
-            $raw = strtolower(trim($raw));
-            foreach ($known as $k => $label) {
-                if ($raw === $k || preg_match('/(^|\.)' . preg_quote($k, '/') . '(\.|$)/', $raw)) return $label;
-            }
-            return null;
-        };
-        if ($utm && strtolower($utm) !== 'direct') return $pick($utm) ?? 'UTM campaigns';
-        $host = $referrer ? strtolower((string) parse_url($referrer, PHP_URL_HOST)) : '';
-        $host = preg_replace('/^www\./', '', $host);
-        $own = preg_replace('/^www\./', '', strtolower($ownHost));
-        if ($host === '' || $host === $own || in_array($host, ['localhost', '127.0.0.1'], true)) return 'Direct';
-
-        return $pick($host) ?? 'Referral sites';
+        return \App\Services\TrafficSource::label($utm, $referrer, $ownHost);
     }
 
     /**

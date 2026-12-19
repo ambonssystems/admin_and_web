@@ -27,9 +27,9 @@
             <article class="w-[310px] sm:w-[370px] shrink-0 rounded-[24px] border border-line bg-lav/45 hover:bg-paper hover:border-blue transition-all duration-300 p-6 flex flex-col justify-between gap-4">
               <div class="space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-0.5 text-amber-500" aria-label="{{ $rev->rating }} out of 5 stars">
+                  <div class="flex items-center gap-0.5 text-warn" aria-label="{{ $rev->rating }} out of 5 stars">
                     @for ($s = 1; $s <= 5; $s++)
-                      <x-icon name="star" size="text-[17px]" class="{{ $s <= $rev->rating ? 'text-amber-500' : 'text-line' }}" />
+                      <x-icon name="star" size="text-[17px]" class="{{ $s <= $rev->rating ? 'text-warn' : 'text-line' }}" />
                     @endfor
                   </div>
                   <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-[11px] font-display font-semibold text-bluetext">{{ $rev->industry }}</span>
@@ -65,9 +65,9 @@
             <article class="w-[370px] shrink-0 rounded-[24px] border border-line bg-lav/45 hover:bg-paper hover:border-blue transition-all duration-300 p-6 flex flex-col justify-between gap-4">
               <div class="space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-0.5 text-amber-500">
+                  <div class="flex items-center gap-0.5 text-warn">
                     @for ($s = 1; $s <= 5; $s++)
-                      <x-icon name="star" size="text-[17px]" class="{{ $s <= $rev->rating ? 'text-amber-500' : 'text-line' }}" />
+                      <x-icon name="star" size="text-[17px]" class="{{ $s <= $rev->rating ? 'text-warn' : 'text-line' }}" />
                     @endfor
                   </div>
                   <span class="rounded-full bg-paper border border-line px-2.5 py-0.5 text-[11px] font-display font-semibold text-bluetext">{{ $rev->industry }}</span>

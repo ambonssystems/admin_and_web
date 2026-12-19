@@ -53,6 +53,16 @@ class AdminController extends Controller
             return response()->json(['message' => 'Invalid admin email or password.'], 401);
         }
 
+        if ($admin->requiresTwoFactor() && !AdminTwoFactorController::deviceTrusted($request, $admin)) {
+            AdminTwoFactorController::beginChallenge($request, $admin);
+            return response()->json(['two_factor' => true]);
+        }
+
+        return $this->completeLogin($request, $admin);
+    }
+
+    public function completeLogin(Request $request, AdminUser $admin): JsonResponse
+    {
         $request->session()->regenerate();
         $request->session()->put('ambons_admin_logged_in', true);
         $request->session()->put('ambons_admin_id', $admin->id);
@@ -258,7 +268,7 @@ class AdminController extends Controller
             return $err;
         }
 
-        $type = in_array($request->input('type'), ['logo', 'footer_logo', 'favicon'], true)
+        $type = in_array($request->input('type'), ['logo', 'footer_logo', 'login_logo', 'favicon'], true)
             ? $request->input('type')
             : 'logo';
 
@@ -282,6 +292,7 @@ class AdminController extends Controller
         $key = match ($type) {
             'favicon' => 'favicon_url',
             'footer_logo' => 'footer_logo_url',
+            'login_logo' => 'login_logo_url',
             default => 'logo_url',
         };
         $brand[$key] = $url;
@@ -290,6 +301,7 @@ class AdminController extends Controller
         $msg = match ($type) {
             'favicon' => 'Favicon uploaded & applied',
             'footer_logo' => 'Footer logo uploaded & applied',
+            'login_logo' => 'Login page logo uploaded & applied',
             default => 'Brand logo uploaded & applied to website and admin',
         };
 
@@ -309,6 +321,7 @@ class AdminController extends Controller
         $key = match ($type) {
             'favicon' => 'favicon_url',
             'footer_logo' => 'footer_logo_url',
+            'login_logo' => 'login_logo_url',
             default => 'logo_url',
         };
         $site = AmbonsCmsSeeder::ensureSeeded();
@@ -320,6 +333,7 @@ class AdminController extends Controller
             'message' => match ($type) {
                 'favicon' => 'Favicon removed',
                 'footer_logo' => 'Footer logo removed',
+                'login_logo' => 'Login page logo removed (using text)',
                 default => 'Logo removed (using text wordmark)',
             },
             'site' => $site->fresh(),

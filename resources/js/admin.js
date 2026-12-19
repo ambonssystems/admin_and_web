@@ -79,7 +79,7 @@ export function initAmbonsAdmin() {
             const on = btn.dataset.sec === sec;
             btn.setAttribute('aria-selected', on ? 'true' : 'false');
             btn.classList.toggle('bg-blue', on);
-            btn.classList.toggle('text-white', on);
+            btn.classList.toggle('text-blueink', on);
             btn.classList.toggle('border', !on);
             btn.classList.toggle('border-line', !on);
             btn.classList.toggle('bg-paper', !on);
@@ -121,6 +121,7 @@ export function initAmbonsAdmin() {
         document.getElementById('bNavCon').value = b.nav_contact_label || '';
         document.getElementById('bNavPartner').value = b.nav_partner_label || '';
         document.getElementById('bCtaLabel').value = b.login_cta_label || '';
+        const dg = document.getElementById('bDoodle'); if (dg) dg.checked = b.doodle_gags !== false;
         renderBrandMedia();
         renderThemeEditor();
         renderSectionToggles();
@@ -178,7 +179,7 @@ export function initAmbonsAdmin() {
                     ${ICON_OPTS.map((ic) => `<option value="${ic}" ${item.icon === ic ? 'selected' : ''}>${ic}</option>`).join('')}
                 </select>
                 <input data-mq-label="${idx}" value="${esc(item.label)}" placeholder="Industry name" class="flex-1 h-[42px] rounded-xl border border-line bg-paper px-3.5 text-sm font-semibold text-ink">
-                <button type="button" data-mq-rm="${idx}" aria-label="Remove" class="w-10 h-10 rounded-xl border border-line bg-paper text-red-600 hover:bg-red-50 grid place-items-center cursor-pointer shrink-0">
+                <button type="button" data-mq-rm="${idx}" aria-label="Remove" class="w-10 h-10 rounded-xl border border-line bg-paper text-danger hover:bg-danger/10 grid place-items-center cursor-pointer shrink-0">
                     <i class="hgi-stroke hgi-delete-02 text-[18px]"></i>
                 </button>
             </div>
@@ -247,7 +248,7 @@ export function initAmbonsAdmin() {
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                             ${lead.status === 'new' ? `<button type="button" data-lead-read="${lead.id}" class="min-h-[36px] px-3 rounded-full border border-line bg-paper text-xs font-medium hover:border-blue cursor-pointer">Mark Read</button>` : ''}
-                            <button type="button" data-lead-del="${lead.id}" aria-label="Delete lead" class="w-9 h-9 rounded-full border border-line bg-paper text-red-600 hover:bg-red-50 grid place-items-center cursor-pointer">
+                            <button type="button" data-lead-del="${lead.id}" aria-label="Delete lead" class="w-9 h-9 rounded-full border border-line bg-paper text-danger hover:bg-danger/10 grid place-items-center cursor-pointer">
                                 <i class="hgi-stroke hgi-delete-02 text-[17px]"></i>
                             </button>
                         </div>
@@ -312,25 +313,36 @@ export function initAmbonsAdmin() {
     });
 
     // Login / Logout
+    let loginStage2 = false;
+    function loginStage(two) {
+        loginStage2 = two;
+        document.getElementById('loginStep1').classList.toggle('hidden', two);
+        document.getElementById('loginStep2').classList.toggle('hidden', !two);
+        document.getElementById('loginSubmit').firstChild.textContent = two ? 'Verify' : 'Sign in';
+        if (two) document.getElementById('loginCode').focus(); else { document.getElementById('loginCode').value = ''; document.getElementById('loginPass').value = ''; }
+    }
+    document.getElementById('loginBack')?.addEventListener('click', () => { loginStage(false); document.getElementById('loginErr').classList.add('hidden'); });
     document.getElementById('admLoginForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const errEl = document.getElementById('loginErr');
         errEl.classList.add('hidden');
         try {
-            const res = await api('/api/admin/login', {
+            const res = await api(loginStage2 ? '/api/admin/login/2fa' : '/api/admin/login', {
                 method: 'POST',
-                body: JSON.stringify({
-                    email: document.getElementById('loginEmail').value,
-                    password: document.getElementById('loginPass').value,
-                }),
+                body: JSON.stringify(loginStage2
+                    ? { code: document.getElementById('loginCode').value, remember: document.getElementById('loginRemember').checked }
+                    : { email: document.getElementById('loginEmail').value, password: document.getElementById('loginPass').value }),
             });
+            if (res.two_factor) { loginStage(true); return; }
             if (res.csrf_token) setCsrf(res.csrf_token);
             state.site = res.site;
+            loginStage(false);
             setAuth(true);
             toast('Signed in to Ambons Admin');
         } catch (err) {
             errEl.textContent = err.message;
             errEl.classList.remove('hidden');
+            if (loginStage2 && /sign in/i.test(err.message)) loginStage(false);
         }
     });
 
@@ -362,7 +374,7 @@ export function initAmbonsAdmin() {
         for (const k of ['position', 'align']) {
             document.querySelectorAll(`[data-sg-${k}]`).forEach((btn) => {
                 const on = btn.dataset['sg' + k[0].toUpperCase() + k.slice(1)] === sg[k];
-                btn.classList.toggle('bg-blue', on); btn.classList.toggle('text-white', on); btn.classList.toggle('border-blue', on);
+                btn.classList.toggle('bg-blue', on); btn.classList.toggle('text-blueink', on); btn.classList.toggle('border-blue', on);
             });
         }
         const h = Math.min(Number(b.logo_height || 36), 44);
@@ -386,6 +398,14 @@ export function initAmbonsAdmin() {
         saveSection('brand', { ...brand, slogan_text: sg.text.trim(), slogan_show: sg.show, slogan_position: sg.position, slogan_align: sg.align, slogan_px: sg.px })
             .then(() => { renderSlogan(true); const f = document.getElementById('liveSitePreviewFrame'); if (f) f.src = '/?preview=' + Date.now(); });
     });
+
+    function paintLoginMob(px) {
+        const lbl = document.getElementById('loginLogoMobLabel'); if (lbl) lbl.textContent = `${px}px`;
+        const box = document.getElementById('loginLogoMobPreview'); if (!box) return;
+        const u = (state.site.brand || {}).login_logo_url || '';
+        box.innerHTML = u ? `<img src="${esc(u)}" alt="" style="height:${px}px;max-width:100%" class="w-auto object-contain" data-px="${px}">` : `<span class="font-logo tracking-[0.02em] text-ink" style="font-size:clamp(22px,7vw,30px)">AMBONS</span>`;
+        const im = box.querySelector('img'); if (im) im.style.height = `${px}px`;
+    }
 
     function renderBrandMedia() {
         renderSlogan(true);
@@ -420,9 +440,22 @@ export function initAmbonsAdmin() {
         if (fLogoBox) {
             fLogoBox.innerHTML = footerLogoUrl
                 ? `<img id="footerLogoPreviewImg" src="${esc(footerLogoUrl)}" alt="Footer logo" style="height:${footerLogoH}px" class="w-auto max-w-full object-contain">`
-                : `<span class="text-xs text-white/60 text-center">Falls back to main logo if empty</span>`;
+                : `<span class="text-xs text-footerink/60 text-center">Falls back to main logo if empty</span>`;
         }
         if (rmFLogo) rmFLogo.classList.toggle('hidden', !footerLogoUrl);
+
+        const loginUrl = b.login_logo_url || '';
+        const loginBox = document.getElementById('loginLogoPreviewBox');
+        if (loginBox) {
+            loginBox.innerHTML = loginUrl
+                ? `<img src="${esc(loginUrl)}" alt="Login page logo" style="height:44px" class="w-auto max-w-full object-contain">`
+                : `<span class="text-xs text-mute text-center">Using the text Ambons Systems (PNG / SVG / WebP, light background)</span>`;
+        }
+        document.getElementById('removeLoginLogoBtn')?.classList.toggle('hidden', !loginUrl);
+        const mobH = Number(b.login_logo_mobile_height || 28);
+        const mobSl = document.getElementById('loginLogoMobH');
+        if (mobSl) mobSl.value = mobH;
+        paintLoginMob(mobH);
 
         const favBox = document.getElementById('faviconPreviewBox');
         const rmFav = document.getElementById('removeFaviconBtn');
@@ -560,7 +593,7 @@ export function initAmbonsAdmin() {
             document.querySelectorAll('.pv-mode-btn').forEach((b) => {
                 const on = b.dataset.previewMode === mode;
                 b.classList.toggle('bg-blue', on);
-                b.classList.toggle('text-white', on);
+                b.classList.toggle('text-blueink', on);
                 b.classList.toggle('border', !on);
                 b.classList.toggle('border-line', !on);
                 b.classList.toggle('bg-paper', !on);
@@ -653,8 +686,55 @@ export function initAmbonsAdmin() {
             nav_contact_label: document.getElementById('bNavCon').value.trim(),
             nav_partner_label: document.getElementById('bNavPartner').value.trim(),
             login_cta_label: document.getElementById('bCtaLabel').value.trim(),
+            doodle_gags: document.getElementById('bDoodle')?.checked !== false,
         }).then(() => renderBrandMedia());
     });
+
+    document.getElementById('bDoodle')?.addEventListener('change', (e) => saveSection('brand', { ...(state.site.brand || {}), doodle_gags: e.target.checked }));
+
+
+    // ---- Two-factor (authenticator app) ----
+    const tfa = (() => {
+        const $ = (id) => document.getElementById(id);
+        let st = null;
+        const msg = (t) => { const m = $('tfaMsg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('hidden', !t); };
+        const pass = () => $('tfaPass').value;
+        const post = (path, body = {}) => api(`/api/admin/2fa${path}`, { method: 'POST', body: JSON.stringify(body) });
+        function paint(s) {
+            st = s;
+            const on = s.enabled && s.configured;
+            $('tfaToggle').checked = on || (s.pending_setup && !$('tfaSetup').classList.contains('hidden'));
+            $('tfaState').textContent = on ? `On. ${s.recovery_left} recovery codes left, ${s.trusted_devices} trusted device(s).` : s.configured ? 'Off. Your authenticator is kept, so you can switch it back on.' : s.pending_setup ? 'Setup started, not confirmed yet.' : 'Off.';
+            $('tfaActions').classList.toggle('hidden', !s.configured);
+            $('tfaPassRow').classList.toggle('hidden', !s.configured);
+            if (s.configured) $('tfaSetup').classList.add('hidden');
+        }
+        async function showSetup() {
+            const r = await post('/setup');
+            const qr = (await import('qrcode-generator')).default(0, 'M'); qr.addData(r.uri); qr.make();
+            $('tfaQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+            $('tfaKey').textContent = r.secret.replace(/(.{4})/g, '$1 ').trim();
+            $('tfaSetup').classList.remove('hidden'); $('tfaCode').value = ''; paint(r);
+        }
+        const run = async (fn) => { msg(''); try { await fn(); } catch (e) { msg(e.message); } };
+        async function load() { if (!$('tfaBox')) return; $('tfaSetup').classList.add('hidden'); $('tfaCodes').classList.add('hidden'); msg(''); try { paint(await api('/api/admin/2fa')); } catch (e) { $('tfaState').textContent = ''; } }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest?.('#tfaBox')) { e.preventDefault(); if (e.target.id === 'tfaCode') $('tfaConfirm').click(); } });
+        $('tfaToggle')?.addEventListener('change', (e) => run(async () => {
+            if (e.target.checked) {
+                if (st.configured) paint(await post('/enable', { password: pass() })); else await showSetup();
+            } else if (st.configured) { paint(await post('/disable', { password: pass() })); toast('Two-factor turned off'); }
+            else { $('tfaSetup').classList.add('hidden'); paint(st); }
+        }).finally(() => { if (st) $('tfaToggle').checked = (st.enabled && st.configured) || !$('tfaSetup').classList.contains('hidden'); }));
+        $('tfaConfirm')?.addEventListener('click', () => run(async () => {
+            const r = await post('/confirm', { code: $('tfaCode').value });
+            $('tfaSetup').classList.add('hidden'); $('tfaCodesList').textContent = r.recovery_codes.join('\n'); $('tfaCodes').classList.remove('hidden'); paint(r); toast('Two-factor is on');
+        }));
+        $('tfaNewCodes')?.addEventListener('click', () => run(async () => { const r = await post('/recovery', { password: pass() }); $('tfaCodesList').textContent = r.recovery_codes.join('\n'); $('tfaCodes').classList.remove('hidden'); paint(r); }));
+        $('tfaForget')?.addEventListener('click', () => run(async () => { paint(await post('/devices/forget')); toast('Trusted devices forgotten'); }));
+        $('tfaReset')?.addEventListener('click', () => run(async () => { if (!confirm('Reset the authenticator? The old one stops working and you must scan a new code.')) return; paint(await post('/reset', { password: pass() })); $('tfaPass').value = ''; toast('Authenticator reset'); }));
+        document.querySelector('[data-open-modal="adminProfileModal"]')?.addEventListener('click', load);
+        return { load };
+    })();
 
     // Logo & Favicon Upload / Resize / Remove listeners
     document.getElementById('uploadLogoBtn')?.addEventListener('click', () => document.getElementById('logoFileInput').click());
@@ -664,6 +744,19 @@ export function initAmbonsAdmin() {
         uploadBrandFile('logo', f);
     });
     document.getElementById('removeLogoBtn')?.addEventListener('click', () => removeBrandFile('logo'));
+
+    document.getElementById('uploadLoginLogoBtn')?.addEventListener('click', () => document.getElementById('loginLogoFileInput').click());
+    document.getElementById('loginLogoFileInput')?.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        uploadBrandFile('login_logo', f);
+    });
+    document.getElementById('removeLoginLogoBtn')?.addEventListener('click', () => removeBrandFile('login_logo'));
+
+    document.getElementById('loginLogoMobH')?.addEventListener('input', (e) => paintLoginMob(Number(e.target.value)));
+    document.getElementById('saveLoginLogoMobBtn')?.addEventListener('click', () => {
+        saveSection('brand', { ...(state.site.brand || {}), login_logo_mobile_height: Number(document.getElementById('loginLogoMobH').value || 28) }).then(() => renderBrandMedia());
+    });
 
     document.getElementById('uploadFaviconBtn')?.addEventListener('click', () => document.getElementById('faviconFileInput').click());
     document.getElementById('faviconFileInput')?.addEventListener('change', (e) => {
@@ -834,7 +927,7 @@ export function initAmbonsAdmin() {
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" data-pg-toggle="${p.id}" data-active="${p.is_active ? '0' : '1'}" class="min-h-[30px] px-2.5 rounded-full border border-line text-[11px] font-medium cursor-pointer ${p.is_active ? 'bg-lav text-bluetext' : 'bg-paper text-mute'}">${p.is_active ? 'Live' : 'Hidden'}</button>
                         <button type="button" data-pg-edit="${p.id}" class="w-8 h-8 rounded-full border border-line grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-pencil-edit-01 text-[15px]"></i></button>
-                        <button type="button" data-pg-del="${p.id}" class="w-8 h-8 rounded-full border border-line text-red-600 grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
+                        <button type="button" data-pg-del="${p.id}" class="w-8 h-8 rounded-full border border-line text-danger grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-delete-02 text-[15px]"></i></button>
                     </div>
                 </div>
             `,
@@ -953,7 +1046,10 @@ export function initAmbonsAdmin() {
     });
 
     // Theme toggle
-    function toggleTheme() {
+    function toggleTheme(e) {
+        window.ambonsMotion.themeReveal(e?.currentTarget, () => applyTheme());
+    }
+    function applyTheme() {
         const next = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
         localStorage.setItem('ambons-admin-theme', next);

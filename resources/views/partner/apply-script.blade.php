@@ -49,7 +49,7 @@
   }
 
   /* ---- selfie ---- */
-  function selfieMsg(t, err) { var m = $('selfieMsg'); m.textContent = t; m.className = 'text-xs font-medium ' + (err ? 'text-red-600' : 'text-green-700'); }
+  function selfieMsg(t, err) { var m = $('selfieMsg'); m.textContent = t; m.className = 'text-xs font-medium ' + (err ? 'text-danger' : 'text-success'); }
   function showSelfie(dataUrl) {
     $('selfiePreview').src = dataUrl; $('selfiePreview').classList.remove('hidden');
     $('camOpen').textContent = 'Retake selfie';

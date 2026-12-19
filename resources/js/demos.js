@@ -35,7 +35,7 @@ export function initAmbonsDemos() {
     const product = () => st.products.find((p) => String(p.id) === String(st.tab));
     const theme = () => { const p = product(); return p ? (p.themes.find((t) => t.id === st.themeId[p.id]) || p.themes.find((t) => t.is_default) || p.themes[0]) : null; };
     const card = (inner, extra = '') => `<div class="ab-card ab-wide rounded-[24px] border border-line bg-paper p-5 shadow-xs ${extra}">${inner}</div>`;
-    const btn = (id, label, icon, primary = false, extra = '') => `<button type="button" id="${id}" class="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-display font-medium cursor-pointer ${primary ? 'bg-blue text-white hover:bg-ink' : 'border border-line bg-paper text-ink hover:border-blue'} transition-colors ${extra}">${icon ? `<i class="hgi-stroke hgi-${icon} text-[15px]"></i>` : ''}${label}</button>`;
+    const btn = (id, label, icon, primary = false, extra = '') => `<button type="button" id="${id}" class="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-display font-medium cursor-pointer ${primary ? 'bg-blue text-blueink hover:bg-ink' : 'border border-line bg-paper text-ink hover:border-blue'} transition-colors ${extra}">${icon ? `` : ''}${label}</button>`;
 
     /* ---------------- tabs ---------------- */
     function renderTabs() {
@@ -43,7 +43,7 @@ export function initAmbonsDemos() {
         bar.querySelectorAll('.cu-tab').forEach((b) => {
             const on = b.dataset.cuTab === String(st.tab);
             b.setAttribute('aria-selected', on);
-            ['bg-blue', 'text-white'].forEach((k) => b.classList.toggle(k, on));
+            ['bg-blue', 'text-blueink'].forEach((k) => b.classList.toggle(k, on));
             ['text-ink', 'hover:bg-paper'].forEach((k) => b.classList.toggle(k, !on));
         });
         $('cuPane-ambons').hidden = st.tab !== 'ambons';
@@ -68,10 +68,10 @@ export function initAmbonsDemos() {
     function contrastBox() {
         const issues = contrastIssues(st.pal);
         return issues.length
-            ? `<div class="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 grid gap-1.5"><span class="font-medium">Low contrast: some text may be hard to read.</span>
+            ? `<div class="rounded-2xl border border-warn/40 bg-warn/10 p-3 text-xs text-warn grid gap-1.5"><span class="font-medium">Low contrast: some text may be hard to read.</span>
                 ${issues.map((i) => `<span>${esc(i.label)}: ${i.ratio.toFixed(1)}:1 (needs 4.5:1)</span>`).join('')}
-                <button type="button" data-dm-fix class="justify-self-start mt-1 px-3 py-1 rounded-full bg-amber-900 text-white cursor-pointer">Fix contrast automatically</button></div>`
-            : '<div class="rounded-2xl border border-green-200 bg-green-50 p-3 text-xs text-green-800">Contrast looks good. All text is readable.</div>';
+                <button type="button" data-dm-fix class="justify-self-start mt-1 px-3 py-1 rounded-full bg-warn text-blueink cursor-pointer">Fix contrast automatically</button></div>`
+            : '<div class="rounded-2xl border border-success/30 bg-success/10 p-3 text-xs text-success">Contrast looks good. All text is readable.</div>';
     }
 
     function previewSrc() {
@@ -112,7 +112,7 @@ export function initAmbonsDemos() {
             </div>
             <div class="rounded-[24px] border border-line bg-paper overflow-hidden shadow-xs flex flex-col">
                 <div class="px-4 py-3 border-b border-line bg-lav/30 flex items-center justify-between gap-3 flex-wrap">
-                    <div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full bg-red-400"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="ml-2 text-xs font-mono text-mute truncate">${esc(t.preview_url)}</span></div>
+                    <div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full bg-danger"></span><span class="w-2.5 h-2.5 rounded-full bg-warn"></span><span class="w-2.5 h-2.5 rounded-full bg-success"></span><span class="ml-2 text-xs font-mono text-mute truncate">${esc(t.preview_url)}</span></div>
                     <div class="flex items-center gap-1.5">
                         <button type="button" data-dm-mode="desktop" class="dm-mode inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-medium cursor-pointer"><i class="hgi-stroke hgi-globe-02 text-[15px]"></i>Desktop</button>
                         <button type="button" data-dm-mode="mobile" class="dm-mode inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full text-xs font-medium cursor-pointer"><i class="hgi-stroke hgi-smart-phone-01 text-[15px]"></i>Mobile 375px</button>
@@ -120,7 +120,7 @@ export function initAmbonsDemos() {
                         <a href="${esc(t.preview_url)}" target="_blank" rel="noopener" title="Open in a new tab" class="w-8 h-8 rounded-full border border-line bg-paper text-ink grid place-items-center hover:border-blue"><i class="hgi-stroke hgi-link-square-02 text-[15px]"></i></a>
                     </div>
                 </div>
-                <div class="bg-lav/40 p-3 flex justify-center overflow-x-auto"><iframe id="dmFrame" title="${esc(p.name)} preview" class="w-full h-[calc(100vh-210px)] min-h-[620px] rounded-2xl border border-line bg-white shadow-sm transition-all duration-300"></iframe></div>
+                <div class="bg-lav/40 p-3 flex justify-center overflow-x-auto"><iframe id="dmFrame" title="${esc(p.name)} preview" class="w-full h-[calc(100vh-210px)] min-h-[620px] rounded-2xl border border-line bg-paper shadow-sm transition-all duration-300"></iframe></div>
             </div>
         </div>
         <div class="mt-5">${themesCard()}</div>`;
@@ -133,7 +133,7 @@ export function initAmbonsDemos() {
         const f = $('dmFrame'); if (f) f.style.width = mode === 'mobile' ? '375px' : '100%';
         document.querySelectorAll('.dm-mode').forEach((b) => {
             const on = b.dataset.dmMode === mode;
-            ['bg-blue', 'text-white'].forEach((k) => b.classList.toggle(k, on));
+            ['bg-blue', 'text-blueink'].forEach((k) => b.classList.toggle(k, on));
             ['border', 'border-line', 'bg-paper', 'text-ink'].forEach((k) => b.classList.toggle(k, !on));
         });
     }
@@ -153,7 +153,7 @@ export function initAmbonsDemos() {
                     <button type="button" data-dm-act="select" class="${act}" title="Preview and edit palette" aria-label="Preview"><i class="hgi-stroke hgi-view text-[16px]"></i></button>
                     <button type="button" data-dm-act="default" class="${act} ${x.is_default ? 'opacity-40 pointer-events-none' : ''}" title="Set as default" aria-label="Set as default"><i class="hgi-stroke hgi-star text-[16px]"></i></button>
                     <button type="button" data-dm-act="toggle" class="${act}" title="${x.is_enabled ? 'Disable' : 'Enable'}" aria-label="${x.is_enabled ? 'Disable' : 'Enable'}"><i class="hgi-stroke hgi-${x.is_enabled ? 'view-off' : 'tick-02'} text-[16px]"></i></button>
-                    <button type="button" data-dm-act="delete" class="${act} !text-red-600 hover:!border-red-300 ml-auto" title="Delete" aria-label="Delete"><i class="hgi-stroke hgi-delete-02 text-[16px]"></i></button>
+                    <button type="button" data-dm-act="delete" class="${act} !text-danger hover:!border-danger/40 ml-auto" title="Delete" aria-label="Delete"><i class="hgi-stroke hgi-delete-02 text-[16px]"></i></button>
                 </div></div>`;
         }).join('');
         const inp = 'h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full';
@@ -164,7 +164,7 @@ export function initAmbonsDemos() {
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>Preview URL (optional with a zip)</span><input name="preview_url" placeholder="/store-demo/my-theme/" class="${inp}"></label>
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>Theme zip (max 30 MB)</span><input name="zip" type="file" accept=".zip" class="${inp} !h-auto py-1.5 text-xs file:mr-2 file:rounded-full file:border-0 file:bg-lav file:px-3 file:py-1 file:text-xs"></label>
                 ${btn('dmAddBtn', 'Add theme', 'add-01', true, '!min-h-[38px]')}
-                <p id="dmAddErr" class="hidden sm:col-span-2 xl:col-span-4 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></p>
+                <p id="dmAddErr" class="hidden sm:col-span-2 xl:col-span-4 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></p>
             </form>`);
     }
 
@@ -173,7 +173,7 @@ export function initAmbonsDemos() {
             const o = document.createElement('div');
             o.className = 'fixed inset-0 z-[400] bg-ink/50 p-4 flex items-center justify-center';
             o.innerHTML = `<div class="w-full max-w-[380px] rounded-3xl bg-paper p-6 shadow-xl grid gap-3" role="dialog" aria-modal="true"><h3 class="font-display font-semibold text-[19px] text-ink">${esc(title)}</h3><p class="text-sm text-mute">${esc(text)}</p>
-                <div class="flex justify-end gap-2 mt-2"><button type="button" data-no class="min-h-[38px] px-4 rounded-full border border-line text-sm cursor-pointer">Cancel</button><button type="button" data-yes class="min-h-[38px] px-4 rounded-full bg-red-600 text-white text-sm cursor-pointer">${esc(yes)}</button></div></div>`;
+                <div class="flex justify-end gap-2 mt-2"><button type="button" data-no class="min-h-[38px] px-4 rounded-full border border-line text-sm cursor-pointer">Cancel</button><button type="button" data-yes class="min-h-[38px] px-4 rounded-full bg-danger text-blueink text-sm cursor-pointer">${esc(yes)}</button></div></div>`;
             const done = (v) => { o.remove(); resolve(v); };
             o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-no]')) done(false); if (e.target.closest('[data-yes]')) done(true); });
             document.body.appendChild(o);
@@ -208,8 +208,8 @@ export function initAmbonsDemos() {
         const o = document.createElement('div');
         o.className = 'fixed inset-0 z-[400] bg-ink/50 p-4 flex items-center justify-center';
         o.innerHTML = `<form class="w-full max-w-[380px] rounded-3xl bg-paper p-6 shadow-xl grid gap-3"><h3 class="font-display font-semibold text-[19px] text-ink">Add a demo product</h3><p class="text-sm text-mute">It gets its own tab with a palette editor, preview and themes.</p>
-            <input name="name" required maxlength="80" placeholder="e.g. E-commerce" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none"><p data-err class="hidden text-sm text-red-600"></p>
-            <div class="flex justify-end gap-2 mt-1"><button type="button" data-no class="min-h-[38px] px-4 rounded-full border border-line text-sm cursor-pointer">Cancel</button><button type="submit" class="min-h-[38px] px-4 rounded-full bg-blue text-white text-sm cursor-pointer">Add</button></div></form>`;
+            <input name="name" required maxlength="80" placeholder="e.g. E-commerce" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none"><p data-err class="hidden text-sm text-danger"></p>
+            <div class="flex justify-end gap-2 mt-1"><button type="button" data-no class="min-h-[38px] px-4 rounded-full border border-line text-sm cursor-pointer">Cancel</button><button type="submit" class="min-h-[38px] px-4 rounded-full bg-blue text-blueink text-sm cursor-pointer">Add</button></div></form>`;
         o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-no]')) o.remove(); });
         o.querySelector('form').addEventListener('submit', async (e) => {
             e.preventDefault();

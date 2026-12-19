@@ -31,13 +31,15 @@
 @if (!empty($brand['favicon_url']))<link rel="icon" href="{{ $brand['favicon_url'] }}">@endif
 @include('partials.fonts')
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+@include('partials.theme-vars')
+@include('partials.doodle-flag')
 <script type="application/ld+json">{!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @if ($faqSchema)
 <script type="application/ld+json">{!! json_encode($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endif
 @include('partials.marketing-head')
 </head>
-<body class="bg-paper text-ink font-body antialiased">
+<body class="page-col bg-paper text-ink font-body antialiased">
 @include('partials.site-header')
 
 <article class="max-w-3xl mx-auto px-5 py-12 space-y-6">

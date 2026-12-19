@@ -4,10 +4,10 @@
 @php
     $locked = (bool) $partner->is_locked;
     [$label, $msg, $cls] = $locked
-        ? ['Locked', 'An action has been taken against your account by our team. Your access is blocked until it is reviewed.', 'bg-red-50 text-red-600']
+        ? ['Locked', 'An action has been taken against your account by our team. Your access is blocked until it is reviewed.', 'bg-danger/10 text-danger']
         : match ($partner->status) {
-            'approved' => ['Approved', 'Your application has been approved. Welcome aboard!', 'bg-green-50 text-green-700'],
-            'rejected' => ['Rejected', 'Your application could not be approved this time.', 'bg-red-50 text-red-600'],
+            'approved' => ['Approved', 'Your application has been approved. Welcome aboard!', 'bg-success/10 text-success'],
+            'rejected' => ['Rejected', 'Your application could not be approved this time.', 'bg-danger/10 text-danger'],
             default => ['Processing', 'Your application is under review. We will notify you once it is approved.', 'bg-lav text-bluetext'],
         };
 @endphp
@@ -16,10 +16,10 @@
     <span class="inline-flex w-fit px-4 py-1.5 rounded-full font-display font-medium text-sm {{ $cls }}">{{ $label }}</span>
     <p class="text-ink">{{ $msg }}</p>
     @if (!$locked && $partner->status === 'rejected' && $partner->admin_note)
-        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span class="font-medium">Reason:</span><span class="block whitespace-pre-line mt-1">{{ $partner->admin_note }}</span></div>
+        <div class="rounded-2xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"><span class="font-medium">Reason:</span><span class="block whitespace-pre-line mt-1">{{ $partner->admin_note }}</span></div>
     @endif
     @if ($locked && $partner->lock_note)
-        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span class="font-medium">Note from admin:</span> {{ $partner->lock_note }}</div>
+        <div class="rounded-2xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"><span class="font-medium">Note from admin:</span> {{ $partner->lock_note }}</div>
     @endif
     <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm border-t border-line pt-4">
         <dt class="text-mute">Name</dt><dd class="font-medium">{{ $partner->name }}</dd>
