@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DemoProduct;
 use App\Models\DemoTheme;
+use App\Models\Store;
 use App\Services\DemoPalette;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,11 +19,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class DemoServeController extends Controller
 {
-    private function serve(Request $request, ?string $root, string $path, ?DemoTheme $theme, bool $sandbox): Response|BinaryFileResponse
+    private function serve(Request $request, ?string $root, string $path, ?DemoTheme $theme, bool $sandbox, ?Store $tenant = null): Response|BinaryFileResponse
     {
         abort_unless($root && is_dir($root), 404);
         $root = realpath($root);
-        $isAdmin = (bool) $request->session()->get('ambons_admin_logged_in', false);
+        $isAdmin = !$tenant && (bool) $request->session()->get('ambons_admin_logged_in', false);   // a store site never reads the Ambons admin session
         abort_if($theme && !$theme->is_enabled && !$isAdmin, 404);
 
         $path = trim($path, '/');
@@ -42,16 +43,16 @@ class DemoServeController extends Controller
                 if (count($try) === count(DemoPalette::TOKENS)) $palette = $try;
             }
             $html = DemoPalette::inject($html, $palette);
-            if ($theme->source === 'legacy' && $theme->folder === 'demo-store') $html = $this->injectProfile($html);
+            if ($theme->source === 'legacy' && $theme->folder === 'demo-store') $html = $this->injectProfile($html, $tenant);
         }
 
         return response($html, 200, $headers + ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store']);
     }
 
     /** The demo store runs on the top plan, so every feature is on. The page can read this and the store photo (null = keep the template's own demo photo). */
-    private function injectProfile(string $html): string
+    private function injectProfile(string $html, ?Store $tenant = null): string
     {
-        $s = \App\Services\DemoStore::sync();
+        $s = $tenant ?? \App\Services\DemoStore::sync();
         $features = $s?->plan?->featureMap() ?? [];
         $json = json_encode(['plan' => $s?->plan?->name, 'features' => $features, 'photo' => $s?->store_photo], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
         $tag = '<script id="store-profile" type="application/json">' . $json . '</script>';
@@ -59,12 +60,28 @@ class DemoServeController extends Controller
         return preg_match('#</head>#i', $html) ? preg_replace('#</head>#i', $tag . '</head>', $html, 1) : $html;
     }
 
+    private function legacyRoot(): ?string
+    {
+        foreach ([base_path('store-demo'), dirname(base_path()) . DIRECTORY_SEPARATOR . 'store-demo'] as $dir) {
+            if (is_dir($dir)) return $dir;
+        }
+
+        return null;
+    }
+
+    /** A store's own site at <subdomain>.<base domain>: the store template with that store's plan and photo. */
+    public function tenant(Request $request, Store $store, string $path = ''): Response|BinaryFileResponse
+    {
+        $root = $this->legacyRoot();
+        $theme = DemoTheme::where('source', 'legacy')->where('folder', 'demo-store')->first();
+        abort_unless($theme && $root, 404);
+
+        return $this->serve($request, $root . DIRECTORY_SEPARATOR . 'demo-store', $path, $theme, false, $store);
+    }
+
     public function legacy(Request $request, string $path = ''): Response|BinaryFileResponse
     {
-        $root = null;
-        foreach ([base_path('store-demo'), dirname(base_path()) . DIRECTORY_SEPARATOR . 'store-demo'] as $dir) {
-            if (is_dir($dir)) { $root = $dir; break; }
-        }
+        $root = $this->legacyRoot();
         $folder = explode('/', trim($path, '/'))[0] ?: 'demo-store';
         $theme = DemoTheme::where('source', 'legacy')->where('folder', $folder)->first();
         abort_unless($theme, 404);   // only registered folders are served

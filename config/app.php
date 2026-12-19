@@ -18,6 +18,9 @@ return [
     // Password for the very first admin, only used when admin_users is empty. Never hardcode it.
     'admin_default_password' => env('ADMIN_DEFAULT_PASSWORD'),
 
+    // Store sites open at <subdomain>.<base_domain>. Defaults to the host of APP_URL without www (ambons.com live, localhost locally).
+    'base_domain' => env('APP_BASE_DOMAIN') ?: preg_replace('/^www\\./', '', (string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

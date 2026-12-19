@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 class StoreLifecycle
 {
     public const KEEP_DATA_DAYS = 30;
-    private const RESERVED = ['www', 'admin', 'api', 'mail', 'app', 'store', 'demo', 'ambons', 'support', 'blog', 'login', 'signup'];
+    private const RESERVED = ['www', 'admin', 'api', 'mail', 'app', 'store', 'demo', 'ambons', 'support', 'blog', 'login', 'signup', 'testlive', 'ambonsmedical', 'staging', 'dev', 'test', 'cdn', 'static', 'assets', 'ftp', 'webmail', 'cpanel', 'ns1', 'ns2'];
 
     public static function trialPlan(): ?Plan
     {
