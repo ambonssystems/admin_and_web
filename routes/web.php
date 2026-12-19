@@ -3,6 +3,8 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MarketingApiController;
+use App\Http\Controllers\PartnerAdminController;
+use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PublicMarketingController;
 use App\Http\Controllers\SystemToolsController;
 use App\Http\Controllers\WhatsappWebhookController;
@@ -19,6 +21,17 @@ Route::get('/llms.txt', [PublicMarketingController::class, 'llms']);
 Route::get('/sitemap.xml', [PublicMarketingController::class, 'sitemap']);
 Route::get('/blog', [PublicMarketingController::class, 'blogIndex'])->name('blog.index');
 Route::get('/blog/{slug}', [PublicMarketingController::class, 'blogShow'])->name('blog.show');
+
+// Partner flow, step 1: public application form + status page
+Route::get('/become-a-partner', [PartnerController::class, 'create'])->name('partner.create');
+Route::post('/become-a-partner', [PartnerController::class, 'store'])->name('partner.store')->middleware('throttle:10,1');
+Route::get('/partner/status/{token}', [PartnerController::class, 'status'])->name('partner.status');
+
+// Partner applications review (admin session; must sit before the /admin/{any} catch-all)
+Route::get('/admin/partners', [PartnerAdminController::class, 'index'])->name('admin.partners.index');
+Route::get('/admin/partners/{partner}', [PartnerAdminController::class, 'show'])->whereNumber('partner')->name('admin.partners.show');
+Route::get('/admin/partners/{partner}/id-file', [PartnerAdminController::class, 'idFile'])->whereNumber('partner')->name('admin.partners.id');
+Route::post('/admin/partners/{partner}/{decision}', [PartnerAdminController::class, 'decide'])->whereNumber('partner')->whereIn('decision', ['approve', 'reject'])->name('admin.partners.decide');
 
 // Ambons Admin Panel (Ambons + Marketing tabs, zero-reload AJAX)
 Route::get('/admin', [AdminController::class, 'index'])->name('admin.index');
