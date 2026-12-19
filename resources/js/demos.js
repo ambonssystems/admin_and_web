@@ -101,15 +101,14 @@ export function initAmbonsDemos() {
         }
         pane.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-[minmax(300px,30%)_minmax(0,1fr)] gap-5 items-start">
             <div class="ab-card ab-wide rounded-[24px] border border-line bg-paper p-5 shadow-xs lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto">
-                <header class="flex items-center justify-between gap-3 flex-wrap mb-4"><div><h2 class="font-display font-semibold text-[19px] text-ink leading-tight">${esc(p.name)} colours</h2><p class="text-[13px] text-mute mt-0.5">Palette for the selected theme. The preview updates as you change it.</p></div>
-                    <div class="flex items-center gap-1.5">${btn('dmReset', 'Reset', 'refresh')}${btn('dmSaveTop', 'Save', 'tick-02', true)}</div></header>
+                <header class="flex items-center justify-between gap-3 flex-wrap mb-4"><div><h2 class="font-display font-semibold text-[19px] text-ink leading-tight">${esc(p.name)} colours</h2><p class="text-[13px] text-mute mt-0.5">Updates the preview live.</p></div>
+                    <div class="card-actions">${btn('dmReset', 'Reset', 'refresh', false, '!min-h-[34px] !px-2.5')}${btn('dmSaveTop', 'Save', 'tick-02', true, '!min-h-[34px] !px-3')}</div></header>
                 <label class="grid gap-1 text-xs font-medium text-mute mb-4"><span>Theme</span>
                     <select id="dmTheme" data-ui-select class="h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink">${p.themes.map((x) => `<option value="${x.id}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)}${x.is_default ? ' (default)' : ''}${x.is_enabled ? '' : ' (disabled)'}</option>`).join('')}</select></label>
                 <div class="mb-4"><p class="text-[11px] font-medium uppercase tracking-wider text-mute mb-2">Quick Palettes</p>
                     <div class="grid grid-cols-2 gap-2">${PRESETS.map((x, i) => `<button type="button" data-dm-preset="${i}" class="rounded-2xl border border-line bg-paper p-2.5 text-left grid gap-2 hover:border-blue cursor-pointer transition-colors"><div class="flex h-6 rounded-lg overflow-hidden border border-line/50"><span class="flex-1" style="background:${x.blue}"></span><span class="flex-1" style="background:${x.lav}"></span><span class="flex-1" style="background:${x.ink}"></span><span class="flex-1" style="background:${x.night}"></span></div><span class="text-xs font-display font-medium text-ink">${esc(x.name)}</span></button>`).join('')}</div></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${paletteControls()}</div>
                 <div id="dmContrast" class="mt-4">${contrastBox()}</div>
-                <div class="mt-4 pt-3 border-t border-line">${btn('dmSave', 'Save colours', 'tick-02', true, 'w-full !min-h-[42px] !text-sm')}</div>
             </div>
             <div class="rounded-[24px] border border-line bg-paper overflow-hidden shadow-xs flex flex-col">
                 <div class="px-4 py-3 border-b border-line bg-lav/30 flex items-center justify-between gap-3 flex-wrap">

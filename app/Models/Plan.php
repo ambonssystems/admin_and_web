@@ -21,6 +21,12 @@ class Plan extends Model
         return !$this->is_trial && $this->price > 0;
     }
 
+    /** Price per year, so monthly and yearly plans compare fairly (smallest to biggest). */
+    public function yearlyPrice(): float
+    {
+        return $this->price * ($this->billing === 'monthly' ? 12 : 1) + $this->setup_fee;
+    }
+
     /** [feature key => ['enabled' => bool, 'limit' => ?int]] */
     public function featureMap(): array
     {

@@ -54,11 +54,11 @@ class PartnerAuthController extends Controller
         if ($col === 'id') {
             [$kind, $n] = explode(':', $val);
             if ($n < 1) return $missing;
-            $kind === 'P' ? $partner = Partner::find($n) : $store = Store::find($n);
+            $kind === 'P' ? $partner = Partner::find($n) : $store = Store::where('is_demo', false)->find($n);
         } else {
             $tu = TestUser::where($col, $val)->first();
             $partner = $tu ? null : Partner::where($col, $val)->first();
-            $store = ($tu || $partner) ? null : Store::where($col, $val)->first();
+            $store = ($tu || $partner) ? null : Store::where('is_demo', false)->where($col, $val)->first();
         }
 
         if ($tu) {   // test accounts never receive real mail
@@ -91,7 +91,7 @@ class PartnerAuthController extends Controller
             if (!$tu) return $notFound;
             [$key, $id, $url] = ['test_user_id', $tu->id, $tu->type === 'store' ? route('store.dashboard') : route('partner.account')];
         } elseif (str_starts_with($m, 'store:')) {
-            $s = Store::find((int) substr($m, 6));
+            $s = Store::where('is_demo', false)->find((int) substr($m, 6));
             if (!$s) return $notFound;
             [$key, $id, $url] = ['store_id', $s->id, route('store.dashboard')];
         } else {

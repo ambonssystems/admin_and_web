@@ -93,7 +93,7 @@ class AmbonsCmsTest extends TestCase
         ])->assertStatus(201)->assertJsonPath('ok', true);
 
         // Public SEO / GEO / Blog / Legal endpoints (no /admin in sitemap!)
-        $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /admin', false)->assertSee('Disallow: /api/', false);
+        $this->get('/robots.txt')->assertOk()->assertDontSee('/admin', false)->assertDontSee('/api/', false);   // robots.txt must not list private paths
         $this->get('/llms.txt')->assertOk()->assertSee('Ambons Systems', false);
         $this->get('/sitemap.xml')->assertOk()->assertSee('<urlset', false)->assertSee('/store-demo/demo-store', false)->assertDontSee('/admin', false);
         $this->get('/blog')->assertOk()->assertSee('Guides', false);

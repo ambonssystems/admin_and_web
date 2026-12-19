@@ -42,9 +42,21 @@ class DemoServeController extends Controller
                 if (count($try) === count(DemoPalette::TOKENS)) $palette = $try;
             }
             $html = DemoPalette::inject($html, $palette);
+            if ($theme->source === 'legacy' && $theme->folder === 'demo-store') $html = $this->injectProfile($html);
         }
 
         return response($html, 200, $headers + ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store']);
+    }
+
+    /** The demo store runs on the top plan, so every feature is on. The page can read this and the store photo (null = keep the template's own demo photo). */
+    private function injectProfile(string $html): string
+    {
+        $s = \App\Services\DemoStore::sync();
+        $features = $s?->plan?->featureMap() ?? [];
+        $json = json_encode(['plan' => $s?->plan?->name, 'features' => $features, 'photo' => $s?->store_photo], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+        $tag = '<script id="store-profile" type="application/json">' . $json . '</script>';
+
+        return preg_match('#</head>#i', $html) ? preg_replace('#</head>#i', $tag . '</head>', $html, 1) : $html;
     }
 
     public function legacy(Request $request, string $path = ''): Response|BinaryFileResponse

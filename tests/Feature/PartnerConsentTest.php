@@ -102,7 +102,7 @@ class PartnerConsentTest extends TestCase
 
     public function test_admin_can_save_terms_version_and_text(): void
     {
-        $this->withSession(['ambons_admin_logged_in' => true])->putJson('/api/admin/partners/terms', ['version' => '5', 'markdown' => 'x'])->assertOk();
+        $this->withSession(['ambons_admin_logged_in' => true])->putJson('/api/admin/partners/terms', ['version' => '5', 'html' => '<p>x</p>'])->assertOk();
         $this->assertSame('5', PartnerTerms::version());
         $this->getJson('/api/admin/partners/terms')->assertOk();
     }

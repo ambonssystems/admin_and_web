@@ -18,15 +18,17 @@ class PlanAdminController extends Controller
 {
     private function overview(): array
     {
+        \App\Services\PlanTestUsers::sync();
+        \App\Services\DemoStore::sync();
         $features = Feature::orderBy('sort_order')->get();
         $plans = Plan::orderBy('sort_order')->orderBy('id')->get()->map(function (Plan $p) {
             $a = $p->toArray();
             $a['features'] = $p->featureMap();
-            $a['stores'] = Store::where('plan_id', $p->id)->count();
+            $a['stores'] = Store::where('is_demo', false)->where('plan_id', $p->id)->count();
 
             return $a;
         });
-        $stores = Store::with(['plan:id,name,is_trial,price', 'selectedPlan:id,name,price,setup_fee,is_trial'])->orderByDesc('id')->limit(200)->get()->map(fn (Store $s) => $s->toArray() + [
+        $stores = Store::where('is_demo', false)->with(['plan:id,name,is_trial,price', 'selectedPlan:id,name,price,setup_fee,is_trial'])->orderByDesc('id')->limit(200)->get()->map(fn (Store $s) => $s->toArray() + [
             'code' => $s->code, 'product_name' => \Illuminate\Support\Facades\DB::table('demo_products')->where('slug', $s->product)->value('name'), 'commission' => $s->commissionable(), 'weeks_left' => StoreLifecycle::weeksLeft($s),
         ]);
 
@@ -92,9 +94,10 @@ class PlanAdminController extends Controller
 
     public function destroy(Plan $plan): JsonResponse
     {
-        if (Store::where('plan_id', $plan->id)->orWhere('selected_plan_id', $plan->id)->exists()) {
+        if (Store::where('is_demo', false)->where(fn ($q) => $q->where('plan_id', $plan->id)->orWhere('selected_plan_id', $plan->id))->exists()) {
             return response()->json(['message' => 'Stores are using this plan. Make it inactive instead.'], 422);
         }
+        \App\Models\TestUser::where('plan_id', $plan->id)->delete();
         $plan->delete();
 
         return response()->json(['message' => 'Plan deleted.'] + $this->overview());

@@ -27,10 +27,29 @@
     @if (session('error') || $errors->any())<div class="rounded-2xl bg-red-50 text-red-600 text-sm px-4 py-3">{{ session('error') ?? $errors->first() }}</div>@endif
 
     @if ($isTest)
+        @if ($testPlan)
+        @php $tmap = $testPlan->featureMap(); @endphp
+        <div class="{{ $card }} grid gap-4">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <div><h2 class="font-display font-semibold text-[20px]">{{ $testPlan->name }}</h2>
+                    <p class="text-mute text-[15px]">{{ $testPlan->is_trial ? 'Free for ' . $testPlan->trial_weeks . ' ' . \Illuminate\Support\Str::plural('week', $testPlan->trial_weeks) : $money($testPlan->price) . ' / ' . ($testPlan->billing === 'monthly' ? 'month' : 'year') }}</p></div>
+                <span class="inline-flex px-3 py-1 rounded-full bg-lav text-bluetext text-sm font-medium">Your plan</span>
+            </div>
+            <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-2.5" aria-label="Features in your plan">
+                @forelse ($features->filter(fn ($f) => $tmap[$f->key]['enabled'] ?? false) as $f)
+                    <li class="flex items-start gap-2.5 text-[15px]"><i class="hgi-stroke hgi-tick-02 text-bluetext text-[18px] mt-0.5" aria-hidden="true"></i>
+                        <span>{{ $f->name }}@if ($f->type === 'limit')<span class="text-mute"> · {{ ($tmap[$f->key]['limit'] ?? null) === null ? 'Unlimited' : number_format($tmap[$f->key]['limit']) . ' ' . $f->unit }}</span>@endif</span></li>
+                @empty
+                    <li class="text-mute">No features are switched on for this plan.</li>
+                @endforelse
+            </ul>
+        </div>
+        @else
         <div class="{{ $card }} grid gap-2">
             <h2 class="font-display font-semibold text-[20px]">Build your website</h2>
             <p class="text-mute">Coming soon. This is a test store account, so plans and payments are not shown.</p>
         </div>
+        @endif
     @else
     @if ($store->status === 'pending')
         <div class="rounded-2xl bg-lav text-bluetext text-sm px-4 py-3">Your account is pending verification. You can still start your free trial.</div>

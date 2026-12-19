@@ -37,7 +37,7 @@ class StoreDashboardController extends Controller
         $p = $s ? $s->load(['plan', 'selectedPlan']) : null;
 
         return view('partner.store-dashboard', [
-            'store' => $p, 'isTest' => (bool) $tu, 'testUser' => $tu,
+            'store' => $p, 'isTest' => (bool) $tu, 'testUser' => $tu, 'testPlan' => $tu?->plan_id ? Plan::find($tu->plan_id) : null,
             'name' => $tu ? $tu->name : $s->store_name, 'owner' => $tu ? $tu->name : $s->owner_name,
             'weeks' => $s ? StoreLifecycle::weeksLeft($s) : null,
             'pay' => StoreLifecycle::payInfo(),

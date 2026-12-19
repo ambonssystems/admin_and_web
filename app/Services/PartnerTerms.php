@@ -23,8 +23,12 @@ class PartnerTerms
         return MarketingSetting::getVal('partner_terms_md') ?: self::PLACEHOLDER;
     }
 
+    /** Rich text saved from the admin editor (sanitized on save and again on output), else the older markdown text. */
     public static function html(): string
     {
+        $stored = MarketingSetting::getVal('partner_terms_html');
+        if ($stored) return HtmlSanitizer::clean($stored);
+
         return Str::markdown(self::markdown(), ['html_input' => 'strip', 'allow_unsafe_links' => false]);
     }
 

@@ -16,14 +16,14 @@ class PublicMarketingController extends Controller
     public function robots(): Response
     {
         MarketingSeeder::ensureSeeded();
-        $txt = MarketingSetting::getValue('robots_txt', "User-agent: *\nAllow: /\n");
+        $txt = \App\Services\SeoTools::cleanPublicText((string) MarketingSetting::getValue('robots_txt', "User-agent: *\nAllow: /\n"));
         return response($txt, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     public function llms(): Response
     {
         MarketingSeeder::ensureSeeded();
-        $txt = MarketingSetting::getValue('llms_txt', "# Ambons Systems\n");
+        $txt = \App\Services\SeoTools::cleanPublicText((string) MarketingSetting::getValue('llms_txt', "# Ambons Systems\n"));
         return response($txt, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
@@ -38,6 +38,7 @@ class PublicMarketingController extends Controller
         $urls = [
             ['loc' => url('/'), 'priority' => '1.0', 'mod' => now()],
             ['loc' => url('/store-demo/demo-store/'), 'priority' => '0.9', 'mod' => now()],
+            ['loc' => url('/user-policy'), 'priority' => '0.4', 'mod' => \App\Services\UserPolicy::updatedAt() ?: now()],
             ['loc' => url('/blog'), 'priority' => '0.8', 'mod' => Blog::max('updated_at') ?: now()],
         ];
 
@@ -46,12 +47,12 @@ class PublicMarketingController extends Controller
         }
 
         foreach (PseoPage::where('status', 'published')->get() as $p) {
-            if (str_starts_with($p->slug, 'admin') || str_starts_with($p->slug, 'api')) continue;
+            if (\App\Services\SeoTools::isPrivatePath('/' . $p->slug)) continue;
             $urls[] = ['loc' => url('/' . $p->slug), 'priority' => '0.8', 'mod' => $p->updated_at];
         }
 
         foreach (CustomPage::where('is_active', true)->get() as $cp) {
-            if (str_starts_with($cp->slug, 'admin') || str_starts_with($cp->slug, 'api')) continue;
+            if (\App\Services\SeoTools::isPrivatePath('/' . $cp->slug)) continue;
             $urls[] = ['loc' => url('/' . $cp->slug), 'priority' => '0.5', 'mod' => $cp->updated_at];
         }
 

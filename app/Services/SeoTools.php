@@ -238,6 +238,29 @@ class SeoTools
 
     /* ---------- GEO ---------- */
 
+    /** Paths that must never appear in anything public (robots.txt, llms.txt, sitemap). Access is protected by auth and noindex headers instead. */
+    public const PRIVATE_PATH = '#^/?(admin|api|login|signup|partner|partners|store|become-a-partner|test|internal|storage)(/|$|\?|\*)#i';
+
+    public static function isPrivatePath(string $path): bool
+    {
+        $path = parse_url($path, PHP_URL_PATH) ?: $path;
+
+        return (bool) preg_match(self::PRIVATE_PATH, $path);
+    }
+
+    /** Drops Disallow/Allow rules and links that point at private areas, wherever the text came from. */
+    public static function cleanPublicText(string $txt): string
+    {
+        $out = [];
+        foreach (preg_split('/\R/', $txt) as $line) {
+            if (preg_match('#^\s*(Disallow|Allow|Noindex)\s*:\s*(\S*)#i', $line, $m) && $m[2] !== '' && $m[2] !== '/' && self::isPrivatePath($m[2])) continue;
+            if (preg_match('#https?://[^\s)>\]]+#i', $line, $m) && self::isPrivatePath((string) (parse_url($m[0], PHP_URL_PATH) ?: '/'))) continue;
+            $out[] = $line;
+        }
+
+        return preg_replace("/\n{3,}/", "\n\n", implode("\n", $out));
+    }
+
     public static function aiRobotsBlock(array $allow): string
     {
         $out = "# BEGIN AI-CRAWLERS\n";
@@ -267,7 +290,7 @@ class SeoTools
             foreach ($faqs as $f) $out .= "\n**{$f['q']}**\n{$f['a']}\n";
         }
 
-        return $out;
+        return self::cleanPublicText($out);
     }
 
     /* ---------- NAP consistency ---------- */

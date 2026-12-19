@@ -23,7 +23,7 @@
       <a class="hover:text-bluetext" href="/#contact">{{ $conLabel }}</a>
     </nav>
     <div class="flex items-center gap-2">
-      <a href="{{ $ctaUrl }}" class="btn hidden sm:inline-flex bg-blue text-blueink hover:bg-ink hover:text-paper">{{ $ctaLabel }}</a>
+      <a href="{{ $ctaUrl }}" class="btn hidden sm:inline-flex items-center justify-center leading-none font-medium pb-[3px] bg-blue text-blueink hover:bg-ink hover:text-paper">{{ $ctaLabel }}</a>
       <details class="md:hidden relative">
         <summary class="list-none cursor-pointer w-11 h-11 rounded-full border border-line flex items-center justify-center" aria-label="Menu">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="s" d="M3 6h14M3 14h14"/></svg>
@@ -34,7 +34,7 @@
           @endif
           <a class="px-4 py-3 rounded-xl hover:bg-lav" href="/become-a-partner">{{ $partnerLabel }}</a>
           <a class="px-4 py-3 rounded-xl hover:bg-lav" href="/#contact">{{ $conLabel }}</a>
-          <a class="btn mt-1 bg-blue text-blueink" href="{{ $ctaUrl }}">{{ $ctaLabel }}</a>
+          <a class="btn mt-1 inline-flex items-center justify-center leading-none font-medium pb-[3px] bg-blue text-blueink" href="{{ $ctaUrl }}">{{ $ctaLabel }}</a>
         </div>
       </details>
     </div>

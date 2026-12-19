@@ -33,7 +33,10 @@ class TestUserAdminController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return $this->unauth($request) ?? response()->json(['users' => TestUser::orderByDesc('id')->get()]);
+        if ($r = $this->unauth($request)) return $r;
+        \App\Services\PlanTestUsers::sync();
+
+        return response()->json(['users' => \App\Services\PlanTestUsers::ordered()]);
     }
 
     public function store(Request $request): JsonResponse

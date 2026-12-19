@@ -137,7 +137,7 @@ function initTestUsers(api, toast) {
                 <div class="flex items-center gap-3 flex-wrap">
                     <div class="min-w-0 flex-1 basis-40">
                         <p class="text-sm text-ink font-medium truncate">${esc(u.name)} <span class="ml-1 px-2 py-0.5 rounded-full bg-lav text-bluetext text-[11px] font-medium">Test</span></p>
-                        <p class="text-xs text-mute truncate">${esc(u.email || u.mobile)} · ${cap(u.type)} · ${cap(u.status)}</p>
+                        <p class="text-xs text-mute truncate">${esc(u.email || u.mobile)} · ${u.plan_name ? esc(u.plan_name) + ' plan' : cap(u.type)} · ${cap(u.status)}</p>
                     </div>
                     <button type="button" data-a="toggle" class="px-3 min-h-[30px] rounded-full border border-line text-xs font-medium cursor-pointer ${u.is_enabled ? 'text-ink' : 'text-mute'}">${u.is_enabled ? 'Enabled' : 'Disabled'}</button>
                     <a href="/partner/test-login/${u.id}" target="_blank" rel="noopener" class="text-xs font-medium text-bluetext underline">Login as test</a>

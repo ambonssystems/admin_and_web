@@ -44,6 +44,7 @@
         <div class="grid sm:grid-cols-2 gap-4">
             <label class="{{ $lbl }}"><span>Pharmacist photo (JPG, PNG, WebP · max 5 MB)</span><input type="file" name="pharmacist_photo" accept=".jpg,.jpeg,.png,.webp" class="{{ $file }}">@if ($store->pharmacist_photo)<small class="font-normal text-mute">A photo is already saved. Choose a file only to replace it.</small>@endif</label>
             <label class="{{ $lbl }}"><span>Store logo (JPG, PNG, WebP · max 5 MB)</span><input type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" class="{{ $file }}">@if ($store->logo)<small class="font-normal text-mute">A logo is already saved. Choose a file only to replace it.</small>@endif</label>
+            <label class="{{ $lbl }} sm:col-span-2"><span>Store photo (optional · JPG, PNG, WebP · max 5 MB)</span><input type="file" name="store_photo" accept=".jpg,.jpeg,.png,.webp" class="{{ $file }}"><small class="font-normal text-mute">Shown on your store website. If you skip it, a sample photo is used.@if ($store->store_photo) A photo is already saved. Choose a file only to replace it.@endif</small></label>
         </div>
 
         <div class="flex gap-3 flex-wrap justify-end mt-2">
@@ -82,6 +83,7 @@
       var f = el[n].files[0];
       if (!f && !have[n]) bad(n, needFile[n]); else if (f && f.size > 5 * 1024 * 1024) bad(n, 'The file must be under 5 MB.');
     });
+    if (el.store_photo.files[0] && el.store_photo.files[0].size > 5 * 1024 * 1024) bad('store_photo', 'The file must be under 5 MB.');
     if (FieldErr.reveal(F)) return;
     var b = document.getElementById('setupSave'); b.disabled = true;
     post('/store/setup', new FormData(F), false).then(function (x) {

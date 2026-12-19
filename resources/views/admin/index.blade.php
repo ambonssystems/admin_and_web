@@ -631,13 +631,19 @@
                         </form>
                     </x-admin-card>
                 
-                    <x-admin-card class="ab-wide" title="Partner terms" subtitle="Shown at /partner-terms (direct link only). The version is only stored with each partner's consent record; changing it does not ask anyone to accept again.">
+                    <x-admin-card class="ab-wide" title="Partner terms" subtitle="Shown at /partner-terms (direct link only). Paste from Google Docs to keep headings, lists, links and emphasis. The version is only stored with each partner's consent record; changing it does not ask anyone to accept again.">
                         <x-slot:header><x-admin-button id="ptermsSave" variant="primary" icon="tick-02" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button></x-slot:header>
                         <div id="ptermsErr" class="hidden mb-3 text-sm font-medium text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
                         <div class="grid gap-3">
                             <label class="grid gap-1 text-xs font-medium text-mute sm:max-w-[200px]"><span>Version</span><input id="ptermsVersion" maxlength="40" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none"></label>
-                            <label class="grid gap-1 text-xs font-medium text-mute"><span>Terms text (Markdown: ## heading, - list, blank line for a new paragraph)</span><textarea id="ptermsText" rows="14" class="rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-blue focus:outline-none font-mono"></textarea></label>
+                            <div class="grid gap-1 text-xs font-medium text-mute"><span>Terms text</span><div id="ptermsEditor"></div></div>
                         </div>
+                    </x-admin-card>
+
+                    <x-admin-card class="ab-wide" title="User policy" subtitle="Shown publicly at /user-policy. Paste from Google Docs to keep headings, lists, links and emphasis.">
+                        <x-slot:header><x-admin-button id="upolSave" variant="primary" icon="tick-02" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button></x-slot:header>
+                        <div id="upolErr" class="hidden mb-3 text-sm font-medium text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+                        <div id="upolEditor"></div>
                     </x-admin-card>
                 </div>
 

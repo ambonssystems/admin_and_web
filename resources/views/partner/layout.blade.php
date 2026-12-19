@@ -12,7 +12,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="@yield('robots', 'noindex, nofollow')">
 <title>@yield('title', 'Become a partner') | {{ ucfirst(strtolower($brand['wordmark'] ?? 'AMBONS')) }} {{ $brand['submark'] ?? 'Systems' }}</title>
 @if (!empty($brand['favicon_url']))<link rel="icon" href="{{ $brand['favicon_url'] }}">@endif
 @include('partials.fonts')
@@ -39,7 +39,7 @@
 <body class="bg-paper text-ink font-body text-[16px] leading-[1.6] antialiased">
 @include('partials.site-header', ['simple' => !View::hasSection('header_full')])
 
-<main class="bg-lav/50 py-12 md:py-16 px-5">
+<main class="@yield('main_class', 'bg-lav/50 py-12 md:py-16 px-5')">
 @yield('content')
 </main>
 

@@ -14,6 +14,7 @@ import { initModals } from './modal';
 import { initFieldErrors } from './fielderrors';
 import { initAmbonsPlans } from './plans';
 import { initPartnerTerms } from './partnerterms';
+import { initHelpAdmin } from './helpadmin';
 
 document.addEventListener('DOMContentLoaded', () => {
     initCleanLinks();
@@ -27,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAmbonsRejectReasons();
     initAmbonsPlans();
     initPartnerTerms();
+    initHelpAdmin();
     initAmbonsWebsite();
     initAmbonsAdmin();
     initAmbonsPartners();

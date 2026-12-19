@@ -533,18 +533,10 @@ export function initAmbonsAdmin() {
         try {
             const doc = frame?.contentDocument;
             if (doc?.documentElement) {
+                // The site stylesheet declares these variables with !important, so the live override must be !important too.
                 const s = doc.documentElement.style;
-                s.setProperty('--blue', t.blue);
-                s.setProperty('--blue-ink', t.blue_ink);
-                s.setProperty('--blue-text', t.blue_text);
-                s.setProperty('--paper', t.paper);
-                s.setProperty('--ink', t.ink);
-                s.setProperty('--mute', t.mute);
-                s.setProperty('--lav', t.lav);
-                s.setProperty('--line', t.line);
-                s.setProperty('--grid', t.grid);
-                s.setProperty('--night', t.night);
-                s.setProperty('--footer-ink', t.footer_ink);
+                const map = { blue: '--blue', blue_ink: '--blue-ink', blue_text: '--blue-text', paper: '--paper', ink: '--ink', mute: '--mute', lav: '--lav', line: '--line', grid: '--grid', night: '--night', footer_ink: '--footer-ink' };
+                Object.entries(map).forEach(([k, v]) => s.setProperty(v, t[k], 'important'));
             }
         } catch {
             // ignore cross-origin if any

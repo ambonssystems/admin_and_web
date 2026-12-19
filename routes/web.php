@@ -50,6 +50,7 @@ Route::post('/store/trial', [\App\Http\Controllers\StoreDashboardController::cla
 Route::post('/store/plan', [\App\Http\Controllers\StoreDashboardController::class, 'choosePlan'])->name('store.plan');
 Route::get('/pricing', fn () => view('partner.pricing', \App\Http\Controllers\StoreDashboardController::plansForView()))->name('pricing');
 Route::get('/partner/test-login/{testUser}', [\App\Http\Controllers\PartnerAuthController::class, 'testLogin'])->whereNumber('testUser');
+Route::get('/user-policy', [\App\Http\Controllers\UserPolicyController::class, 'show'])->name('user.policy');
 Route::get('/partner-terms', [\App\Http\Controllers\PartnerTermsController::class, 'show'])->name('partner.terms');
 Route::get('/partner/account', [\App\Http\Controllers\PartnerAuthController::class, 'account'])->name('partner.account');
 Route::post('/partner/logout', [\App\Http\Controllers\PartnerAuthController::class, 'logout'])->name('partner.logout');
@@ -72,6 +73,8 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::get('/partners', [PartnerAdminController::class, 'list']);
     Route::get('/partners/terms', [\App\Http\Controllers\PartnerTermsController::class, 'adminShow']);
     Route::put('/partners/terms', [\App\Http\Controllers\PartnerTermsController::class, 'adminSave']);
+    Route::get('/user-policy', [\App\Http\Controllers\UserPolicyController::class, 'adminShow']);
+    Route::put('/user-policy', [\App\Http\Controllers\UserPolicyController::class, 'adminSave']);
     Route::get('/partners/otp-settings', [PartnerAdminController::class, 'otpSettings']);
     Route::post('/partners/otp-test-email', [PartnerAdminController::class, 'sendOtpTestEmail']);
     Route::put('/partners/otp-settings', [PartnerAdminController::class, 'saveOtpSettings']);

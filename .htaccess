@@ -1,5 +1,21 @@
 Options -Indexes
 
+# ---- testlive host only -------------------------------------------------------------------------
+# Fill in on the server: TESTLIVE_HOST = the testlive hostname (no scheme, e.g. testlive.example.com),
+# AUTH_FILE_PATH = the .htpasswd path Hostinger already created for its password protection (never put a password here).
+# While the placeholders are unchanged no real host matches, so nothing below affects any other site, ambons.com included.
+<IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex, nofollow, noarchive" "expr=%{HTTP_HOST} == 'TESTLIVE_HOST'"
+</IfModule>
+AuthType Basic
+AuthName "Restricted"
+AuthUserFile AUTH_FILE_PATH
+<RequireAny>
+    Require expr "%{HTTP_HOST} != 'TESTLIVE_HOST'"
+    Require valid-user
+</RequireAny>
+# --------------------------------------------------------------------------------------------------
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

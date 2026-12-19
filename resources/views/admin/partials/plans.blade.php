@@ -14,6 +14,19 @@
         <div id="plStores" class="overflow-x-auto"></div>
     </x-admin-card>
 
+    <x-admin-card id="helpCard" title="Setup help" subtitle="Add the times our team can visit a store. Stores pick a free slot on their setup page.">
+        <div id="helpErr" class="hidden mb-3 text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2"></div>
+        <form id="helpAdd" class="grid gap-3 sm:grid-cols-[170px_1fr_auto] items-end rounded-2xl border border-line bg-lav/30 p-4">
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Date (DD/MM/YYYY)</span><input name="date" required placeholder="25/12/2026" maxlength="10" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Times (24-hour, separated by commas)</span><input name="times" required placeholder="10:00, 12:00, 15:30" maxlength="200" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <x-admin-button type="submit" variant="primary" icon="add-01" class="!min-h-[38px] !px-4 text-sm">Add slots</x-admin-button>
+        </form>
+        <h4 class="font-display font-medium text-[15px] text-ink mt-5 mb-2">Upcoming slots</h4>
+        <div id="helpSlots" class="flex flex-wrap gap-2"></div>
+        <h4 class="font-display font-medium text-[15px] text-ink mt-6 mb-2">Visit requests <span data-help-badge hidden class="ml-1 px-2 py-0.5 rounded-full bg-blue text-blueink text-[11px] font-medium"></span></h4>
+        <div id="helpReqs" class="grid gap-3"></div>
+    </x-admin-card>
+
     <div class="grid xl:grid-cols-2 gap-5 items-start">
         <x-admin-card title="Features" subtitle="Every feature listed here appears in every plan. Code checks them with can('key') and limit('key').">
             <div id="ftList" class="grid gap-2 mb-4"></div>

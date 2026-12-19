@@ -37,7 +37,10 @@ class Entitlements
     public static function currentStore(): ?Store
     {
         $id = session('store_id');
+        if ($id) return Store::find($id);
+        // A test store user has no stored Store: a live, unsaved one on that user's plan gives the same feature checks.
+        $tu = \App\Models\TestUser::where('is_enabled', true)->where('type', 'store')->whereNotNull('plan_id')->find(session('test_user_id'));
 
-        return $id ? Store::find($id) : null;
+        return $tu ? new Store(['plan_id' => $tu->plan_id, 'site_status' => 'live', 'store_name' => $tu->name]) : null;
     }
 }

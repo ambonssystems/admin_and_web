@@ -50,6 +50,7 @@ class StoreSetupController extends Controller
             'pharmacist_reg_no' => ['required', 'string', 'max:40'],
             'pharmacist_photo' => [$s->pharmacist_photo ? 'nullable' : 'required', ...$img],
             'logo' => [$s->logo ? 'nullable' : 'required', ...$img],
+            'store_photo' => ['nullable', ...$img],
         ], [
             'drug_licence_no.regex' => 'Enter a valid drug licence number.',
             'licence_valid_upto.date_format' => 'Enter the date as DD/MM/YYYY.',
@@ -64,7 +65,7 @@ class StoreSetupController extends Controller
             return response()->json(['message' => 'Invalid', 'errors' => ['drug_licence_no' => ['This drug licence number is already registered.']]], 422);
         }
         $paths = [];
-        foreach (['pharmacist_photo' => 'pharmacist', 'logo' => 'logo'] as $field => $prefix) {
+        foreach (['pharmacist_photo' => 'pharmacist', 'logo' => 'logo', 'store_photo' => 'storefront'] as $field => $prefix) {
             if ($request->file($field) instanceof UploadedFile) $paths[$field] = $this->keep($request->file($field), $s, $prefix);
         }
         $s->update($paths + [
