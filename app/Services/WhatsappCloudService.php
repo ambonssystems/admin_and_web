@@ -17,9 +17,6 @@ class WhatsappCloudService
         if (MarketingSetting::where('key', 'wa_bot_247_enabled')->doesntExist()) {
             MarketingSetting::setVal('wa_bot_247_enabled', '1', true, 'whatsapp');
         }
-        if (MarketingSetting::where('key', 'wa_verify_token')->doesntExist()) {
-            MarketingSetting::setVal('wa_verify_token', 'ambons_wa_247_verify', true, 'whatsapp');
-        }
 
         if (WhatsappAutoReply::count() === 0) {
             $rules = [

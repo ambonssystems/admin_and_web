@@ -328,7 +328,7 @@
                         <span class="w-px h-5 bg-line mx-1"></span>
 
                         {{-- Insert Inline Image (with Alignment controls!) --}}
-                        <input type="file" id="edInlineImgFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+                        <input type="file" id="edInlineImgFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                         <button type="button" id="edInsertImgBtn" class="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-full border border-line bg-lav/40 hover:border-blue text-xs font-medium text-ink cursor-pointer">
                             <span>Insert Image</span>
                         </button>
@@ -736,7 +736,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <input type="file" id="emLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                            <input type="file" id="emLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
                             <button type="button" id="emUploadLogoBtn" class="inline-flex items-center gap-1.5 h-[34px] px-3.5 rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">
                                 <span>Upload Logo</span>
                             </button>
@@ -846,7 +846,7 @@
                     </div>
                     <label class="grid gap-1 text-xs font-semibold text-mute">
                         <span>Logo Image (PNG, SVG, WebP — auto badge if empty)</span>
-                        <input id="brFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="rounded-xl border border-dashed border-line bg-lav/20 p-2.5 text-xs text-ink">
+                        <input id="brFile" type="file" accept="image/png,image/jpeg,image/webp" class="rounded-xl border border-dashed border-line bg-lav/20 p-2.5 text-xs text-ink">
                     </label>
                     <div class="flex justify-end"><x-admin-button type="submit" variant="primary" icon="upload-01">Save Brand Logo</x-admin-button></div>
                 </form>

@@ -2,12 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PrivatePhoto;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class AdminUser extends Model
 {
-    use HasFactory;
+    use HasFactory, PrivatePhoto;
+
+    protected function avatarPath(): Attribute
+    {
+        return Attribute::get(fn () => $this->photoUrl('avatar_path', 'admin'));
+    }
 
     protected $fillable = [
         'name',

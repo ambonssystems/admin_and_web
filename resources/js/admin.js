@@ -47,6 +47,7 @@ export function initAmbonsAdmin() {
         });
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) {
+            if (/\/api\/admin\/login/.test(url) && data.message) throw new Error(data.message);   // wrong email/password: say so, not "sign in again"
             setAuth(false);
             throw new Error('Please sign in again.');
         }
@@ -56,10 +57,41 @@ export function initAmbonsAdmin() {
 
     function setAuth(ok) {
         state.auth = ok;
-        document.getElementById('admLogin')?.classList.toggle('hidden', ok);
-        document.getElementById('admShell')?.classList.toggle('hidden', !ok);
-        if (ok) loadContent();
+        if (!ok) location.reload();   // session ended: the server now renders the login only
     }
+
+    // Login / Logout
+    let loginStage2 = false;
+    function loginStage(two) {
+        loginStage2 = two;
+        document.getElementById('loginStep1').classList.toggle('hidden', two);
+        document.getElementById('loginStep2').classList.toggle('hidden', !two);
+        document.getElementById('loginSubmit').firstChild.textContent = two ? 'Verify' : 'Sign in';
+        if (two) document.getElementById('loginCode').focus(); else { document.getElementById('loginCode').value = ''; document.getElementById('loginPass').value = ''; }
+    }
+    document.getElementById('loginBack')?.addEventListener('click', () => { loginStage(false); document.getElementById('loginErr').classList.add('hidden'); });
+    document.getElementById('admLoginForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('loginErr');
+        errEl.classList.add('hidden');
+        try {
+            const res = await api(loginStage2 ? '/api/admin/login/2fa' : '/api/admin/login', {
+                method: 'POST',
+                body: JSON.stringify(loginStage2
+                    ? { code: document.getElementById('loginCode').value, remember: document.getElementById('loginRemember').checked }
+                    : { email: document.getElementById('loginEmail').value, password: document.getElementById('loginPass').value }),
+            });
+            if (res.two_factor) { loginStage(true); return; }
+            if (res.csrf_token) setCsrf(res.csrf_token);
+            location.reload();   // the admin screen is rendered by the server only for a signed-in session
+        } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+            if (loginStage2 && /sign in/i.test(err.message)) loginStage(false);
+        }
+    });
+
+    if (!boot.authenticated) return;   // visitors get the login form only, nothing else is wired
 
     function updateLeadBadges(count) {
         ['sideLeadsBadge', 'pillLeadsBadge'].forEach((id) => {
@@ -309,40 +341,6 @@ export function initAmbonsAdmin() {
                 renderLeads();
                 toast(res.message);
             } catch (err) { toast(err.message); }
-        }
-    });
-
-    // Login / Logout
-    let loginStage2 = false;
-    function loginStage(two) {
-        loginStage2 = two;
-        document.getElementById('loginStep1').classList.toggle('hidden', two);
-        document.getElementById('loginStep2').classList.toggle('hidden', !two);
-        document.getElementById('loginSubmit').firstChild.textContent = two ? 'Verify' : 'Sign in';
-        if (two) document.getElementById('loginCode').focus(); else { document.getElementById('loginCode').value = ''; document.getElementById('loginPass').value = ''; }
-    }
-    document.getElementById('loginBack')?.addEventListener('click', () => { loginStage(false); document.getElementById('loginErr').classList.add('hidden'); });
-    document.getElementById('admLoginForm')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const errEl = document.getElementById('loginErr');
-        errEl.classList.add('hidden');
-        try {
-            const res = await api(loginStage2 ? '/api/admin/login/2fa' : '/api/admin/login', {
-                method: 'POST',
-                body: JSON.stringify(loginStage2
-                    ? { code: document.getElementById('loginCode').value, remember: document.getElementById('loginRemember').checked }
-                    : { email: document.getElementById('loginEmail').value, password: document.getElementById('loginPass').value }),
-            });
-            if (res.two_factor) { loginStage(true); return; }
-            if (res.csrf_token) setCsrf(res.csrf_token);
-            state.site = res.site;
-            loginStage(false);
-            setAuth(true);
-            toast('Signed in to Ambons Admin');
-        } catch (err) {
-            errEl.textContent = err.message;
-            errEl.classList.remove('hidden');
-            if (loginStage2 && /sign in/i.test(err.message)) loginStage(false);
         }
     });
 

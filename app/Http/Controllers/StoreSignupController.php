@@ -18,11 +18,11 @@ class StoreSignupController extends Controller
     private function identity(Request $request): array
     {
         $d = $request->validate([
-            'store_name' => ['required', 'string', 'max:150'],
-            'owner_name' => ['required', 'string', 'max:120'],
+            'store_name' => ['required', 'string', 'max:150', new \App\Rules\Plain('title')],
+            'owner_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
             'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'email' => ['required', 'email:rfc', 'max:190'],
-            'city' => ['required', 'string', 'max:100'],
+            'city' => ['required', 'string', 'max:100', new \App\Rules\Plain('title')],
             'product' => ['required', Rule::exists('demo_products', 'slug')->where('is_active', true)],
         ], ['product.required' => 'Please choose a product.', 'product.exists' => 'Please choose a product.', 'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.', 'email.email' => 'Enter a valid email address.']);
         $d['email'] = strtolower(trim($d['email']));

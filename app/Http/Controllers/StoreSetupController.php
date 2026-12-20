@@ -39,15 +39,15 @@ class StoreSetupController extends Controller
         abort_unless($s, 403);
         $img = ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
         $d = $request->validate([
-            'store_name' => ['required', 'string', 'max:120'],
+            'store_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
             'drug_licence_no' => ['required', 'string', 'regex:/^[A-Za-z0-9\/\-. ]{5,40}$/'],
-            'licence_holder' => ['required', 'string', 'max:120'],
-            'licence_address' => ['required', 'string', 'max:300'],
+            'licence_holder' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
+            'licence_address' => ['required', 'string', 'max:300', new \App\Rules\Plain('address')],
             'licence_valid_upto' => ['required', 'date_format:d/m/Y', 'after:today'],
-            'store_address' => ['required', 'string', 'max:300'],
+            'store_address' => ['required', 'string', 'max:300', new \App\Rules\Plain('address')],
             'pincode' => ['required', 'digits:6'],
-            'pharmacist_name' => ['required', 'string', 'max:120'],
-            'pharmacist_reg_no' => ['required', 'string', 'max:40'],
+            'pharmacist_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
+            'pharmacist_reg_no' => ['required', 'string', 'regex:/^[A-Za-z0-9\/\-. ]{2,40}$/'],
             'pharmacist_photo' => [$s->pharmacist_photo ? 'nullable' : 'required', ...$img],
             'logo' => [$s->logo ? 'nullable' : 'required', ...$img],
             'store_photo' => ['nullable', ...$img],
@@ -66,7 +66,7 @@ class StoreSetupController extends Controller
         }
         $paths = [];
         foreach (['pharmacist_photo' => 'pharmacist', 'logo' => 'logo', 'store_photo' => 'storefront'] as $field => $prefix) {
-            if ($request->file($field) instanceof UploadedFile) $paths[$field] = $this->keep($request->file($field), $s, $prefix);
+            if ($request->file($field) instanceof UploadedFile) $paths[$field] = $this->keep($request->file($field), $s, $prefix, $field !== 'pharmacist_photo');
         }
         $s->update($paths + [
             'store_name' => $d['store_name'], 'drug_licence_no' => $licence, 'licence_holder' => $d['licence_holder'], 'licence_address' => $d['licence_address'],
@@ -77,9 +77,11 @@ class StoreSetupController extends Controller
         return response()->json(['redirect' => route('store.dashboard')]);
     }
 
-    /** Logo and pharmacist photo go on the public store site, so they live under public/uploads. */
-    private function keep(UploadedFile $f, Store $s, string $prefix): string
+    /** Store logo and storefront photo go to Cloudinary. The pharmacist's photo goes to the private disk, never Cloudinary. */
+    private function keep(UploadedFile $f, Store $s, string $prefix, bool $cloud = false): string
     {
+        if ($f && !$cloud && $prefix === 'pharmacist') return \App\Services\Media::putPrivate($f, 'people/pharmacist', $s->id . '-' . bin2hex(random_bytes(6)) . '.' . $f->guessExtension());   // private, shown only via the photo route
+        if ($cloud) return \App\Services\Media::put($f, 'stores/' . $s->id, $prefix . '-' . bin2hex(random_bytes(6)) . '.' . $f->guessExtension());
         $dir = public_path('uploads/stores/' . $s->id);
         if (!is_dir($dir)) mkdir($dir, 0755, true);
         $name = $prefix . '-' . bin2hex(random_bytes(6)) . '.' . $f->guessExtension();

@@ -12,8 +12,7 @@ class PartnerOtp
     public static function settings(): array
     {
         $g = fn ($k, $d) => MarketingSetting::getVal($k, $d) ?? $d;
-        $len = (int) $g('otp_length', '6');
-        $len = in_array($len, [4, 6], true) ? $len : 6;
+        $len = 6;   // always 6 digits: a 4-digit code is too easy to guess
 
         return [
             'length' => $len,
@@ -39,11 +38,14 @@ class PartnerOtp
         return hash_hmac('sha256', $token . '|' . $code, (string) config('app.key'));
     }
 
+    /** ra******89@gmail.com: first and last two letters of the name part, 6-8 stars in the middle whatever the name's length, domain shown whole. */
     public static function mask(string $email): string
     {
         [$u, $d] = explode('@', $email) + ['', ''];
+        $n = mb_strlen($u);
+        [$head, $tail] = $n >= 6 ? [2, 2] : ($n >= 4 ? [1, 1] : [1, 0]);
 
-        return substr($u, 0, 1) . str_repeat('*', max(2, strlen($u) - 1)) . '@' . $d;
+        return mb_substr($u, 0, $head) . str_repeat('*', max(6, min(8, $n - $head - $tail))) . ($tail ? mb_substr($u, -$tail) : '') . '@' . $d;
     }
 
     /** @return array{token:string, seconds_left:int}|array{error:string, retry_after:int} */
@@ -79,7 +81,6 @@ class PartnerOtp
         if (!$row || $row->consumed_at) return ['ok' => false, 'error' => 'This code is no longer valid. Please request a new one.'];
         if (strtotime($row->expires_at) < time()) return ['ok' => false, 'error' => 'This code has expired. Please request a new one.'];
         if ($row->attempts >= $s['max_attempts']) return ['ok' => false, 'error' => 'Too many wrong attempts. Please request a new code.'];
-        if ($row->verified_at) return ['ok' => true, 'email' => $row->email, 'mobile' => $row->mobile];
 
         $code = trim($code);
         $good = hash_equals($row->code_hash, self::hash($token, $code));
@@ -89,7 +90,7 @@ class PartnerOtp
 
             return ['ok' => false, 'error' => $left > 0 ? "Incorrect code. {$left} attempt" . ($left === 1 ? '' : 's') . ' left.' : 'Too many wrong attempts. Please request a new code.'];
         }
-        DB::table('partner_otps')->where('id', $row->id)->update(['verified_at' => now()]);
+        if (!$row->verified_at) DB::table('partner_otps')->where('id', $row->id)->update(['verified_at' => now()]);   // an already-verified token needs the right code again, never "any code"
 
         return ['ok' => true, 'email' => $row->email, 'mobile' => $row->mobile];
     }

@@ -9,6 +9,7 @@ use Database\Seeders\AmbonsCmsSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -42,11 +43,19 @@ class AdminController extends Controller
             'password' => ['required', 'string', 'min:6', 'max:120'],
         ]);
 
-        $admin = AdminUser::where('email', strtolower(trim($data['email'])))->first();
+        $email = strtolower(trim($data['email']));
+        $lock = 'admin-login:' . $email;   // per account (not per IP): spreading guesses over many IPs does not help
+        if (RateLimiter::tooManyAttempts($lock, 5)) {
+            return response()->json(['message' => 'Too many wrong sign-in attempts. Try again in ' . max(1, (int) ceil(RateLimiter::availableIn($lock) / 60)) . ' minute(s).'], 429);
+        }
+
+        $admin = AdminUser::where('email', $email)->first();
 
         if (!$admin || !Hash::check($data['password'], $admin->password)) {
+            RateLimiter::hit($lock, 900);   // unknown emails count too, so the answer never shows which accounts exist
             return response()->json(['message' => 'Invalid admin email or password.'], 401);
         }
+        RateLimiter::clear($lock);
 
         if ($admin->requiresTwoFactor() && !AdminTwoFactorController::deviceTrusted($request, $admin)) {
             AdminTwoFactorController::beginChallenge($request, $admin);
@@ -97,11 +106,11 @@ class AdminController extends Controller
         if (!$admin) return response()->json(['message' => 'Please sign in again.'], 401);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
             'email' => ['required', 'email', 'max:180', 'unique:admin_users,email,' . $admin->id],
-            'phone' => ['nullable', 'string', 'max:40'],
-            'role' => ['nullable', 'string', 'max:80'],
-            'bio' => ['nullable', 'string', 'max:1000'],
+            'phone' => ['nullable', 'string', 'regex:/^[0-9+() -]{6,20}$/'],
+            'role' => ['nullable', 'string', 'max:80', new \App\Rules\Plain('title')],
+            'bio' => ['nullable', 'string', 'max:1000', new \App\Rules\Plain('text')],
             'current_password' => ['nullable', 'string', 'max:120'],
             'new_password' => ['nullable', 'string', 'min:8', 'max:120'],
         ]);
@@ -138,19 +147,11 @@ class AdminController extends Controller
         if (!$admin) return response()->json(['message' => 'Please sign in again.'], 401);
         $file = $request->file('avatar');
         $ext = strtolower($file->getClientOriginalExtension());
-        $dir = public_path('uploads/admin');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        if ($admin->avatar_path && str_starts_with($admin->avatar_path, '/uploads/admin/')) {
-            $old = public_path(ltrim($admin->avatar_path, '/'));
-            if (is_file($old)) @unlink($old);
-        }
-
-        $filename = 'avatar-' . $admin->id . '-' . time() . '.' . $ext;
-        $file->move($dir, $filename);
-        $admin->update(['avatar_path' => '/uploads/admin/' . $filename]);
+        $old = $admin->getRawOriginal('avatar_path');
+        $path = \App\Services\Media::putPrivate($file, 'people/admin', 'avatar-' . $admin->id . '-' . time() . '.' . $ext);   // private, not Cloudinary
+        $admin->update(['avatar_path' => $path]);
+        if ($old && str_starts_with($old, 'people/')) \Illuminate\Support\Facades\Storage::disk('local')->delete($old);   // the photo this one replaces
+        elseif ($old && str_starts_with($old, '/uploads/admin/') && is_file($f = public_path(ltrim($old, '/')))) @unlink($f);
 
         return response()->json([
             'message' => 'Profile photo updated!',
@@ -202,6 +203,9 @@ class AdminController extends Controller
         $payload = $request->input('data');
         if (!is_array($payload)) {
             return response()->json(['message' => 'Invalid section payload'], 422);
+        }
+        if ($problem = \App\Services\SectionValidator::error($section, $payload)) {
+            return response()->json(['message' => $problem, 'errors' => ['data' => [$problem]]], 422);
         }
 
         $site = AmbonsCmsSeeder::ensureSeeded();
@@ -271,19 +275,12 @@ class AdminController extends Controller
             : 'logo';
 
         $request->validate([
-            'file' => ['required', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp,svg,ico'],
+            'file' => ['required', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp,ico'],
         ]);
 
         $file = $request->file('file');
         $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
-        $dir = public_path('uploads/brand');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        $filename = $type . '-' . time() . '.' . $ext;
-        $file->move($dir, $filename);
-        $url = '/uploads/brand/' . $filename;
+        $url = \App\Services\Media::put($file, 'brand', $type . '-' . time() . '.' . $ext, $type !== 'favicon');   // Cloudinary
 
         $site = AmbonsCmsSeeder::ensureSeeded();
         $brand = $site->brand ?? [];
@@ -346,12 +343,12 @@ class AdminController extends Controller
 
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'title' => ['required', 'string', 'max:200'],
-            'slug' => ['nullable', 'string', 'max:180'],
+            'title' => ['required', 'string', 'max:200', new \App\Rules\Plain('title')],
+            'slug' => ['nullable', 'string', 'max:180', 'regex:/^[A-Za-z0-9 _-]*$/'],
             'footer_column' => ['nullable', 'in:legal,company'],
-            'content' => ['required', 'string'],
-            'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string'],
+            'content' => ['required', 'string', 'max:100000'],
+            'meta_title' => ['nullable', 'string', 'max:255', new \App\Rules\Plain('text')],
+            'meta_description' => ['nullable', 'string', 'max:500', new \App\Rules\Plain('text')],
             'show_in_footer' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer'],
@@ -364,7 +361,7 @@ class AdminController extends Controller
             'title' => $data['title'],
             'slug' => $slug,
             'footer_column' => $data['footer_column'] ?? 'legal',
-            'content' => $data['content'],
+            'content' => trim(strip_tags($data['content'])),   // custom pages are plain text (blank line = new paragraph)
             'meta_title' => ($data['meta_title'] ?? '') ?: ($data['title'] . ' | Ambons Systems'),
             'meta_description' => $data['meta_description'] ?? '',
             'show_in_footer' => array_key_exists('show_in_footer', $data) ? (bool) $data['show_in_footer'] : true,

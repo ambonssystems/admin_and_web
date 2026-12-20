@@ -36,10 +36,10 @@ class HomeController extends Controller
     public function storeChat(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'message' => ['required', 'string', 'max:2000'],
+            'message' => ['required', 'string', 'max:2000', new \App\Rules\Plain('text')],
             'history' => ['nullable', 'array', 'max:12'],
             'history.*.role' => ['required_with:history', 'in:user,assistant'],
-            'history.*.content' => ['required_with:history', 'string', 'max:1000'],
+            'history.*.content' => ['required_with:history', 'string', 'max:1000', new \App\Rules\Plain('text')],
         ]);
 
         $userMsg = trim($validated['message']);

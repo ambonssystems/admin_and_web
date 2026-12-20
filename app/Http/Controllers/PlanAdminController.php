@@ -44,7 +44,7 @@ class PlanAdminController extends Controller
     private function savePlan(Plan $plan, Request $request): void
     {
         $d = $request->validate([
-            'name' => ['required', 'string', 'max:120'], 'product' => ['required', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')], 'product' => ['required', 'string', 'max:40', 'regex:/^[a-z0-9_-]+$/'],
             'price' => ['required', 'numeric', 'min:0', 'max:9999999'], 'billing' => ['required', 'in:monthly,yearly'],
             'setup_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'], 'trial_weeks' => ['nullable', 'integer', 'min:0', 'max:52'],
             'is_trial' => ['boolean'], 'is_active' => ['boolean'], 'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'], 'badge' => ['nullable', 'string', 'max:40'],
@@ -105,8 +105,8 @@ class PlanAdminController extends Controller
 
     public function addFeature(Request $request): JsonResponse
     {
-        $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'key' => ['nullable', 'regex:/^[a-z][a-z0-9_]{1,59}$/', 'unique:features,key'],
-            'description' => ['nullable', 'string', 'max:300'], 'type' => ['required', 'in:bool,limit'], 'unit' => ['nullable', 'string', 'max:30']]);
+        $d = $request->validate(['name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')], 'key' => ['nullable', 'regex:/^[a-z][a-z0-9_]{1,59}$/', 'unique:features,key'],
+            'description' => ['nullable', 'string', 'max:300', new \App\Rules\Plain('text')], 'type' => ['required', 'in:bool,limit'], 'unit' => ['nullable', 'string', 'max:30']]);
         Feature::create(['key' => $d['key'] ?? Str::slug($d['name'], '_'), 'name' => $d['name'], 'description' => $d['description'] ?? null, 'type' => $d['type'],
             'unit' => $d['type'] === 'limit' ? ($d['unit'] ?? null) : null, 'sort_order' => (int) Feature::max('sort_order') + 1]);
 
@@ -115,7 +115,7 @@ class PlanAdminController extends Controller
 
     public function updateFeature(Request $request, Feature $feature): JsonResponse
     {
-        $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'description' => ['nullable', 'string', 'max:300'], 'unit' => ['nullable', 'string', 'max:30']]);
+        $d = $request->validate(['name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')], 'description' => ['nullable', 'string', 'max:300', new \App\Rules\Plain('text')], 'unit' => ['nullable', 'string', 'max:30']]);
         $feature->update($d);
 
         return response()->json(['message' => 'Feature saved.'] + $this->overview());
@@ -130,15 +130,12 @@ class PlanAdminController extends Controller
 
     public function savePayment(Request $request): JsonResponse
     {
-        $d = $request->validate(['upi' => ['nullable', 'string', 'max:80'], 'note' => ['nullable', 'string', 'max:600'], 'qr' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+        $d = $request->validate(['upi' => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]{2,}@[A-Za-z0-9]{2,}$/'], 'note' => ['nullable', 'string', 'max:600', new \App\Rules\Plain('text')], 'qr' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
         MarketingSetting::setVal('pay_upi_id', trim($d['upi'] ?? ''), true, 'payments');
         MarketingSetting::setVal('pay_note', trim($d['note'] ?? ''), true, 'payments');
         if ($request->hasFile('qr')) {
-            $dir = public_path('uploads/pay');
-            @mkdir($dir, 0755, true);
-            $name = 'qr-' . time() . '.' . $request->file('qr')->extension();
-            $request->file('qr')->move($dir, $name);
-            MarketingSetting::setVal('pay_qr', '/uploads/pay/' . $name, true, 'payments');
+            $url = \App\Services\Media::put($request->file('qr'), 'pay', 'qr-' . time() . '.' . $request->file('qr')->extension());   // Cloudinary
+            MarketingSetting::setVal('pay_qr', $url, true, 'payments');
         } elseif ($request->boolean('remove_qr')) {
             MarketingSetting::setVal('pay_qr', '', true, 'payments');
         }

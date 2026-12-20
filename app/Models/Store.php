@@ -2,10 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PrivatePhoto;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class Store extends Model
 {
+    use PrivatePhoto;
+
+    protected function pharmacistPhoto(): Attribute
+    {
+        return Attribute::get(fn () => $this->photoUrl('pharmacist_photo', 'pharmacist'));
+    }
+
     protected $guarded = [];
 
     /** Public store ID shown to the owner, e.g. AS-2045. */

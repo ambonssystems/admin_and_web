@@ -18,7 +18,7 @@ class TestUserAdminController extends Controller
     private function rules(?TestUser $u = null): array
     {
         return [
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
             'email' => ['nullable', 'email', 'max:190', Rule::unique('test_users', 'email')->ignore($u?->id), Rule::unique('partners', 'email')],
             'mobile' => ['nullable', 'regex:/^[6-9][0-9]{9}$/', Rule::unique('test_users', 'mobile')->ignore($u?->id), Rule::unique('partners', 'mobile')],
             'type' => ['required', 'in:partner,store'],

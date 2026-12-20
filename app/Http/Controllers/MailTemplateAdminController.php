@@ -71,11 +71,8 @@ class MailTemplateAdminController extends Controller
             return response()->json(['message' => 'Logo removed. The header shows the brand name.'] + $this->payload());
         }
         $request->validate(['logo' => ['required', 'file', 'mimes:png,jpg,jpeg', 'max:1024', 'dimensions:min_width=40,min_height=40']], ['logo.mimes' => 'Use a PNG or JPG logo (email apps do not show SVG).']);
-        $dir = public_path('uploads/mail');
-        @mkdir($dir, 0755, true);
-        $name = 'logo-' . time() . '.' . $request->file('logo')->extension();
-        $request->file('logo')->move($dir, $name);
-        MarketingSetting::setVal(MailTemplate::KEY, json_encode(MailTemplate::clean(['logo' => '/uploads/mail/' . $name] + MailTemplate::saved())), true, 'partner_otp');
+        $url = \App\Services\Media::put($request->file('logo'), 'mail', 'logo-' . time() . '.' . $request->file('logo')->extension());   // Cloudinary
+        MarketingSetting::setVal(MailTemplate::KEY, json_encode(MailTemplate::clean(['logo' => $url] + MailTemplate::saved())), true, 'partner_otp');
 
         return response()->json(['message' => 'Logo updated.'] + $this->payload());
     }

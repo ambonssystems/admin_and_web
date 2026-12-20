@@ -128,7 +128,7 @@ class PartnerAdminController extends Controller
     public function addReason(Request $request): JsonResponse
     {
         if ($r = $this->unauth($request)) return $r;
-        $d = $request->validate(['text' => ['required', 'string', 'max:200']]);
+        $d = $request->validate(['text' => ['required', 'string', 'max:200', new \App\Rules\Plain('text')]]);
         $m = \App\Models\PartnerRejectionReason::create(['text' => trim($d['text']), 'position' => (int) \App\Models\PartnerRejectionReason::max('position') + 1]);
 
         return response()->json(['reason' => $m->only(['id', 'text', 'is_active'])], 201);
@@ -137,7 +137,7 @@ class PartnerAdminController extends Controller
     public function updateReason(Request $request, \App\Models\PartnerRejectionReason $reason): JsonResponse
     {
         if ($r = $this->unauth($request)) return $r;
-        $d = $request->validate(['text' => ['sometimes', 'required', 'string', 'max:200'], 'is_active' => ['sometimes', 'boolean']]);
+        $d = $request->validate(['text' => ['sometimes', 'required', 'string', 'max:200', new \App\Rules\Plain('text')], 'is_active' => ['sometimes', 'boolean']]);
         $reason->update($d);
 
         return response()->json(['reason' => $reason->only(['id', 'text', 'is_active'])]);
@@ -174,7 +174,7 @@ class PartnerAdminController extends Controller
         if ($r = $this->unauth($request)) return $r;
         abort_unless(in_array($decision, ['approve', 'reject'], true), 404);
 
-        $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:1000', new \App\Rules\Plain('text')]]);
 
         $partner->update([
             'status' => $decision === 'approve' ? 'approved' : 'rejected',
@@ -232,17 +232,17 @@ class PartnerAdminController extends Controller
     {
         if ($r = $this->unauth($request)) return $r;
         $d = $request->validate([
-            'length' => ['required', 'in:4,6'],
+            'length' => ['required', 'in:6'],
             'expiry_min' => ['required', 'integer', 'min:1', 'max:60'],
             'resend_seconds' => ['required', 'integer', 'min:15', 'max:600'],
             'max_attempts' => ['required', 'integer', 'min:1', 'max:10'],
             'sender_email' => ['required', 'email', 'max:190'],
-            'sender_name' => ['required', 'string', 'max:80'],
+            'sender_name' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'test_enabled' => ['required', 'boolean'],
             'test_code' => ['nullable', 'string', 'max:6'],
-            'smtp_host' => ['nullable', 'string', 'max:190'],
+            'smtp_host' => ['nullable', 'string', 'max:190', 'regex:/^[A-Za-z0-9.-]+$/'],
             'smtp_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
-            'smtp_username' => ['nullable', 'string', 'max:190'],
+            'smtp_username' => ['nullable', 'string', 'max:190', new \App\Rules\Plain('text')],
             'smtp_password' => ['nullable', 'string', 'max:255'],
             'test_recipient' => ['nullable', 'email', 'max:190'],
         ]);
@@ -266,7 +266,7 @@ class PartnerAdminController extends Controller
     {
         if ($r = $this->unauth($request)) return $r;
         $lock = $request->boolean('lock');
-        $data = $request->validate(['note' => [$lock ? 'required' : 'nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['note' => [$lock ? 'required' : 'nullable', 'string', 'max:1000', new \App\Rules\Plain('text')]]);
         $note = trim((string) ($data['note'] ?? '')) ?: null;
 
         $partner->update($lock
@@ -283,11 +283,11 @@ class PartnerAdminController extends Controller
         if ($r = $this->unauth($request)) return $r;
         $img = ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'];
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
             'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'email' => ['nullable', 'email', 'max:190'],
-            'state' => ['required', 'string', 'max:80'],
-            'district' => ['required', 'string', 'max:80'],
+            'state' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
+            'district' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'km_range' => ['required', 'integer', 'min:1', 'max:1000'],
             'status' => ['required', 'in:pending,approved,rejected'],
             'aadhaar_file' => $img, 'aadhaar_back' => $img, 'dl_file' => $img, 'dl_back' => $img,
@@ -300,7 +300,7 @@ class PartnerAdminController extends Controller
         foreach ($cols as $field => $col) {
             if ($f = $request->file($field)) {
                 if ($partner->{$col}) Storage::disk('local')->delete($partner->{$col});
-                $fill[$col] = $f->store('partner-ids', 'local');
+                $fill[$col] = \App\Services\Media::putPrivate($f, 'partner-ids');
                 $replaced[] = $field;
             }
         }
@@ -333,7 +333,7 @@ class PartnerAdminController extends Controller
         $disk = Storage::disk('local');
 
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $mime = ['pdf' => 'application/pdf', 'png' => 'image/png'][$ext] ?? 'image/jpeg';
+        $mime = ['pdf' => 'application/pdf', 'png' => 'image/png', 'webp' => 'image/webp'][$ext] ?? 'image/jpeg';
 
         return $disk->response($path, 'partner-' . $partner->id . '-' . $doc . '.' . $ext, [
             'Content-Type' => $mime,

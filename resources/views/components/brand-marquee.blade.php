@@ -17,11 +17,11 @@
             <li class="shrink-0">
               @if ($brand->website_url)
                 <a href="{{ $brand->website_url }}" target="_blank" rel="noopener" title="{{ $brand->name }}" class="block px-4 py-2.5 rounded-2xl border border-transparent hover:border-line hover:bg-lav/40 transition-all duration-300">
-                  <img src="{{ $brand->logo_path }}" alt="{{ $brand->name }}" loading="lazy" class="h-10 sm:h-11 w-auto max-w-[180px] object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition-all duration-300">
+                  <img src="{{ $brand->logo_path }}"{!! \App\Services\Media::srcsetAttr($brand->logo_path, 44) !!} alt="{{ $brand->name }}" loading="lazy" class="h-10 sm:h-11 w-auto max-w-[180px] object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition-all duration-300">
                 </a>
               @else
                 <div class="px-4 py-2.5 rounded-2xl border border-transparent hover:border-line hover:bg-lav/40 transition-all duration-300">
-                  <img src="{{ $brand->logo_path }}" alt="{{ $brand->name }}" loading="lazy" class="h-10 sm:h-11 w-auto max-w-[180px] object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition-all duration-300">
+                  <img src="{{ $brand->logo_path }}"{!! \App\Services\Media::srcsetAttr($brand->logo_path, 44) !!} alt="{{ $brand->name }}" loading="lazy" class="h-10 sm:h-11 w-auto max-w-[180px] object-contain grayscale opacity-70 hover:grayscale-0 hover:opacity-100 transition-all duration-300">
                 </div>
               @endif
             </li>

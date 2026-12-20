@@ -63,7 +63,7 @@ HTML;
         $height = max(18, min(72, (int) MarketingSetting::getVal('email_logo_height', '34')));
 
         if ($logoUrl !== '') {
-            $abs = str_starts_with($logoUrl, 'http') ? $logoUrl : url($logoUrl);
+            $abs = str_starts_with($logoUrl, 'http') ? \App\Services\Media::plain($logoUrl) : url($logoUrl);
             $margin = $centered ? 'margin:0 auto;' : '';
             return '<img src="' . e($abs) . '" alt="Ambons Systems" style="height:' . $height . 'px;width:auto;max-width:200px;display:block;' . $margin . 'object-fit:contain;">';
         }

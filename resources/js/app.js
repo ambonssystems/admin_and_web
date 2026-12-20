@@ -18,6 +18,7 @@ import { initCleanLinks } from './cleanlinks';
 import { initModals } from './modal';
 import { initFieldErrors } from './fielderrors';
 import { initAmbonsPlans } from './plans';
+import { initAmbonsCloudinary } from './cloudinary';
 import { initPartnerTerms } from './partnerterms';
 import { initHelpAdmin } from './helpadmin';
 
@@ -37,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAmbonsDemos();
     initAmbonsRejectReasons();
     initAmbonsPlans();
+    initAmbonsCloudinary();
     initPartnerTerms();
     initHelpAdmin();
     initAmbonsWebsite();

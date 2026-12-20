@@ -54,10 +54,28 @@ class DemoServeController extends Controller
     {
         $s = $tenant ?? \App\Services\DemoStore::sync();
         $features = $s?->plan?->featureMap() ?? [];
-        $json = json_encode(['plan' => $s?->plan?->name, 'features' => $features, 'photo' => $s?->store_photo], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+        $json = json_encode(['plan' => $s?->plan?->name, 'features' => $features, 'photo' => $s?->store_photo, 'pharmacist' => $this->pharmacist($s)], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
         $tag = '<script id="store-profile" type="application/json">' . $json . '</script>';
 
-        return preg_match('#</head>#i', $html) ? preg_replace('#</head>#i', $tag . '</head>', $html, 1) : $html;
+        $html = preg_match('#</head>#i', $html) ? preg_replace('#</head>#i', $tag . '</head>', $html, 1) : $html;
+
+        return preg_match('#</body>#i', $html) ? preg_replace_callback('#</body>#i', fn () => $this->pharmacistBlock($this->pharmacist($s)) . '</body>', $html, 1) : $html;
+    }
+
+    private function pharmacist(?Store $s): ?array
+    {
+        return $s && $s->pharmacist_name && $s->pharmacist_photo ? ['name' => $s->pharmacist_name, 'reg_no' => $s->pharmacist_reg_no, 'photo' => $s->pharmacist_photo] : null;
+    }
+
+    /** FSDA: the registered pharmacist's photo, name and registration number are shown on the store's public site. */
+    private function pharmacistBlock(?array $p): string
+    {
+        if (!$p) return '';
+
+        return '<section id="store-pharmacist" style="display:flex;align-items:center;justify-content:center;gap:14px;padding:18px 16px;font:14px/1.4 system-ui,sans-serif;color:inherit">'
+            . '<img src="' . e($p['photo']) . '" alt="' . e($p['name']) . '" width="56" height="56" loading="lazy" style="width:56px;height:56px;border-radius:50%;object-fit:cover">'
+            . '<span><span style="display:block;opacity:.65;font-size:12px">Registered pharmacist</span>' . e($p['name'])
+            . ($p['reg_no'] ? '<span style="display:block;opacity:.65;font-size:12px">Reg. no. ' . e($p['reg_no']) . '</span>' : '') . '</span></section>';
     }
 
     private function legacyRoot(): ?string

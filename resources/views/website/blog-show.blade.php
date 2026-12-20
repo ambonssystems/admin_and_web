@@ -60,7 +60,7 @@
 
   <div id="publicBlogBody" class="blog-prose pt-5 border-t border-line">
     @if ($isHtml)
-      {!! $blog->content !!}
+      {!! \App\Services\HtmlSanitizer::clean($blog->content, true) !!}
     @else
       @foreach (preg_split('/\R{2,}/', trim($blog->content)) as $para)
         <p>{{ $para }}</p>

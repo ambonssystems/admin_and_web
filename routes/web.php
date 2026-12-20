@@ -43,6 +43,7 @@ Route::post('/signup/store/code', [\App\Http\Controllers\StoreSignupController::
 Route::post('/signup/store/verify', [\App\Http\Controllers\StoreSignupController::class, 'verifyOtp'])->middleware('throttle:30,60');
 Route::post('/signup/store', [\App\Http\Controllers\StoreSignupController::class, 'store'])->middleware('throttle:10,1');
 Route::get('/store/dashboard', [\App\Http\Controllers\StoreDashboardController::class, 'show'])->name('store.dashboard');
+Route::get('/media/person/{kind}/{id}', [\App\Http\Controllers\PersonPhotoController::class, 'show'])->whereNumber('id')->whereIn('kind', ['pharmacist', 'review', 'admin'])->name('person.photo');
 Route::get('/store/setup', [\App\Http\Controllers\StoreSetupController::class, 'show'])->name('store.setup');
 Route::post('/store/setup', [\App\Http\Controllers\StoreSetupController::class, 'save'])->middleware('throttle:20,1');
 Route::get('/store/help/slots', [\App\Http\Controllers\StoreSetupController::class, 'slots']);
@@ -103,6 +104,9 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::post('/plan-features', [\App\Http\Controllers\PlanAdminController::class, 'addFeature']);
     Route::put('/plan-features/{feature}', [\App\Http\Controllers\PlanAdminController::class, 'updateFeature'])->whereNumber('feature');
     Route::delete('/plan-features/{feature}', [\App\Http\Controllers\PlanAdminController::class, 'deleteFeature'])->whereNumber('feature');
+    Route::get('/cloudinary', [\App\Http\Controllers\CloudinaryAdminController::class, 'show']);
+    Route::put('/cloudinary', [\App\Http\Controllers\CloudinaryAdminController::class, 'save']);
+    Route::post('/cloudinary/test', [\App\Http\Controllers\CloudinaryAdminController::class, 'test']);
     Route::post('/plan-payment', [\App\Http\Controllers\PlanAdminController::class, 'savePayment']);
     Route::post('/plan-stores/{store}/{action}', [\App\Http\Controllers\PlanAdminController::class, 'storeAction'])->whereNumber('store')->whereIn('action', ['paid', 'approve', 'reject']);
     Route::get('/partners/mail-template', [\App\Http\Controllers\MailTemplateAdminController::class, 'show']);

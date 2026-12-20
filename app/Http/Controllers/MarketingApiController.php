@@ -368,12 +368,12 @@ class MarketingApiController extends Controller
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'page_key' => ['required', 'string', 'max:80'],
-            'page_path' => ['required', 'string', 'max:255'],
-            'meta_title' => ['required', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string'],
-            'og_image' => ['nullable', 'string', 'max:500'],
-            'canonical_url' => ['nullable', 'string', 'max:500'],
+            'page_key' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'page_path' => ['required', 'string', 'max:255', 'regex:#^/[A-Za-z0-9._~/%-]*$#'],
+            'meta_title' => ['required', 'string', 'max:255', new \App\Rules\Plain('text')],
+            'meta_description' => ['nullable', 'string', 'max:500', new \App\Rules\Plain('text')],
+            'og_image' => ['nullable', 'string', 'max:500', 'regex:#^(https?://|/)[^\s"\'<>]*$#'],
+            'canonical_url' => ['nullable', 'url', 'max:500'],
         ]);
 
         $page = !empty($data['id'])
@@ -397,13 +397,13 @@ class MarketingApiController extends Controller
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'city' => ['required', 'string', 'max:100'],
-            'industry' => ['required', 'string', 'max:120'],
+            'city' => ['required', 'string', 'max:100', new \App\Rules\Plain('title')],
+            'industry' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
             'slug' => ['nullable', 'string', 'max:180'],
-            'headline' => ['required', 'string', 'max:255'],
-            'subheadline' => ['nullable', 'string'],
-            'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string'],
+            'headline' => ['required', 'string', 'max:255', new \App\Rules\Plain('text')],
+            'subheadline' => ['nullable', 'string', 'max:1000', new \App\Rules\Plain('text')],
+            'meta_title' => ['nullable', 'string', 'max:255', new \App\Rules\Plain('text')],
+            'meta_description' => ['nullable', 'string', 'max:500', new \App\Rules\Plain('text')],
             'highlights' => ['nullable', 'array'],
             'status' => ['nullable', 'in:draft,published'],
         ]);
@@ -462,23 +462,21 @@ class MarketingApiController extends Controller
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255', new \App\Rules\Plain('text')],
             'slug' => ['nullable', 'string', 'max:180'],
-            'category' => ['nullable', 'string', 'max:80'],
-            'excerpt' => ['nullable', 'string'],
+            'category' => ['nullable', 'string', 'max:80', new \App\Rules\Plain('title')],
+            'excerpt' => ['nullable', 'string', 'max:1000', new \App\Rules\Plain('text')],
             'content' => ['required', 'string'],
-            'featured_image' => ['nullable', 'string', 'max:500'],
-            'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string'],
+            'featured_image' => ['nullable', 'string', 'max:500', 'regex:#^(https?://|/)[^\s"\'<>]*$#'],
+            'meta_title' => ['nullable', 'string', 'max:255', new \App\Rules\Plain('text')],
+            'meta_description' => ['nullable', 'string', 'max:500', new \App\Rules\Plain('text')],
             'faq_json' => ['nullable', 'array'],
             'status' => ['required', 'in:draft,published'],
         ]);
 
         $blog = !empty($data['id']) ? Blog::findOrFail($data['id']) : new Blog();
         $slug = Str::slug(($data['slug'] ?? '') ?: $data['title']);
-        $cleanHtml = preg_replace('/<\s*(script|iframe|object|embed|style)[^>]*>.*?<\s*\/\s*\1\s*>/is', '', $data['content']) ?? $data['content'];
-        $cleanHtml = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $cleanHtml) ?? $cleanHtml;
-        $cleanHtml = preg_replace('/javascript\s*:/i', '', $cleanHtml) ?? $cleanHtml;
+        $cleanHtml = \App\Services\HtmlSanitizer::clean($data['content'], true);   // allow-list: no scripts, no event handlers, safe links and images only
         $blog->fill([
             'title' => $data['title'],
             'slug' => $slug,
@@ -508,21 +506,15 @@ class MarketingApiController extends Controller
         if ($err = $this->requireAuth($request)) return $err;
 
         $request->validate([
-            'image' => ['required', 'file', 'max:5120', 'mimes:png,jpg,jpeg,webp,gif,svg'],
+            'image' => ['required', 'file', 'max:5120', 'mimes:png,jpg,jpeg,webp,gif'],
         ]);
 
         $file = $request->file('image');
         $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
-        $dir = public_path('uploads/blogs');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        $filename = 'blog-' . time() . '-' . Str::random(5) . '.' . $ext;
-        $file->move($dir, $filename);
+        $url = \App\Services\Media::put($file, 'blogs', 'blog-' . time() . '-' . Str::random(5) . '.' . $ext);   // Cloudinary
 
         return response()->json([
-            'url' => '/uploads/blogs/' . $filename,
+            'url' => $url,
             'message' => 'Image uploaded',
         ]);
     }
@@ -547,8 +539,8 @@ class MarketingApiController extends Controller
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'name' => ['required', 'string', 'max:120'],
-            'category' => ['nullable', 'string', 'max:60'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
+            'category' => ['nullable', 'string', 'max:60', new \App\Rules\Plain('title')],
             'body' => ['required', 'string'],
         ]);
 
@@ -591,7 +583,7 @@ class MarketingApiController extends Controller
 
         $autoReplies = WhatsappAutoReply::orderBy('sort_order')->orderBy('id')->get();
         $botEnabled = MarketingSetting::getVal('wa_bot_247_enabled', '1') === '1';
-        $verifyToken = MarketingSetting::getVal('wa_verify_token', 'ambons_wa_247_verify');
+        $verifyToken = (string) config('services.whatsapp.verify_token');   // set in .env (WHATSAPP_VERIFY_TOKEN)
         $cloudConnected = trim((string) MarketingSetting::getVal('wa_phone_number_id', '')) !== ''
             && trim((string) MarketingSetting::getVal('wa_access_token', '')) !== '';
 
@@ -623,7 +615,7 @@ class MarketingApiController extends Controller
     {
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
+            'body' => ['required', 'string', 'max:2000', new \App\Rules\Plain('text')],
         ]);
 
         $msg = WhatsappCloudService::sendText($conversation, trim($data['body']), 'admin');
@@ -639,9 +631,9 @@ class MarketingApiController extends Controller
     {
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
-            'phone' => ['required', 'string', 'max:32'],
-            'contact_name' => ['nullable', 'string', 'max:160'],
-            'message' => ['nullable', 'string', 'max:2000'],
+            'phone' => ['required', 'string', 'regex:/^[0-9+() -]{6,32}$/'],
+            'contact_name' => ['nullable', 'string', 'max:160', new \App\Rules\Plain('name')],
+            'message' => ['nullable', 'string', 'max:2000', new \App\Rules\Plain('text')],
         ]);
 
         $phone = WhatsappCloudService::normalizePhone($data['phone']);
@@ -735,8 +727,8 @@ class MarketingApiController extends Controller
     {
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
-            'keyword' => ['required', 'string', 'max:160'],
-            'reply_text' => ['required', 'string', 'max:2000'],
+            'keyword' => ['required', 'string', 'max:160', new \App\Rules\Plain('text')],
+            'reply_text' => ['required', 'string', 'max:2000', new \App\Rules\Plain('text')],
         ]);
 
         $rule = WhatsappAutoReply::create([
@@ -804,19 +796,12 @@ class MarketingApiController extends Controller
     {
         if ($err = $this->requireAuth($request)) return $err;
         $request->validate([
-            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:3072'],
+            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:3072'],
         ]);
 
         $file = $request->file('logo');
         $ext = strtolower($file->getClientOriginalExtension());
-        $dir = public_path('uploads/email');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        $filename = 'email-logo-' . time() . '-' . Str::random(4) . '.' . $ext;
-        $file->move($dir, $filename);
-        $url = '/uploads/email/' . $filename;
+        $url = \App\Services\Media::put($file, 'email', 'email-logo-' . time() . '-' . Str::random(4) . '.' . $ext);   // Cloudinary
 
         MarketingSetting::setVal('email_logo_url', $url, true, 'email');
 
@@ -853,7 +838,7 @@ class MarketingApiController extends Controller
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
             'to_email' => ['required', 'email', 'max:190'],
-            'subject' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:255', new \App\Rules\Plain('text')],
             'body_html' => ['required', 'string'],
             'include_header' => ['nullable', 'boolean'],
             'include_signature' => ['nullable', 'boolean'],
@@ -1018,9 +1003,9 @@ class MarketingApiController extends Controller
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'name' => ['required', 'string', 'max:120'],
-            'category' => ['nullable', 'string', 'max:60'],
-            'subject' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
+            'category' => ['nullable', 'string', 'max:60', new \App\Rules\Plain('title')],
+            'subject' => ['required', 'string', 'max:255', new \App\Rules\Plain('text')],
             'html_body' => ['required', 'string'],
             'include_header' => ['nullable', 'boolean'],
             'include_signature' => ['nullable', 'boolean'],
@@ -1052,9 +1037,9 @@ class MarketingApiController extends Controller
     {
         if ($err = $this->requireAuth($request)) return $err;
         $data = $request->validate([
-            'name' => ['nullable', 'string', 'max:120'],
+            'name' => ['nullable', 'string', 'max:120', new \App\Rules\Plain('name')],
             'email' => ['required', 'email', 'max:190'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'regex:/^[0-9+() -]{6,30}$/'],
         ]);
 
         $sub = EmailSubscriber::updateOrCreate(
@@ -1111,11 +1096,11 @@ class MarketingApiController extends Controller
 
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'name' => ['required', 'string', 'max:120'],
-            'website_url' => ['nullable', 'string', 'max:500'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
+            'website_url' => ['nullable', 'url', 'max:500'],
             'sort_order' => ['nullable', 'integer'],
             'is_active' => ['nullable'],
-            'logo' => ['nullable', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp,svg'],
+            'logo' => ['nullable', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp'],
         ]);
 
         $brand = !empty($data['id']) ? BrandLogo::findOrFail($data['id']) : new BrandLogo();
@@ -1124,11 +1109,7 @@ class MarketingApiController extends Controller
         if ($request->hasFile('logo')) {
             $file = $request->file('logo');
             $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
-            $dir = public_path('uploads/brands');
-            if (!is_dir($dir)) mkdir($dir, 0755, true);
-            $filename = Str::slug($data['name']) . '-' . time() . '.' . $ext;
-            $file->move($dir, $filename);
-            $logoPath = '/uploads/brands/' . $filename;
+            $logoPath = \App\Services\Media::put($file, 'brands', Str::slug($data['name']) . '-' . time() . '.' . $ext);   // Cloudinary
         } elseif ($logoPath === '') {
             // Generate clean SVG badge if user added brand without uploading file
             $dir = public_path('uploads/brands');
@@ -1191,26 +1172,22 @@ class MarketingApiController extends Controller
 
         $data = $request->validate([
             'id' => ['nullable', 'integer'],
-            'client_name' => ['required', 'string', 'max:120'],
-            'business_name' => ['required', 'string', 'max:180'],
-            'industry' => ['required', 'string', 'max:80'],
+            'client_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
+            'business_name' => ['required', 'string', 'max:180', new \App\Rules\Plain('title')],
+            'industry' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'review_text' => ['required', 'string', 'max:1000'],
+            'review_text' => ['required', 'string', 'max:1000', new \App\Rules\Plain('text')],
             'is_active' => ['nullable'],
             'avatar' => ['nullable', 'file', 'max:2048', 'mimes:png,jpg,jpeg,webp'],
         ]);
 
         $review = !empty($data['id']) ? Review::findOrFail($data['id']) : new Review();
-        $avatarPath = $review->avatar_path;
+        $avatarPath = $review->getRawOriginal('avatar_path');
 
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
             $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
-            $dir = public_path('uploads/avatars');
-            if (!is_dir($dir)) mkdir($dir, 0755, true);
-            $filename = Str::slug($data['client_name']) . '-' . time() . '.' . $ext;
-            $file->move($dir, $filename);
-            $avatarPath = '/uploads/avatars/' . $filename;
+            $avatarPath = \App\Services\Media::putPrivate($file, 'people/reviews', Str::slug($data['client_name']) . '-' . time() . '.' . $ext);   // private, not Cloudinary
         }
 
         $review->fill([

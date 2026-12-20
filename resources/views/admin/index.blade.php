@@ -14,7 +14,8 @@
 <body class="bg-lav/50 text-ink font-body antialiased min-h-screen">
 
     {{-- LOGIN VIEW (Zero-reload AJAX) --}}
-    <section id="admLogin" @class(['relative overflow-hidden min-h-screen flex flex-col bg-paper p-4 sm:p-6 [--art-h:clamp(190px,38svh,340px)]', 'hidden' => $authenticated])>
+    @unless ($authenticated)
+    <section id="admLogin" @class(['relative overflow-hidden min-h-screen flex flex-col bg-paper p-4 sm:p-6 [--art-h:clamp(190px,38svh,340px)]'])>
         <x-login-art />
         <div class="relative z-10 flex-1 grid place-items-center py-6 px-2 pb-[var(--art-h)]">
             <form id="admLoginForm" data-art-card autocomplete="off" class="w-full max-w-[400px] rounded-[28px] border border-line bg-paper p-7 sm:p-8 shadow-sm grid gap-4">
@@ -49,9 +50,11 @@
             </form>
         </div>
     </section>
+    @endunless
 
     {{-- ADMIN SHELL (Main Tab: Ambons ONLY — clean & uncluttered) --}}
-    <div id="admShell" @class(['md:grid md:grid-cols-[248px_minmax(0,1fr)] min-h-screen', 'hidden' => !$authenticated])>
+    @if ($authenticated)
+    <div id="admShell" @class(['md:grid md:grid-cols-[248px_minmax(0,1fr)] min-h-screen'])>
         {{-- Desktop Left Sidebar (hidden on mobile < md) --}}
         <aside class="hidden md:flex flex-col sticky top-4 h-[calc(100vh-32px)] ml-4 my-4 rounded-[26px] border border-line bg-paper p-4 gap-2 shadow-xs">
             <a href="/admin" id="admSideBrand" class="px-2.5 pt-1 pb-4 border-b border-line">
@@ -208,7 +211,7 @@
                                     <span class="text-xs text-mute text-center">Using text wordmark (PNG / SVG / WebP)</span>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                                    <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
                                     <x-admin-button id="uploadLogoBtn" variant="primary" icon="upload-01" class="!min-h-[38px] !px-3.5 text-xs">Upload Logo</x-admin-button>
                                 </div>
                                 <div class="mt-auto pt-2 border-t border-line/70 space-y-1.5">
@@ -233,7 +236,7 @@
                                     <span class="text-xs text-footerink/60 text-center">Falls back to main logo if empty</span>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="file" id="footerLogoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                                    <input type="file" id="footerLogoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
                                     <x-admin-button id="uploadFooterLogoBtn" variant="primary" icon="upload-01" class="!min-h-[38px] !px-3.5 text-xs">Upload Footer Logo</x-admin-button>
                                 </div>
                                 <div class="mt-auto pt-2 border-t border-line/70 space-y-1.5">
@@ -258,7 +261,7 @@
                                     <span class="text-xs text-mute text-center">Using the text Ambons Systems</span>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="file" id="loginLogoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                                    <input type="file" id="loginLogoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
                                     <x-admin-button id="uploadLoginLogoBtn" variant="primary" class="!min-h-[38px] !px-3.5 text-xs">Upload Login Logo</x-admin-button>
                                 </div>
                                 <div class="mt-auto pt-2 border-t border-line/70 space-y-1.5">
@@ -268,7 +271,7 @@
                                         <x-admin-button id="saveLoginLogoMobBtn" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button>
                                     </div>
                                     <div id="loginLogoMobPreview" class="rounded-lg border border-line bg-paper px-3 py-2 flex items-center min-h-[40px]" aria-label="Preview"></div>
-                                    <p class="text-[11px] text-mute">Used on every login and sign up page. SVG, or PNG at 2x.</p>
+                                    <p class="text-[11px] text-mute">Used on every login and sign up page. PNG at 2x.</p>
                                 </div>
                             </div>
 
@@ -282,7 +285,7 @@
                                     <span class="text-xs text-mute text-center">No custom favicon uploaded yet</span>
                                 </div>
                                 <div class="flex items-center gap-2 mt-auto">
-                                    <input type="file" id="faviconFileInput" accept=".ico,image/x-icon,image/png,image/svg+xml,image/webp" hidden>
+                                    <input type="file" id="faviconFileInput" accept=".ico,image/x-icon,image/png,image/webp" hidden>
                                     <x-admin-button id="uploadFaviconBtn" variant="primary" class="!min-h-[38px] !px-3.5 text-xs">Upload Favicon</x-admin-button>
                                 </div>
                                 <p class="text-[11px] text-mute pt-2 border-t border-line/70">ICO, PNG, SVG (32×32 or 64×64)</p>
@@ -306,6 +309,22 @@
                             </div>
                         </x-admin-card>
                     </div>
+                    <x-admin-card id="cldCard" title="Cloudinary" subtitle="Logos, favicon, banners and other site images are stored on Cloudinary in their original size. ID documents and people's photos always stay on our server.">
+                        <x-slot:header>
+                            <span id="cldState" class="text-xs text-mute"></span>
+                        </x-slot:header>
+                        <form id="cldForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4" autocomplete="off">
+                            <label class="grid gap-1 text-xs font-medium text-mute"><span>Cloud name</span><input id="cldCloud" maxlength="80" class="h-[42px] rounded-xl bg-lav/40 px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-blue/40 w-full"></label>
+                            <label class="grid gap-1 text-xs font-medium text-mute"><span>Folder</span><input id="cldFolder" maxlength="60" placeholder="ambons" class="h-[42px] rounded-xl bg-lav/40 px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-blue/40 w-full"></label>
+                            <label class="grid gap-1 text-xs font-medium text-mute"><span>API key</span><input id="cldKey" maxlength="80" class="h-[42px] rounded-xl bg-lav/40 px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-blue/40 w-full"></label>
+                            <label class="grid gap-1 text-xs font-medium text-mute"><span>API secret</span><input id="cldSecret" type="password" maxlength="120" autocomplete="new-password" class="h-[42px] rounded-xl bg-lav/40 px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-blue/40 w-full"></label>
+                            <p id="cldMsg" class="sm:col-span-2 text-xs text-mute min-h-[16px]" role="status"></p>
+                            <div class="sm:col-span-2 flex flex-wrap justify-end gap-2">
+                                <x-admin-button id="cldTest" class="!min-h-[38px] !px-4 text-xs">Test connection</x-admin-button>
+                                <x-admin-button id="cldSave" variant="primary" class="!min-h-[38px] !px-4 text-xs">Save</x-admin-button>
+                            </div>
+                        </form>
+                    </x-admin-card>
                     <x-admin-card title="Header &amp; Brand Identity" subtitle="Wordmark, navigation labels and top CTA button">
                         <form id="formBrand" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl bg-lav/40 px-3.5 py-3">
@@ -790,7 +809,7 @@
         <div id="otpErr" class="hidden mb-3 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
         <div class="grid sm:grid-cols-2 gap-4">
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Code length</span>
-                <select id="otpLength" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="4">4 digits</option><option value="6">6 digits</option></select></label>
+                <select id="otpLength" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="6">6 digits</option></select></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Expiry (minutes)</span><input id="otpExpiry" type="number" min="1" max="60" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Resend wait (seconds)</span><input id="otpResend" type="number" min="15" max="600" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Max wrong attempts</span><input id="otpAttempts" type="number" min="1" max="10" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
@@ -1102,6 +1121,7 @@
             </div>
         </nav>
     </div>
+    @endif
 
     {{-- Toast --}}
     <div id="admToast" hidden role="status" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-50 bg-ink text-paper px-4 py-2.5 rounded-full shadow-xl text-sm font-semibold flex items-center gap-2 max-w-[calc(100vw-32px)]">
@@ -1112,7 +1132,7 @@
     <script>
         window.__AMBONS_ADMIN__ = {
             authenticated: @json($authenticated),
-            site: @json($site),
+            site: @json($authenticated ? $site : null),   // visitors never receive the CMS payload
         };
     </script>
 </body>

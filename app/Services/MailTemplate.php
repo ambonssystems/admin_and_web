@@ -116,12 +116,13 @@ class MailTemplate
     {
         $site = (string) (SiteContent::first()?->brand['logo_url'] ?? '');
         foreach ([$t['logo'] ?? '', $site] as $path) {
-            if ($path === '' || str_starts_with($path, 'http') || !is_file($file = public_path(ltrim($path, '/')))) continue;
-            [$w, $h] = @getimagesize($file) ?: [0, 0];
+            $remote = str_starts_with($path, 'http');   // Cloudinary logo: size read once, then cached
+            if ($path === '' || (!$remote && !is_file($file = public_path(ltrim($path, '/'))))) continue;
+            [$w, $h] = $remote ? \Illuminate\Support\Facades\Cache::remember('logo-size:' . md5($path), 86400, fn () => @getimagesize(\App\Services\Media::plain($path)) ?: [0, 0]) : (@getimagesize($file) ?: [0, 0]);
             if (!$w || !$h) continue;
             $base = rtrim(self::$previewBase ?: (string) config('app.url'), '/');
 
-            return [self::$tokens ? '{{logo_url}}' : $base . $path, (int) round($w * 40 / $h), 40];
+            return [self::$tokens ? '{{logo_url}}' : ($remote ? \App\Services\Media::plain($path) : $base . $path), (int) round($w * 40 / $h), 40];
         }
 
         return null;

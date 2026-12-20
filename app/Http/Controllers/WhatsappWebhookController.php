@@ -21,9 +21,9 @@ class WhatsappWebhookController extends Controller
         $token = $request->query('hub_verify_token', $request->query('hub.verify_token'));
         $challenge = $request->query('hub_challenge', $request->query('hub.challenge'));
 
-        $expected = MarketingSetting::getVal('wa_verify_token', 'ambons_wa_247_verify');
+        $expected = (string) config('services.whatsapp.verify_token');   // .env only; empty = handshake closed
 
-        if ($mode === 'subscribe' && $token && hash_equals((string) $expected, (string) $token)) {
+        if ($expected !== '' && $mode === 'subscribe' && $token && hash_equals($expected, (string) $token)) {
             return response((string) $challenge, 200)->header('Content-Type', 'text/plain');
         }
 
@@ -35,6 +35,13 @@ class WhatsappWebhookController extends Controller
      */
     public function receive(Request $request): JsonResponse
     {
+        // Meta signs every delivery: X-Hub-Signature-256 = sha256 HMAC of the raw body with the app secret. No secret or a wrong signature = rejected.
+        $secret = (string) config('services.whatsapp.app_secret');
+        $given = (string) $request->header('X-Hub-Signature-256');
+        if ($secret === '' || !hash_equals('sha256=' . hash_hmac('sha256', $request->getContent(), $secret), $given)) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
         $payload = $request->all();
         $processed = 0;
 

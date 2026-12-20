@@ -29,7 +29,7 @@ class AmbonsCmsTest extends TestCase
     {
         $res = $this->get('/');
         $res->assertOk();
-        $res->assertSee('Software, engineered for your business.');
+        $res->assertSee(AmbonsCmsSeeder::defaults()['hero']['headline']);
         $res->assertSee('What we build');
         $res->assertSee('How a project goes');
         $res->assertSee('Tell us what your business needs.');
@@ -46,8 +46,12 @@ class AmbonsCmsTest extends TestCase
     {
         $admin = $this->get('/admin');
         $admin->assertOk();
-        $admin->assertSee('https://use.hugeicons.com/font/icons.css', false);
-        $admin->assertSee('fixed bottom-0 inset-x-0 z-50 md:hidden', false);
+        $admin->assertSee('/fonts/hgi.css', false);
+        // Visitors get the login form only: no admin screen in the page, no CMS payload
+        $admin->assertSee('admLoginForm', false);
+        $admin->assertDontSee('id="admShell"', false);
+        $admin->assertDontSee('fixed bottom-0 inset-x-0 z-50 md:hidden', false);
+        $admin->assertSee('site: null', false);
 
         // Unauthenticated API blocked
         $this->getJson('/api/admin/content')->assertStatus(401);
@@ -86,7 +90,7 @@ class AmbonsCmsTest extends TestCase
         $theme['blue'] = '#0f766e';
         $theme['ink'] = '#111827';
         $this->putJson('/api/admin/content/theme', ['data' => $theme])->assertOk();
-        $this->get('/')->assertOk()->assertSee('--blue: #0f766e !important;', false)->assertSee('--ink: #111827 !important;', false);
+        $this->get('/')->assertOk()->assertSee('--blue:#0f766e;', false)->assertSee('--ink:light-dark(#111827,', false);
     }
 
     public function test_marketing_module_all_seven_subtabs_and_public_routes(): void
@@ -182,7 +186,7 @@ class AmbonsCmsTest extends TestCase
         $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
 
         // Upload inline/cover image via AJAX endpoint
-        $fakeImg = \Illuminate\Http\UploadedFile::fake()->create('demo.svg', 1, 'image/svg+xml');
+        $fakeImg = \Illuminate\Http\UploadedFile::fake()->image('demo.png', 40, 40);
         $upload = $this->post('/api/admin/marketing/blogs/upload-image', ['image' => $fakeImg], ['Accept' => 'application/json'])
             ->assertOk();
         $imgUrl = $upload->json('url');
@@ -221,13 +225,14 @@ class AmbonsCmsTest extends TestCase
 
     public function test_whatsapp_247_webhook_live_inbox_and_reply(): void
     {
+        config(['services.whatsapp.verify_token' => 'test-verify', 'services.whatsapp.app_secret' => 'test-secret']);
         // 1. Meta Webhook 24/7 verification handshake (unauthenticated)
-        $this->get('/api/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=ambons_wa_247_verify&hub.challenge=CHALLENGE_OK')
+        $this->get('/api/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=test-verify&hub.challenge=CHALLENGE_OK')
             ->assertOk()
             ->assertSee('CHALLENGE_OK');
 
         // 2. Inbound message hits 24/7 webhook -> saved + 24/7 bot auto-replies
-        $this->postJson('/api/webhook/whatsapp', [
+        $body = json_encode([
             'entry' => [[
                 'changes' => [[
                     'value' => [
@@ -236,7 +241,9 @@ class AmbonsCmsTest extends TestCase
                     ],
                 ]],
             ]],
-        ])->assertOk()->assertJsonPath('processed', 1);
+        ]);
+        $this->call('POST', '/api/webhook/whatsapp', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_HUB_SIGNATURE_256' => 'sha256=' . hash_hmac('sha256', $body, 'test-secret')], $body)
+            ->assertOk()->assertJsonPath('processed', 1);
 
         // 3. Admin logs in, sees live inbox + 24/7 bot reply, and sends manual reply
         $this->postJson('/api/admin/login', ['email' => $this->adminEmail, 'password' => $this->adminPass])->assertOk();
@@ -377,7 +384,8 @@ class AmbonsCmsTest extends TestCase
             ->assertJsonPath('terminal_enabled', false);
 
         // 4. Real Email Inbox webhook + inbox list + direct reply
-        $this->postJson('/api/webhook/email', [
+        \App\Models\MarketingSetting::setVal('inbound_email_secret', 'mail-secret', true, 'email');
+        $this->postJson('/api/webhook/email?secret=mail-secret', [
             'from_name' => 'Test Client',
             'from_email' => 'client@testbiz.in',
             'subject' => 'Website Inquiry',

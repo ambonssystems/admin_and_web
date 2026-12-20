@@ -50,7 +50,7 @@ class StoreDashboardController extends Controller
     {
         $s = $this->store($request);
         abort_unless($s, 403);
-        $d = $request->validate(['drug_licence_no' => ['required', 'string', 'max:40'], 'subdomain' => ['required', 'string', 'max:40']]);
+        $d = $request->validate(['drug_licence_no' => ['required', 'string', 'regex:/^[A-Za-z0-9\/\-. ]{5,40}$/'], 'subdomain' => ['required', 'string', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/i']]);
         $e = StoreLifecycle::startTrial($s, $d['drug_licence_no'], $d['subdomain']);
 
         return back()->with($e ? 'error' : 'notice', $e ?: 'Your free trial has started.')->withInput();

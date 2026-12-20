@@ -24,11 +24,11 @@ class PartnerController extends Controller
     private function identity(Request $request): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
             'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'email' => ['required', 'email:rfc', 'max:190'],
-            'state' => ['required', 'string', 'max:80'],
-            'district' => ['required', 'string', 'max:80'],
+            'state' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
+            'district' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'km_range' => ['required', 'integer', 'min:1', 'max:1000'],
         ], ['mobile.regex' => 'Enter a valid 10-digit Indian mobile number.', 'email.email' => 'Enter a valid email address.']);
         $data['email'] = strtolower(trim($data['email']));
@@ -67,10 +67,10 @@ class PartnerController extends Controller
         $request->validate(['otp_token' => ['required', 'string', 'max:64']], ['otp_token.required' => 'Please verify your email first.']);
         $ident = $this->identity($request);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
             'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
-            'state' => ['required', 'string', 'max:80'],
-            'district' => ['required', 'string', 'max:80'],
+            'state' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
+            'district' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'km_range' => ['required', 'integer', 'min:1', 'max:1000'],
             'email' => ['required', 'email'],
             'accept_terms' => ['accepted'],
@@ -104,12 +104,12 @@ class PartnerController extends Controller
 
         // "local" disk = storage/app/private — not web-accessible.
         $file = $request->file('aadhaar_file');
-        $path = $file->store('partner-ids', 'local');
+        $path = \App\Services\Media::putPrivate($file, 'partner-ids');
         $dl = $request->file('dl_file');
-        $dlPath = $dl?->store('partner-ids', 'local');
-        $aadhaarBack = $request->file('aadhaar_back')->store('partner-ids', 'local');
-        $dlBack = $request->file('dl_back')?->store('partner-ids', 'local');
-        $selfiePath = $request->file('selfie_file')->store('partner-ids', 'local');
+        $dlPath = $dl ? \App\Services\Media::putPrivate($dl, 'partner-ids') : null;
+        $aadhaarBack = \App\Services\Media::putPrivate($request->file('aadhaar_back'), 'partner-ids');
+        $dlBack = ($b = $request->file('dl_back')) ? \App\Services\Media::putPrivate($b, 'partner-ids') : null;
+        $selfiePath = \App\Services\Media::putPrivate($request->file('selfie_file'), 'partner-ids');
 
         $partner = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $data, $ident, $path, $file, $selfiePath, $aadhaarBack, $dlBack, $dlPath, $dl) {
         $partner = Partner::create([

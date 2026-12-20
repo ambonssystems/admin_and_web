@@ -19,6 +19,25 @@ class SecurityHeaders
         // The partner form needs live camera (selfie) and location; everything else stays blocked.
         $response->headers->set('Permissions-Policy', $request->is('become-a-partner') ? 'camera=(self), microphone=(), geolocation=(self)' : 'camera=(), microphone=(), geolocation=()');
 
+        // Scripts only from this site and the analytics hosts; no plugins, no foreign frames or form targets. Uploaded demo sites bring their own stricter sandbox CSP.
+        if (!$response->headers->has('Content-Security-Policy')) {
+            $dev = app()->environment('local') ? ' http://localhost:* http://127.0.0.1:* http://[::1]:* ws://localhost:*' : '';
+            $response->headers->set('Content-Security-Policy', implode('; ', [
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://www.google-analytics.com" . $dev,
+                "style-src 'self' 'unsafe-inline'" . $dev,
+                "img-src 'self' data: blob: https:",
+                "font-src 'self' data:",
+                "connect-src 'self' https:" . $dev,
+                "media-src 'self' blob: https:",
+                "frame-src 'self' https://www.googletagmanager.com",
+                "object-src 'none'",
+                "base-uri 'self'",
+                "form-action 'self'",
+                "frame-ancestors 'self'",
+            ]));
+        }
+
         // Private areas are kept out of search with a header (not robots.txt, which would list their paths).
         if ($request->is('admin', 'admin/*', 'api/*', 'login', 'login/*', 'signup', 'signup/*', 'store/*', 'partner/*', 'become-a-partner', 'become-a-partner/*')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');

@@ -63,7 +63,7 @@ class DemoAdminController extends Controller
     {
         if ($r = $this->unauth($request)) return $r;
         $d = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
+            'name' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'preview_url' => ['nullable', 'string', 'max:300', 'regex:#^(/[A-Za-z0-9._~/%-]*|https://[^\s]+)$#'],
             'zip' => ['nullable', 'file', 'mimes:zip', 'max:30720'],
         ], ['preview_url.regex' => 'Preview URL must start with / or https://.']);
