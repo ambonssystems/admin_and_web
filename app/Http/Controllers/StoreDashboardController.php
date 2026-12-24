@@ -59,6 +59,19 @@ class StoreDashboardController extends Controller
         return back()->with($e ? 'error' : 'notice', $e ?: 'Your free trial has started.')->withInput();
     }
 
+    /** The owner's own word in place of "admin" in <store address>/admin. */
+    public function adminAddress(Request $request): RedirectResponse
+    {
+        $s = $this->store($request);
+        abort_unless($s, 403);
+        $request->merge(['admin_slug' => strtolower(trim((string) $request->input('admin_slug')))]);
+        $d = $request->validate(['admin_slug' => ['nullable', 'string', 'regex:/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/', \Illuminate\Validation\Rule::notIn(Store::ADMIN_SLUG_TAKEN)]],
+            ['admin_slug.regex' => 'Use 3 to 30 small letters, numbers or hyphens.', 'admin_slug.not_in' => 'That word is used by your website. Choose another.']);
+        $s->update(['admin_slug' => ($d['admin_slug'] ?: null) === 'admin' ? null : ($d['admin_slug'] ?: null)]);
+
+        return back()->with('notice', 'Your admin address is now ' . preg_replace('#^https?://#', '', $s->adminUrl()));
+    }
+
     public function choosePlan(Request $request): RedirectResponse
     {
         $s = $this->store($request);

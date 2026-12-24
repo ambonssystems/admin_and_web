@@ -16,9 +16,9 @@
         ['store.setup', 'Edit store', 'store-01'],
     ];
     // only what the plan switches on in Ambons admin
-    $needs = ['store.billing' => 'stock_manual', 'store.stock' => 'stock_manual', 'store.alerts' => 'stock_manual', 'store.bills' => 'stock_manual', 'store.app' => 'stock_manual', 'store.themes' => 'website_builder'];
+    $needs = ['store.billing' => 'stock_manual', 'store.stock' => 'stock_manual', 'store.alerts' => 'stock_manual', 'store.bills' => 'stock_manual', 'store.app' => 'pos_app', 'store.themes' => 'website_builder'];
     $alerts = $ps?->id ? \App\Models\StoreProduct::where('store_id', $ps->id)->alerting()->count() : 0;
-    $menu = array_values(array_filter($menu, fn ($m) => !isset($needs[$m[0]]) || ($ps && \App\Services\Entitlements::can($ps, $needs[$m[0]]))));
+    $locked = array_keys(array_filter($needs, fn ($k) => !$ps || !\App\Services\Entitlements::can($ps, $k)));   // shown with a lock, not opened
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -40,6 +40,7 @@
         <a href="{{ route('store.dashboard') }}" class="px-2 pt-1 pb-3 border-b border-line">@include('partner.store-logo')</a>
         <nav aria-label="Store panel" class="grid gap-1">
             @foreach ($menu as [$route, $label, $icon])
+                @if (in_array($route, $locked, true))<span class="flex items-center gap-3 min-h-[46px] px-3.5 rounded-2xl font-display font-medium text-[15px] text-mute opacity-60" title="Not in your plan"><x-icon :name="$icon" /><span>{{ $label }}</span><x-icon name="square-lock-02" class="ml-auto" /><span class="sr-only">Not in your plan</span></span>@continue @endif
                 <a href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif class="flex items-center gap-3 min-h-[46px] px-3.5 rounded-2xl font-display font-medium text-[15px] {{ request()->routeIs($route) ? 'bg-lav text-bluetext' : 'text-mute hover:bg-lav/60 hover:text-ink' }}"><x-icon :name="$icon" /><span>{{ $label }}</span>@if ($route === 'store.alerts' && $alerts)<span class="ml-auto rounded-full bg-blue text-blueink text-xs px-2 py-0.5">{{ $alerts }}</span>@endif</a>
             @endforeach
         </nav>
@@ -68,6 +69,7 @@
 </div>
 <nav aria-label="Store panel" class="print:!hidden md:hidden fixed bottom-0 inset-x-0 z-40 bg-paper border-t border-line grid grid-flow-col auto-cols-[minmax(68px,1fr)] overflow-x-auto px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
     @foreach ($menu as [$route, $label, $icon])
+        @if (in_array($route, $locked, true))<span class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute opacity-50" title="Not in your plan"><x-icon name="square-lock-02" /><span>{{ $label }}</span></span>@continue @endif
         <a href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold {{ request()->routeIs($route) ? 'bg-lav text-bluetext' : 'text-mute' }}"><x-icon :name="$icon" /><span>{{ $label }}</span></a>
     @endforeach
 </nav>

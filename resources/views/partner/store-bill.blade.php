@@ -28,7 +28,7 @@
 @endphp
 <div class="tools flex gap-2 flex-wrap justify-center p-3 border-b border-line">
     <label class="flex items-center gap-2 text-sm text-mute">Paper
-        <select id="paper" class="h-10 rounded-xl border border-line bg-lav/40 px-3 text-ink"><option value="thermal">Thermal 80 mm</option><option value="a5">A5</option><option value="a4">A4</option></select></label>
+        <select id="paper" class="h-10 rounded-xl border border-line bg-lav/40 px-3 text-ink"><option value="thermal">Thermal 80 mm</option>@if ($store->can('bill_print_formats'))<option value="a5">A5</option><option value="a4">A4</option>@endif</select></label>
     <button type="button" id="printBill" class="btn !min-h-10 bg-blue text-blueink">Print or save PDF</button>
 </div>
     <div id="receipt" class="rcpt bg-paper text-ink mx-auto text-sm">
@@ -80,7 +80,7 @@
         document.body.dataset.paper = v; pick.value = v;
         size.textContent = v === 'thermal' ? '@@page { size: 80mm auto; margin: 3mm; }' : '@@page { size: ' + v.toUpperCase() + '; margin: 10mm; }';
     }
-    try { var saved = localStorage.getItem('ambons-bill-paper'); if (saved === 'a5' || saved === 'a4') set(saved); } catch (e) {}
+    try { var saved = localStorage.getItem('ambons-bill-paper'); if ((saved === 'a5' || saved === 'a4') && pick.querySelector('option[value="' + saved + '"]')) set(saved); } catch (e) {}
     pick.addEventListener('change', function () { set(pick.value); try { localStorage.setItem('ambons-bill-paper', pick.value); } catch (e) {} });
     document.getElementById('printBill').addEventListener('click', function () { window.print(); });
 })();

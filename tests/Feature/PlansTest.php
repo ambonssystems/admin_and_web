@@ -171,7 +171,7 @@ class PlansTest extends TestCase
         $a = $this->store('Basic', ['subdomain' => 'shopa']);
         $b = $this->store('Starter', ['subdomain' => 'shopb']);
         $site = $this->get('http://shopa.ambons.test/')->assertOk()->getContent();
-        $this->assertStringContainsString('/login?store=shopa', $site);   // the login link at the bottom
+        $this->assertStringContainsString('/s/shopa/admin', $site);   // the login link at the bottom
         $this->assertStringNotContainsString('store-owner-login', $this->get('http://' . $this->store('Gold', ['subdomain' => 'shopc'])->subdomain . '.ambons.test/')->getContent());   // Plan 2 has its own admin
 
         $this->get('http://ambons.test/login?store=shopa')->assertOk();   // full URL: the earlier tenant request left the app on the store host

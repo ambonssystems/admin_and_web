@@ -129,7 +129,9 @@ class StorePosController extends Controller
 
     public function app(Request $request): View|RedirectResponse
     {
-        return $this->store($request) ? view('partner.store-app') : redirect()->route('store.dashboard');
+        $s = $this->store($request);
+
+        return $s && Entitlements::can($s, 'pos_app') ? view('partner.store-app') : redirect()->route('store.dashboard')->with('notice', 'The store app is not part of your plan.');
     }
 
     /** The stock and sales cards on the dashboard. */

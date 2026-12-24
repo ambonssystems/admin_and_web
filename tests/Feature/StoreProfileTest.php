@@ -18,7 +18,7 @@ class StoreProfileTest extends TestCase
     private function shop(): Store
     {
         return Store::create(['store_name' => 'Lic Shop', 'owner_name' => 'O', 'mobile' => '9765400030', 'email' => 'lic@example.com', 'city' => 'Pune', 'status' => 'approved',
-            'site_status' => 'live', 'subdomain' => 'licshop', 'plan_id' => Plan::where('name', 'Basic')->value('id'), 'plan_ends_at' => now()->addMonth(), 'setup_done_at' => now()]);
+            'site_status' => 'live', 'subdomain' => 'licshop', 'plan_id' => Plan::where('name', 'Platinum')->value('id'), 'plan_ends_at' => now()->addMonth(), 'setup_done_at' => now()]);
     }
 
     public function test_licence_picture_is_watermarked_and_only_loads_inside_the_page(): void

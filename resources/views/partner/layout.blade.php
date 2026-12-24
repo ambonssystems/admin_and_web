@@ -22,7 +22,7 @@
 @include('partials.marketing-head')
 </head>
 <body class="page-col bg-paper text-ink font-body text-[16px] leading-[1.6] antialiased">
-@include('partials.site-header', ['simple' => !View::hasSection('header_full')])
+@unless (View::hasSection('bare'))@include('partials.site-header', ['simple' => !View::hasSection('header_full')])@endunless
 
 <main class="@yield('main_class', 'bg-lav/50 py-12 md:py-16 px-5') {{ View::hasSection('art') ? 'relative overflow-hidden grid place-items-center min-h-[calc(100svh-3.5rem-2px)] md:min-h-[calc(100svh-73px)] [--art-h:clamp(190px,38svh,340px)]' : '' }}">
 @hasSection('art')
@@ -33,6 +33,7 @@
 @endif
 </main>
 
+@unless (View::hasSection('bare'))
 <footer class="bg-footerbg text-footerfg">
   <div class="max-w-site mx-auto px-5 md:px-8 py-14 grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-10 items-start">
     <div>
@@ -82,5 +83,6 @@
     <p class="max-w-site mx-auto px-5 md:px-8 py-5 text-[14px] opacity-65">{{ $footer['copyright'] ?? '© 2026 Ambons Systems · Bengaluru, India' }}</p>
   </div>
 </footer>
+@endunless
 </body>
 </html>

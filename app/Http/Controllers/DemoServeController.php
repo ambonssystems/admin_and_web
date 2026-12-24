@@ -96,9 +96,9 @@ class DemoServeController extends Controller
     /** Plans with subdomain_login: a small login link at the bottom of the store's own site. The login there accepts only this store's owner. */
     private function ownerLoginLink(?Store $s): string
     {
-        if (!$s || !$s->subdomain || !$s->can('subdomain_login')) return '';
+        if (!$s || !$s->subdomain || $s->admin_slug || !$s->can('subdomain_login')) return '';   // a renamed admin address is not linked
 
-        return '<p id="store-owner-login" style="text-align:center;padding:10px 16px 18px;font:13px/1.4 system-ui,sans-serif;opacity:.7"><a href="' . e(rtrim(config('app.url'), '/') . '/login?store=' . $s->subdomain) . '" rel="nofollow" style="color:inherit">Store owner login</a></p>';
+        return '<p id="store-owner-login" style="text-align:center;padding:10px 16px 18px;font:13px/1.4 system-ui,sans-serif;opacity:.7"><a href="' . e($s->adminUrl()) . '" rel="nofollow" style="color:inherit">Store owner login</a></p>';
     }
 
     private function pharmacist(?Store $s): ?array

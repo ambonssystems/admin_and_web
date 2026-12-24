@@ -38,6 +38,23 @@ class PartnerAuthController extends Controller
         return view('partner.login', ['otp' => PartnerOtp::settings()]);
     }
 
+    /** The login shown at <store address>/admin. */
+    public function storeLogin(Request $request): View|RedirectResponse
+    {
+        $store = $request->attributes->get('admin_store');
+        abort_unless($store, 404);
+        if ((int) $request->session()->get('store_id') === $store->id) return redirect()->route('store.dashboard');
+        $request->session()->put('login_store', $store->subdomain);
+
+        return view('partner.login', ['otp' => PartnerOtp::settings(), 'store' => $store]);
+    }
+
+    /** The one store this login is limited to, if any: the store's own host, or the store whose /admin was opened. */
+    private function only(Request $request): ?string
+    {
+        return $request->attributes->get('admin_store')?->subdomain ?? $request->session()->get('login_store');
+    }
+
     /** @return array{0:string,1:string} column + value, or ['id', 'P|S:number'] */
     private function key(string $id): array
     {
@@ -55,7 +72,12 @@ class PartnerAuthController extends Controller
         $missing = response()->json(['message' => 'No account found for this email, mobile number or ID.'], 404);
 
         $partner = $store = $tu = null;
-        if ($col === 'id') {
+        $only = $this->only($request);
+        $own = $only ? Store::where('subdomain', $only)->where('is_demo', false)->first() : null;
+        // on a store's own login its email, mobile or ID wins, even if the same person is also a partner
+        if ($own && ($col === 'id' ? $val === 'S:' . $own->id : $val !== '' && strtolower((string) $own->$col) === $val)) {
+            $store = $own;
+        } elseif ($col === 'id') {
             [$kind, $n] = explode(':', $val);
             if ($n < 1) return $missing;
             $kind === 'P' ? $partner = Partner::find($n) : $store = Store::where('is_demo', false)->find($n);
@@ -65,7 +87,7 @@ class PartnerAuthController extends Controller
             $store = ($tu || $partner) ? null : Store::where('is_demo', false)->where($col, $val)->first();
         }
 
-        if (($only = $request->session()->get('login_store')) && (($check = $tu ? PlanTestUsers::storeFor($tu) : $store)?->subdomain !== $only)) {
+        if ($only && (($check = $tu ? PlanTestUsers::storeFor($tu) : $store)?->subdomain !== $only)) {
             return response()->json(['message' => 'This login is only for the owner of this store.'], 403);
         }
         if ($tu) {   // test accounts never receive real mail
@@ -113,7 +135,7 @@ class PartnerAuthController extends Controller
             }
             [$key, $id, $url] = ['partner_id', $p->id, route('partner.account')];
         }
-        if (($only = $request->session()->get('login_store')) && !($key === 'store_id' && Store::find($id)?->subdomain === $only)) {
+        if (($only = $this->only($request)) && !($key === 'store_id' && Store::find($id)?->subdomain === $only)) {
             return response()->json(['message' => 'This login is only for the owner of this store.'], 403);
         }
         $request->session()->regenerate();
@@ -155,8 +177,10 @@ class PartnerAuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $store = Store::find($request->session()->get('store_id'));
         $request->session()->forget(self::SESSION);
 
-        return redirect()->route('partner.login');
+        // a store owner goes back to their own admin address
+        return $store?->subdomain ? redirect()->away($store->adminUrl()) : redirect()->route('partner.login');
     }
 }

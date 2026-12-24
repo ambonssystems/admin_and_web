@@ -47,6 +47,8 @@ Route::get('/signup/store', [\App\Http\Controllers\StoreSignupController::class,
 Route::post('/signup/store/code', [\App\Http\Controllers\StoreSignupController::class, 'requestOtp'])->middleware('throttle:partner-otp');
 Route::post('/signup/store/verify', [\App\Http\Controllers\StoreSignupController::class, 'verifyOtp'])->middleware('throttle:30,60');
 Route::post('/signup/store', [\App\Http\Controllers\StoreSignupController::class, 'store'])->middleware('throttle:10,1');
+Route::get('/store/owner-login', [\App\Http\Controllers\PartnerAuthController::class, 'storeLogin']);
+Route::post('/store/admin-address', [\App\Http\Controllers\StoreDashboardController::class, 'adminAddress'])->middleware('throttle:10,1,admin-address')->name('store.admin-address');
 Route::get('/store/dashboard', [\App\Http\Controllers\StoreDashboardController::class, 'show'])->name('store.dashboard');
 Route::get('/media/person/{kind}/{id}', [\App\Http\Controllers\PersonPhotoController::class, 'show'])->whereNumber('id')->whereIn('kind', ['pharmacist', 'review', 'admin'])->name('person.photo');
 Route::get('/store/themes', [\App\Http\Controllers\StoreThemeController::class, 'show'])->name('store.themes');

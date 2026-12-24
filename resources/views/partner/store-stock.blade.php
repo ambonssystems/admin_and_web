@@ -16,11 +16,13 @@
         <div class="flex gap-2 flex-wrap">
             @if ($canAdd)
                 <button type="button" data-modal-open="medModal" class="btn btn-sm bg-blue text-blueink hover:bg-ink hover:text-paper">Add medicine</button>
+                @if ($excel)
                 <button type="button" id="imButton" class="btn btn-sm border border-line bg-paper text-ink hover:border-blue">Import Excel</button>
                 <button type="button" id="imTemplate" class="btn btn-sm border border-line bg-paper text-ink hover:border-blue">Sample template</button>
                 <input type="file" id="imFile" data-url="{{ route('store.stock.import') }}" accept=".xlsx,.csv" hidden>
+                @else<span class="btn btn-sm bg-lav text-mute cursor-default" title="Not in your plan"><x-icon name="square-lock-02" />Excel upload</span>@endif
             @endif
-            <a href="{{ route('store.stock.export') }}" class="btn btn-sm border border-line bg-paper text-ink hover:border-blue">Download Excel</a>
+            @if ($excel)<a href="{{ route('store.stock.export') }}" class="btn btn-sm border border-line bg-paper text-ink hover:border-blue">Download Excel</a>@endif
             <a href="{{ route('store.stock.print') }}" target="_blank" rel="noopener" class="btn btn-sm border border-line bg-paper text-ink hover:border-blue">Download PDF</a>
         </div>
     </div>
@@ -49,7 +51,7 @@
             <input id="stockSearch" data-scan-submit name="q" type="search" value="{{ $q }}" maxlength="60" placeholder="Search name, salt, batch or scan a barcode" aria-label="Search your stock" class="{{ $field }}">
             <select name="show" data-cs aria-label="Show" class="{{ $field }}">@foreach (['all' => 'All stock', 'low' => 'Low stock', 'out' => 'Out of stock', 'expiry' => 'Expiring in 90 days', 'rx' => 'Prescription only', 'nobarcode' => 'No barcode'] as $k => $t)<option value="{{ $k }}" @selected($show === $k)>{{ $t }}</option>@endforeach</select>
             <select name="sort" data-cs aria-label="Sort by" class="{{ $field }}">@foreach (['name' => 'Name A to Z', 'qty' => 'Lowest stock first', 'expiry' => 'Earliest expiry first', 'mrp' => 'Highest MRP first'] as $k => $t)<option value="{{ $k }}" @selected($sort === $k)>{{ $t }}</option>@endforeach</select>
-            <div class="flex gap-2"><button type="submit" class="btn flex-1 border border-line bg-paper text-ink hover:border-blue">Search</button><button type="button" data-scan="#stockSearch" class="btn border border-line bg-paper text-ink hover:border-blue">Scan</button></div>
+            <div class="flex gap-2"><button type="submit" class="btn flex-1 border border-line bg-paper text-ink hover:border-blue">Search</button>@if ($store->can('stock_qr_scan'))<button type="button" data-scan="#stockSearch" class="btn border border-line bg-paper text-ink hover:border-blue">Scan</button>@endif</div>
         </form>
         @if ($canAdd && preg_match('/^[A-Za-z0-9-]{6,20}$/', $q) && preg_match('/\d{4}/', $q) && !$items->count())<a href="{{ route('store.stock', ['add' => $q]) }}" class="btn justify-self-start bg-blue text-blueink">Add a medicine with barcode {{ $q }}</a>@endif
         @if ($items->count())
@@ -118,7 +120,7 @@
             <label class="{{ $lbl }}"><span>Too much stock above <span class="text-xs">(optional)</span></span><input name="high_at" value="{{ $v('high_at') }}" type="number" min="1" inputmode="numeric" class="{{ $field }}"></label>
             <label class="{{ $lbl }}"><span>Batch</span><input name="batch" value="{{ $v('batch') }}" maxlength="30" class="{{ $field }}"></label>
             <label class="{{ $lbl }}"><span>Expiry month</span><input name="expiry" value="{{ old('expiry', $edit?->expiry?->format('Y-m')) }}" type="month" placeholder="YYYY-MM" class="{{ $field }}"></label>
-            <label class="{{ $lbl }}"><span>Barcode</span><span class="flex gap-2"><input id="medBarcode" name="barcode" value="{{ old('barcode', $edit->barcode ?? (is_string(request()->query('add')) ? request()->query('add') : '')) }}" maxlength="20" class="{{ $field }} min-w-0"><button type="button" data-scan="#medBarcode" class="btn !min-h-[46px] border border-line bg-paper text-ink hover:border-blue">Scan</button></span></label>
+            <label class="{{ $lbl }}"><span>Barcode</span><span class="flex gap-2"><input id="medBarcode" name="barcode" value="{{ old('barcode', $edit->barcode ?? (is_string(request()->query('add')) ? request()->query('add') : '')) }}" maxlength="20" class="{{ $field }} min-w-0">@if ($store->can('stock_qr_scan'))<button type="button" data-scan="#medBarcode" class="btn !min-h-[46px] border border-line bg-paper text-ink hover:border-blue">Scan</button>@endif</span></label>
             <label class="{{ $lbl }}"><span>GST %</span><select name="gst_rate" data-cs class="{{ $field }}">@foreach (\App\Models\StoreProduct::GST as $g)<option value="{{ $g }}" @selected((int) $v('gst_rate', 5) === $g)>{{ $g }}%</option>@endforeach</select></label>
             <label class="{{ $lbl }}"><span>HSN</span><input name="hsn" value="{{ $v('hsn') }}" maxlength="8" inputmode="numeric" class="{{ $field }}"></label>
             <label class="{{ $lbl }}"><span>Availability <span class="text-xs">(if stock is empty)</span></span><select name="status" data-cs class="{{ $field }}">@foreach (\App\Models\StoreProduct::STATUS as $k => $t)<option value="{{ $k }}" @selected((int) $v('status', 0) === $k)>{{ $t }}</option>@endforeach</select></label>

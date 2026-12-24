@@ -32,6 +32,17 @@
     @if (session('notice'))<div class="rounded-2xl bg-success/10 text-success text-sm px-4 py-3">{{ session('notice') }}</div>@endif
     @if (session('error') || $errors->any())<div class="rounded-2xl bg-danger/10 text-danger text-sm px-4 py-3">{{ session('error') ?? $errors->first() }}</div>@endif
 
+    @if ($store && $store->subdomain)
+    <form method="POST" action="{{ route('store.admin-address') }}" class="{{ $card }} grid gap-3">@csrf
+        <h2 class="font-display font-semibold text-[20px]">Your admin address</h2>
+        <p class="text-mute text-[15px] break-all">Open <a class="text-bluetext hover:underline" href="{{ $store->adminUrl() }}">{{ $shown($store->adminUrl()) }}</a> to log in. Change the last word if you like.</p>
+        <div class="flex gap-2 flex-wrap">
+            <input name="admin_slug" value="{{ old('admin_slug', $store->admin_slug ?: 'admin') }}" maxlength="30" aria-label="Admin address word" class="{{ $field }} !w-auto flex-1 min-w-[180px]">
+            <button type="submit" class="{{ $btn }}">Save</button>
+        </div>
+    </form>
+    @endif
+
     @if ($isTest)
         @if ($testPlan)
         @include('partials.my-plan', ['myPlan' => $testPlan])

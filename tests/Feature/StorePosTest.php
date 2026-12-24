@@ -16,7 +16,7 @@ class StorePosTest extends TestCase
     private function store(string $mobile = '9765400020'): Store
     {
         return Store::create(['store_name' => 'S', 'owner_name' => 'O', 'mobile' => $mobile, 'email' => $mobile . '@example.com', 'city' => 'Lucknow', 'status' => 'approved',
-            'site_status' => 'live', 'plan_id' => Plan::where('name', 'Basic')->value('id'), 'plan_ends_at' => now()->addMonth(), 'setup_done_at' => now()]);
+            'site_status' => 'live', 'plan_id' => Plan::where('name', 'Platinum')->value('id'), 'plan_ends_at' => now()->addMonth(), 'setup_done_at' => now()]);
     }
 
     private function med(Store $s, array $more = []): StoreProduct

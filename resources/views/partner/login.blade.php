@@ -1,17 +1,18 @@
 @extends('partner.layout')
 @section('title', 'Login / Sign up')
 @section('art', '1')
+@if (isset($store)) @section('bare', '1') @endif
 @section('main_class', 'bg-paper py-10 px-5')
 @section('content')
 @php $field = 'h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none'; @endphp
 <div data-art-card class="mx-auto w-full max-w-[460px] rounded-[28px] border border-line bg-paper p-6 sm:p-8 shadow-sm">
-    <h1 class="font-display font-semibold text-[28px] leading-tight">Login</h1>
-    <p class="text-mute mt-1 mb-5 text-[15px]">Enter your email, mobile number or ID.</p>
+    <h1 class="font-display font-semibold text-[28px] leading-tight">{{ isset($store) ? $store->store_name : 'Login' }}</h1>
+    <p class="text-mute mt-1 mb-5 text-[15px]">{{ isset($store) ? 'Store admin. Use the email, mobile number or ID you registered with.' : 'Enter your email, mobile number or ID.' }}</p>
 
     <form id="lgStep1" class="grid gap-4" novalidate>
         <input id="lgId" autocomplete="username" required placeholder="Email, mobile number or ID" aria-label="Email, mobile number or ID" class="{{ $field }}">
         <button type="submit" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-blue text-blueink font-display font-medium text-base cursor-pointer hover:bg-ink hover:text-paper transition-colors">Send code</button>
-        <p class="text-sm text-mute">New here? <a class="text-bluetext hover:underline" href="{{ route('signup') }}">Sign up</a></p>
+        @unless (isset($store))<p class="text-sm text-mute">New here? <a class="text-bluetext hover:underline" href="{{ route('signup') }}">Sign up</a></p>@endunless
     </form>
 
     <form id="lgStep2" class="hidden grid gap-4" novalidate>

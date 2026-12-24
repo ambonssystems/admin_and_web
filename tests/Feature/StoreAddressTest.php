@@ -33,7 +33,7 @@ class StoreAddressTest extends TestCase
         $r = $this->get('http://ambons.test/s/pathshop')->assertOk()->assertSee('<base href="/s/pathshop/">', false)->assertSee('Path Shop');
         $this->assertEmpty($r->headers->getCookies());
         $this->get('http://ambons.test/s/nobody-here')->assertNotFound();
-        $this->get('http://ambons.test/s/pathshop/admin')->assertNotFound();
+        $this->get('http://ambons.test/s/pathshop/admin')->assertOk()->assertSee('Store admin.');   // the store's own login
         $this->post('http://ambons.test/s/pathshop')->assertNotFound();
         $this->postJson('http://ambons.test/s/pathshop/licence/code', [], [])->assertNotFound();   // the X-View header is still required
         $s->update(['site_status' => 'paused']);
@@ -50,7 +50,7 @@ class StoreAddressTest extends TestCase
         $admin->putJson("http://ambons.test/api/admin/stores-list/{$s->id}/domain", ['domain' => 'https://www.MyShop.in/'])->assertOk();
         $this->assertSame('myshop.in', $s->fresh()->custom_domain);
         foreach (['myshop.in', 'www.myshop.in'] as $h) $this->get("http://$h/")->assertOk()->assertSee('Path Shop');
-        $this->get('http://myshop.in/admin')->assertNotFound();
+        $this->get('http://myshop.in/admin')->assertOk()->assertSee('Store admin.');
 
         $admin->putJson("http://ambons.test/api/admin/stores-list/{$s->id}/domain", ['domain' => ''])->assertOk();
         $this->get('http://myshop.in/')->assertDontSee('Path Shop');

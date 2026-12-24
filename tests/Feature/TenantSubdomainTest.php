@@ -74,7 +74,7 @@ class TenantSubdomainTest extends TestCase
     public function test_store_host_serves_nothing_of_ambons_and_only_reads(): void
     {
         $this->store(['subdomain' => 'shopone', 'site_status' => 'live']);
-        $this->get('http://shopone.ambons.test/admin')->assertNotFound();
+        $this->get('http://shopone.ambons.test/admin')->assertOk()->assertSee('Store admin.')->assertDontSee('New here?');   // store login only, never Ambons admin
         $this->get('http://shopone.ambons.test/signup/store')->assertNotFound();
         $this->postJson('http://shopone.ambons.test/api/admin/login', ['email' => 'a@b.co', 'password' => 'x'])->assertNotFound();
     }

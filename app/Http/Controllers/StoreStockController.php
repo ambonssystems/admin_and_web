@@ -50,13 +50,18 @@ class StoreStockController extends Controller
 
         return view('partner.store-stock', [
             'store' => $s, 'q' => $q, 'cat' => $cat, 'show' => $show, 'sort' => $sort,
-            'canAdd' => Entitlements::can($s, 'stock_manual'),
+            'canAdd' => Entitlements::can($s, 'stock_manual'), 'excel' => self::excel($s),
             'max' => Entitlements::limit($s, 'max_products'),
             'total' => (clone $all)->count(),
             'categories' => (clone $all)->selectRaw('category, count(*) as n')->groupBy('category')->orderBy('category')->pluck('n', 'category'),
             'edit' => $request->filled('edit') ? (clone $all)->find((int) $request->query('edit')) : null,
             'items' => $items->orderBy('name')->paginate(15)->withQueryString(),
         ]);
+    }
+
+    public static function excel(Store $s): bool
+    {
+        return Entitlements::can($s, 'stock_excel') || Entitlements::can($s, 'excel_all');
     }
 
     private static function rules(): array
@@ -125,7 +130,7 @@ class StoreStockController extends Controller
     public function import(Request $request): \Illuminate\Http\JsonResponse
     {
         $s = $this->store($request);
-        abort_unless($s && Entitlements::can($s, 'stock_manual'), 403);
+        abort_unless($s && Entitlements::can($s, 'stock_manual') && self::excel($s), 403, 'Your plan does not include Excel upload.');
         $rows = $request->validate(['rows' => ['required', 'array', 'max:1000'], 'rows.*' => ['array']])['rows'];
         $added = $updated = 0;
         $problems = [];
@@ -186,7 +191,7 @@ class StoreStockController extends Controller
     public function export(\Illuminate\Http\Request $request)
     {
         $s = \App\Models\Store::find($request->session()->get('store_id'));
-        abort_unless($s, 403);
+        abort_unless($s && self::excel($s), 403, 'Your plan does not include Excel download.');
         // a cell that starts like a formula would run in Excel
         $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v;
 

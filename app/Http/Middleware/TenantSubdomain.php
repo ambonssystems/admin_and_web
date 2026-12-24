@@ -33,6 +33,23 @@ class TenantSubdomain
             return $next($request);
         }
 
+        if ($store) {
+            // <store address>/admin (or the owner's own word): this store's login, shown at that address
+            if ($path === ($store->admin_slug ?: 'admin') && $request->isMethod('GET')) {
+                $r = $request->duplicate(server: ['REQUEST_URI' => '/store/owner-login'] + $request->server->all());
+                $r->attributes->set('admin_store', $store);
+
+                return $next($r);
+            }
+            // on the store's own host the panel runs there too, and only this store may log in
+            if ($prefix === '' && preg_match('#^(store/|login/(code|verify)$|partner/logout$|media/person/)#', $path)) {
+                $request->attributes->set('admin_store', $store);
+
+                return $next($request);
+            }
+            if ($prefix === '' && $path === 'login') return redirect('/');
+        }
+
         $gate = $request->isMethod('POST') && in_array($path, ['licence/code', 'licence/verify'], true);
         abort_unless($store && ($gate || in_array($request->method(), ['GET', 'HEAD'], true)), 404);
         $request->attributes->set('store_prefix', $prefix);

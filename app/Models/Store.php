@@ -29,6 +29,14 @@ class Store extends Model
 
     protected $guarded = [];
 
+    /** Words an owner cannot use for the admin address: the site itself uses them. */
+    public const ADMIN_SLUG_TAKEN = ['login', 'store', 'partner', 'licence', 'photo', 'media', 'build', 'storage', 'uploads', 'websites', 'api', 'fonts', 'signup', 'theme-thumbs'];
+
+    public function adminUrl(): string
+    {
+        return \App\Services\Tenancy::url($this) . '/' . ($this->admin_slug ?: 'admin');
+    }
+
     public const CONSTITUTIONS = ['Proprietorship', 'Partnership', 'Private limited', 'LLP', 'Trust or society', 'Other'];
     public const QUALIFICATIONS = ['D.Pharm', 'B.Pharm', 'M.Pharm', 'Pharm.D'];
 
