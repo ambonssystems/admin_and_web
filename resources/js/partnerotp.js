@@ -15,8 +15,8 @@ export function initAmbonsPartnerOtp() {
 
     const fill = (s) => {
         $('otpLength').value = String(s.length); $('otpLength').dispatchEvent(new Event('change'));
-        $('otpExpiry').value = s.expiry_min; $('otpResend').value = s.resend_seconds; $('otpAttempts').value = s.max_attempts;
-        $('otpSender').value = s.sender_email; $('otpSenderName').value = s.sender_name;
+        $('otpExpiry').value = s.expiry_min; $('otpResend').value = s.resend_seconds;
+        $('otpNoreply').value = s.noreply_email || ''; $('otpMarketing').value = s.marketing_email || ''; $('otpSender').value = s.sender_email; $('otpSenderName').value = s.sender_name;
         $('otpSmtpHost').value = s.smtp_host || ''; $('otpSmtpPort').value = s.smtp_port || '465'; $('otpSmtpUser').value = s.smtp_username || ''; $('otpSmtpPass').value = ''; $('otpSmtpPass').placeholder = s.smtp_password_set ? '•••••••• saved (type to replace)' : 'Enter the SMTP password';
         $('otpTestTo').value = s.test_recipient || ''; $('otpTestOn').checked = !!s.test_enabled; $('otpTestCode').value = s.test_code || '';
     };
@@ -27,8 +27,8 @@ export function initAmbonsPartnerOtp() {
         err('');
         try {
             const r = await api('PUT', {
-                length: $('otpLength').value, expiry_min: +$('otpExpiry').value, resend_seconds: +$('otpResend').value, max_attempts: +$('otpAttempts').value,
-                sender_email: $('otpSender').value.trim(), sender_name: $('otpSenderName').value.trim(), test_enabled: $('otpTestOn').checked, test_code: $('otpTestCode').value.trim(),
+                length: $('otpLength').value, expiry_min: +$('otpExpiry').value, resend_seconds: +$('otpResend').value,
+                noreply_email: $('otpNoreply').value.trim(), marketing_email: $('otpMarketing').value.trim(), sender_email: $('otpSender').value.trim(), sender_name: $('otpSenderName').value.trim(), test_enabled: $('otpTestOn').checked, test_code: $('otpTestCode').value.trim(),
                 smtp_host: $('otpSmtpHost').value.trim(), smtp_port: +$('otpSmtpPort').value || null, smtp_username: $('otpSmtpUser').value.trim(), smtp_password: $('otpSmtpPass').value, test_recipient: $('otpTestTo').value.trim(),
             });
             fill(r.settings); toast(r.message);

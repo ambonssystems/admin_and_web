@@ -199,7 +199,7 @@ class PartnerAdminController extends Controller
         return response()->json(['message' => 'Application ' . $partner->status . '.', 'partner' => $this->row($partner)]);
     }
 
-    private const OTP_KEYS = ['otp_length', 'otp_expiry_min', 'otp_resend_seconds', 'otp_max_attempts', 'otp_sender_email', 'otp_sender_name', 'otp_test_enabled', 'otp_test_code'];
+    private const OTP_KEYS = ['otp_length', 'otp_expiry_min', 'otp_resend_seconds', 'otp_sender_email', 'otp_sender_name', 'otp_test_enabled', 'otp_test_code'];
 
     public function otpSettings(Request $request): JsonResponse
     {
@@ -213,7 +213,7 @@ class PartnerAdminController extends Controller
     {
         $g = fn ($k) => \App\Models\MarketingSetting::getVal($k) ?? '';
 
-        return ['smtp_host' => $g('otp_smtp_host'), 'smtp_port' => $g('otp_smtp_port') ?: '465', 'smtp_username' => $g('otp_smtp_username'), 'smtp_password_set' => $g('otp_smtp_password') !== '', 'test_recipient' => $g('otp_test_recipient') ?: 'info@ambons.com'];
+        return ['noreply_email' => $g('noreply_sender_email'), 'marketing_email' => $g('smtp_from_email'), 'smtp_host' => $g('otp_smtp_host'), 'smtp_port' => $g('otp_smtp_port') ?: '465', 'smtp_username' => $g('otp_smtp_username'), 'smtp_password_set' => $g('otp_smtp_password') !== '', 'test_recipient' => $g('otp_test_recipient') ?: 'info@ambons.com'];
     }
 
     public function sendOtpTestEmail(Request $request): JsonResponse
@@ -221,7 +221,7 @@ class PartnerAdminController extends Controller
         if ($r = $this->unauth($request)) return $r;
         $to = \App\Models\MarketingSetting::getVal('otp_test_recipient') ?: 'info@ambons.com';
         \App\Services\PartnerMail::$lastError = null;
-        $ok = \App\Services\PartnerMail::sendRendered($to, \App\Services\MailTemplate::render('otp', ['code' => '123456', 'name' => 'Test user', 'minutes' => \App\Services\PartnerOtp::settings()['expiry_min']]));
+        $ok = \App\Services\PartnerMail::sendRendered($to, \App\Services\MailTemplate::render('otp', ['code' => '123456', 'name' => 'Test user', 'minutes' => \App\Services\PartnerOtp::settings()['expiry_min']]), 'verify');
         if (!$ok) return response()->json(['message' => 'Could not send: ' . (\Illuminate\Support\Str::limit(\App\Services\PartnerMail::$lastError ?: 'unknown error', 300))], 422);
         $driver = config('mail.default');
 
@@ -235,8 +235,9 @@ class PartnerAdminController extends Controller
             'length' => ['required', 'in:6'],
             'expiry_min' => ['required', 'integer', 'min:1', 'max:60'],
             'resend_seconds' => ['required', 'integer', 'min:15', 'max:600'],
-            'max_attempts' => ['required', 'integer', 'min:1', 'max:10'],
             'sender_email' => ['required', 'email', 'max:190'],
+            'noreply_email' => ['nullable', 'email', 'max:190'],
+            'marketing_email' => ['nullable', 'email', 'max:190'],
             'sender_name' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'test_enabled' => ['required', 'boolean'],
             'test_code' => ['nullable', 'string', 'max:6'],
@@ -249,9 +250,12 @@ class PartnerAdminController extends Controller
         if ($d['test_enabled'] && !preg_match('/^\d{' . $d['length'] . '}$/', (string) $d['test_code'])) {
             return response()->json(['message' => 'The test code must be exactly ' . $d['length'] . ' digits.', 'errors' => ['test_code' => ['The test code must be exactly ' . $d['length'] . ' digits.']]], 422);
         }
-        foreach (['length' => 'otp_length', 'expiry_min' => 'otp_expiry_min', 'resend_seconds' => 'otp_resend_seconds', 'max_attempts' => 'otp_max_attempts', 'sender_email' => 'otp_sender_email', 'sender_name' => 'otp_sender_name', 'test_code' => 'otp_test_code'] as $k => $key) {
+        foreach (['length' => 'otp_length', 'expiry_min' => 'otp_expiry_min', 'resend_seconds' => 'otp_resend_seconds', 'sender_email' => 'otp_sender_email', 'sender_name' => 'otp_sender_name', 'test_code' => 'otp_test_code'] as $k => $key) {
             \App\Models\MarketingSetting::setVal($key, (string) ($d[$k] ?? ''), true, 'partner_otp');
         }
+        // empty = keep using the verify address; the marketing one is the same setting Marketing > Email shows
+        if (array_key_exists('noreply_email', $d)) \App\Models\MarketingSetting::setVal('noreply_sender_email', (string) $d['noreply_email'], true, 'partner_otp');
+        if (!empty($d['marketing_email'])) \App\Models\MarketingSetting::setVal('smtp_from_email', $d['marketing_email'], true, 'email');
         \App\Models\MarketingSetting::setVal('otp_test_enabled', $d['test_enabled'] ? '1' : '0', true, 'partner_otp');
         foreach (['smtp_host', 'smtp_port', 'smtp_username', 'test_recipient'] as $k) {
             if (array_key_exists($k, $d)) \App\Models\MarketingSetting::setVal('otp_' . $k, (string) $d[$k], true, 'partner_otp');
@@ -314,11 +318,40 @@ class PartnerAdminController extends Controller
     public function destroy(Request $request, Partner $partner): JsonResponse
     {
         if ($r = $this->unauth($request)) return $r;
+        $this->remove($partner);
+
+        return response()->json(['message' => 'Partner deleted.']);
+    }
+
+    private function remove(Partner $partner): void
+    {
         Storage::disk('local')->delete(array_filter([$partner->id_file_path, $partner->aadhaar_back_path, $partner->dl_file_path, $partner->dl_back_path, $partner->selfie_file_path]));
         PartnerLog::add($partner->id, $partner->name, 'deleted', 'Application and private files removed');
         $partner->delete();
+    }
 
-        return response()->json(['message' => 'Partner deleted.']);
+    /** Applications that are clearly test or sample entries. Nothing else can be bulk deleted. */
+    private function testRows(): \Illuminate\Support\Collection
+    {
+        return Partner::orderBy('id')->get()->filter(fn (Partner $p) => preg_match('/@(example\.(com|org|net)|[^@]+\.(test|example|invalid))$/i', (string) $p->email)
+            || preg_match('/\b(test|demo|sample|dummy)\b/i', (string) $p->name))->values();
+    }
+
+    public function testApplications(Request $request): JsonResponse
+    {
+        if ($r = $this->unauth($request)) return $r;
+
+        return response()->json(['rows' => $this->testRows()->map(fn (Partner $p) => ['id' => $p->id, 'name' => $p->name, 'email' => $p->email])]);
+    }
+
+    public function cleanTestApplications(Request $request): JsonResponse
+    {
+        if ($r = $this->unauth($request)) return $r;
+        $ids = array_map('intval', $request->validate(['ids' => ['required', 'array', 'max:500'], 'ids.*' => ['integer']])['ids']);
+        $rows = $this->testRows()->whereIn('id', $ids);
+        $rows->each(fn (Partner $p) => $this->remove($p));
+
+        return response()->json(['message' => 'Removed ' . $rows->count() . ' test application' . ($rows->count() === 1 ? '' : 's') . '.']);
     }
 
     public function idFile(Request $request, Partner $partner, string $doc = 'aadhaar'): StreamedResponse|RedirectResponse

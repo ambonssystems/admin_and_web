@@ -3,12 +3,13 @@ window.csEnhance = (function () {
   function csEnhance(sel) {
     var search = sel.hasAttribute('data-search'), ph = sel.getAttribute('data-placeholder') || 'Select';
     var wrap = document.createElement('div'); wrap.className = 'relative';
-    var btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+    var btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('data-field', ''); btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
     btn.className = 'w-full h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink font-normal text-left flex items-center justify-between gap-2 cursor-pointer focus:border-blue focus:bg-paper focus:outline-none';
     var lab = document.createElement('span'); lab.className = 'truncate';
     btn.appendChild(lab);
     btn.insertAdjacentHTML('beforeend', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="shrink-0 text-mute"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     var panel = document.createElement('div'); panel.hidden = true;
+    if (sel.dataset.panel) panel.style.minWidth = sel.dataset.panel + 'px';
     panel.className = 'absolute left-0 right-0 top-full mt-1 z-50 rounded-2xl border border-line bg-paper shadow-lg p-1.5';
     var q = null;
     if (search) {

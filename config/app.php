@@ -15,7 +15,17 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Shown in the store panel next to the plan name. Raise it with each release.
+    'version' => '1.0.0',
+
     // Store sites open at <subdomain>.<base_domain>. Defaults to the host of APP_URL without www (ambons.com live, localhost locally).
+    // The domain shown and linked for store addresses.
+    'store_domain' => env('APP_BASE_DOMAIN') ?: 'ambons.com',
+    // 'path' = <APP_URL>/s/<name> (shared hosting has no wildcard SSL); 'subdomain' = <name>.<store_domain> (needs a VPS).
+    'store_urls' => env('STORE_URLS', 'path'),
+    // This domain also lists every store website at /websites, for checking them together. Empty = no list anywhere.
+    'site_index_host' => env('SITE_INDEX_HOST'),
+
     'base_domain' => env('APP_BASE_DOMAIN') ?: preg_replace('/^www\\./', '', (string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
 
     /*

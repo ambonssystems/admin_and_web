@@ -1,0 +1,1 @@
+<span class="inline-flex rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap {{ ['bg-success/10 text-success', 'bg-lav text-bluetext', 'bg-danger/10 text-danger'][$p->status] }}">{{ ['In stock', 'Low stock', 'Out of stock'][$p->status] }}</span>

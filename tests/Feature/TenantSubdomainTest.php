@@ -24,6 +24,16 @@ class TenantSubdomainTest extends TestCase
         return Store::create($o + ['store_name' => "Shop $n", 'owner_name' => 'Owner', 'mobile' => '98765' . str_pad((string) $n, 5, '0', STR_PAD_LEFT), 'email' => "o$n@example.com", 'city' => 'Pune', 'status' => 'pending']);
     }
 
+    public function test_only_the_checking_domain_lists_every_open_website(): void
+    {
+        config(['app.site_index_host' => 'check.in']);
+        $this->store(['subdomain' => 'openshop', 'site_status' => 'trial']);
+        $this->store(['subdomain' => 'shutshop', 'site_status' => 'paused']);
+        $this->get('http://check.in/websites')->assertOk()->assertSee('/s/openshop', false)->assertDontSee('/s/shutshop', false)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get('http://check.in/s/openshop')->assertOk();
+        $this->get('http://ambons.test/websites')->assertNotFound();
+    }
+
     public function test_label_parsing(): void
     {
         $this->assertNull(Tenancy::label('ambons.test'));

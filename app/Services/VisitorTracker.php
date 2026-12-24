@@ -26,6 +26,23 @@ class VisitorTracker
         return self::cleanId($_COOKIE['amb_vid'] ?? null);
     }
 
+    /** Ambons' own browsing: a local address, a signed-in admin (or a browser an admin used), or a test store. */
+    public static function isOwn(Request $request): bool
+    {
+        if (!filter_var($request->ip(), FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return true;
+        if ($request->cookie('amb_team')) return true;
+        if (!$request->hasSession()) return false;
+        if ($request->session()->get('ambons_admin_logged_in') || $request->session()->get('test_user_id')) return true;
+        $store = $request->session()->get('store_id');
+
+        return $store && \App\Models\Store::whereKey($store)->where('email', 'like', '%.test')->exists();
+    }
+
+    public static function geoReady(): bool
+    {
+        return (bool) glob(storage_path('app/geoip/*.mmdb'));
+    }
+
     public static function geo(?string $ip): array
     {
         $none = ['city' => null, 'region' => null, 'country' => null, 'iso' => null];
@@ -121,10 +138,11 @@ class VisitorTracker
         ]);
 
         if ($vid) {
+            $own = self::isOwn($request);
             $v = DB::table('visitors')->where('visitor_id', $vid)->first();
             if (!$v) {
                 DB::table('visitors')->insert([
-                    'visitor_id' => $vid, 'first_seen' => now(), 'last_seen' => now(), 'visits' => 1,
+                    'visitor_id' => $vid, 'is_own' => $own, 'first_seen' => now(), 'last_seen' => now(), 'visits' => 1,
                     'city' => $geo['city'] ?: ($isLocal ? 'Local' : null), 'region' => $geo['region'], 'country' => $geo['country'], 'consent_level' => $level,
                     'device_type' => $ua['device'], 'os' => $ua['os'], 'browser' => $ua['browser'],
                     'screen' => $s('screen', 20), 'language' => $s('language', 20),
@@ -134,7 +152,7 @@ class VisitorTracker
                 ]);
             } else {
                 DB::table('visitors')->where('visitor_id', $vid)->update([
-                    'last_seen' => now(), 'updated_at' => now(), 'consent_level' => $level ?: $v->consent_level,
+                    'last_seen' => now(), 'updated_at' => now(), 'is_own' => $own || $v->is_own, 'consent_level' => $level ?: $v->consent_level,
                     'visits' => $v->visits + ($newSession ? 1 : 0),
                     'city' => $v->city ?: $geo['city'], 'region' => $v->region ?: $geo['region'], 'country' => $v->country ?: $geo['country'],
                     'screen' => $s('screen', 20) ?: $v->screen,

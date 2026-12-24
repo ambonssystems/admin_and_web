@@ -18,7 +18,9 @@ class PartnerOtp
             'length' => $len,
             'expiry_min' => max(1, min(60, (int) $g('otp_expiry_min', '10'))),
             'resend_seconds' => max(15, min(600, (int) $g('otp_resend_seconds', '60'))),
-            'max_attempts' => max(1, min(10, (int) $g('otp_max_attempts', '5'))),
+            'admin_max_attempts' => max(1, min(10, (int) $g('admin_max_attempts', '5'))),
+            'store_max_attempts' => max(1, min(10, (int) $g('store_max_attempts', $g('otp_max_attempts', '5')))),
+            'partner_max_attempts' => max(1, min(10, (int) $g('partner_max_attempts', $g('otp_max_attempts', '5')))),
             'sender_email' => $g('otp_sender_email', 'verify@ambons.com'),
             'sender_name' => $g('otp_sender_name', 'Ambons Systems'),
             'test_enabled' => $g('otp_test_enabled', '0') === '1',
@@ -53,8 +55,14 @@ class PartnerOtp
     public static function issue(string $purpose, string $email, ?string $mobile, ?string $ip, ?string $name = null, bool $test = false): array
     {
         $s = self::settings();
-        $last = DB::table('partner_otps')->where('purpose', $purpose)->where('email', $email)->orderByDesc('id')->first();
-        if ($last) {
+        $sent = DB::table('partner_otps')->where('purpose', $purpose)->where('email', $email);
+        if ($purpose === 'login') {
+            // The wait is per browser, so another device or window can log in too; the account still gets at most 5 mails in 10 minutes.
+            $mine = 'otp_at.' . hash('sha256', $email);
+            $since = now()->timestamp - (int) session($mine, 0);
+            if ($since < $s['resend_seconds'] && (clone $sent)->exists()) return ['error' => 'Please wait before requesting another code.', 'retry_after' => $s['resend_seconds'] - $since];
+            if (!$test && (clone $sent)->where('sent_at', '>', now()->subMinutes(10))->count() >= 5) return ['error' => 'Too many codes were sent to this account. Please try again in 10 minutes.', 'retry_after' => 600];
+        } elseif ($last = $sent->orderByDesc('id')->first()) {
             $elapsed = now()->timestamp - strtotime($last->sent_at);
             if ($elapsed < $s['resend_seconds']) return ['error' => 'Please wait before requesting another code.', 'retry_after' => $s['resend_seconds'] - $elapsed];
         }
@@ -67,32 +75,43 @@ class PartnerOtp
         ]);
 
         if (!$test) {
-            PartnerMail::sendRendered($email, MailTemplate::render('otp', ['code' => $code, 'name' => $name, 'minutes' => $s['expiry_min']]));
+            PartnerMail::sendRendered($email, MailTemplate::render('otp', ['code' => $code, 'name' => $name, 'minutes' => $s['expiry_min']]), 'verify');
         }
+
+        if ($purpose === 'login') session([$mine => now()->timestamp]);
 
         return ['token' => $token, 'resend_seconds' => $s['resend_seconds'], 'expiry_min' => $s['expiry_min'], 'length' => $s['length'], 'test' => $test];
     }
 
     /** @return array{ok:bool, error?:string} */
-    public static function verify(string $token, string $purpose, string $code): array
+    public static function verify(string $token, string $purpose, string $code, ?string $who = null): array
     {
         $s = self::settings();
         $row = DB::table('partner_otps')->where('token', $token)->where('purpose', $purpose)->first();
         if (!$row || $row->consumed_at) return ['ok' => false, 'error' => 'This code is no longer valid. Please request a new one.'];
         if (strtotime($row->expires_at) < time()) return ['ok' => false, 'error' => 'This code has expired. Please request a new one.'];
-        if ($row->attempts >= $s['max_attempts']) return ['ok' => false, 'error' => 'Too many wrong attempts. Please request a new code.'];
+        $max = $s[($who ?? self::who((string) $row->mobile)) . '_max_attempts'];
+        if ($row->attempts >= $max) return ['ok' => false, 'error' => 'Too many wrong attempts. Please request a new code.'];
 
         $code = trim($code);
         $good = hash_equals($row->code_hash, self::hash($token, $code));
         if (!$good) {
             DB::table('partner_otps')->where('id', $row->id)->increment('attempts');
-            $left = $s['max_attempts'] - $row->attempts - 1;
+            $left = $max - $row->attempts - 1;
 
             return ['ok' => false, 'error' => $left > 0 ? "Incorrect code. {$left} attempt" . ($left === 1 ? '' : 's') . ' left.' : 'Too many wrong attempts. Please request a new code.'];
         }
         if (!$row->verified_at) DB::table('partner_otps')->where('id', $row->id)->update(['verified_at' => now()]);   // an already-verified token needs the right code again, never "any code"
 
         return ['ok' => true, 'email' => $row->email, 'mobile' => $row->mobile];
+    }
+
+    /** Which limit a login code falls under. */
+    private static function who(string $mobile): string
+    {
+        if (str_starts_with($mobile, 'store:')) return 'store';
+
+        return str_starts_with($mobile, 'test:') && \App\Models\TestUser::find((int) substr($mobile, 5))?->type === 'store' ? 'store' : 'partner';
     }
 
     /** Marks a verified apply-OTP as used (one application per verification). */

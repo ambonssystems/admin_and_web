@@ -16,7 +16,11 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/store-demo/{path?}', [\App\Http\Controllers\DemoServeController::class, 'legacy'])->where('path', '[A-Za-z0-9._/-]*');
 Route::get('/demo-themes/{product}/{theme}/{path?}', [\App\Http\Controllers\DemoServeController::class, 'theme'])->where(['product' => '[a-z0-9-]+', 'theme' => '[a-z0-9-]+', 'path' => '[A-Za-z0-9._/-]*']);
 Route::get('/demo/{product}', [\App\Http\Controllers\DemoServeController::class, 'product'])->where('product', '[a-z0-9-]+');
-Route::redirect('/medical-store', '/demo/medical-store');   // header and footer "Medical store website" link
+Route::get('/medical-store', function () {   // header and footer "Medical store website" link: our own demo store
+    $s = \App\Services\DemoStore::sync();
+
+    return redirect()->away($s && $s->plan_id ? \App\Services\Tenancy::url($s) : url('/demo/medical-store'));
+});
 Route::post('/api/chat', [HomeController::class, 'storeChat'])->name('chat.store');
 Route::post('/api/track', [MarketingApiController::class, 'track'])->name('marketing.track');
 Route::post('/api/track/fp', [MarketingApiController::class, 'fingerprint'])->middleware('throttle:30,1')->name('marketing.fp');
@@ -33,24 +37,51 @@ Route::get('/become-a-partner', [PartnerController::class, 'create'])->name('par
 Route::post('/become-a-partner', [PartnerController::class, 'store'])->name('partner.store')->middleware('throttle:10,1');
 Route::post('/become-a-partner/code', [PartnerController::class, 'requestOtp'])->name('partner.otp.request')->middleware('throttle:partner-otp');
 Route::post('/become-a-partner/verify', [PartnerController::class, 'verifyOtp'])->name('partner.otp.verify')->middleware('throttle:30,60');
+Route::get('/q/{code}', [\App\Http\Controllers\StoreQrController::class, 'scan'])->where('code', '[a-z0-9]{10}')->middleware('throttle:120,1');
 Route::get('/login', [\App\Http\Controllers\PartnerAuthController::class, 'loginPage'])->name('partner.login');
 Route::redirect('/partner/login', '/login', 301);
 Route::post('/login/code', [\App\Http\Controllers\PartnerAuthController::class, 'sendCode'])->middleware('throttle:partner-otp');
 Route::post('/login/verify', [\App\Http\Controllers\PartnerAuthController::class, 'verify'])->middleware('throttle:30,60');
-Route::view('/signup', 'partner.signup')->name('signup');
+Route::redirect('/signup', '/signup/store')->name('signup');   // partners sign up via /become-a-partner only
 Route::get('/signup/store', [\App\Http\Controllers\StoreSignupController::class, 'create'])->name('store.signup');
 Route::post('/signup/store/code', [\App\Http\Controllers\StoreSignupController::class, 'requestOtp'])->middleware('throttle:partner-otp');
 Route::post('/signup/store/verify', [\App\Http\Controllers\StoreSignupController::class, 'verifyOtp'])->middleware('throttle:30,60');
 Route::post('/signup/store', [\App\Http\Controllers\StoreSignupController::class, 'store'])->middleware('throttle:10,1');
 Route::get('/store/dashboard', [\App\Http\Controllers\StoreDashboardController::class, 'show'])->name('store.dashboard');
 Route::get('/media/person/{kind}/{id}', [\App\Http\Controllers\PersonPhotoController::class, 'show'])->whereNumber('id')->whereIn('kind', ['pharmacist', 'review', 'admin'])->name('person.photo');
+Route::get('/store/themes', [\App\Http\Controllers\StoreThemeController::class, 'show'])->name('store.themes');
+Route::post('/store/pay', [\App\Http\Controllers\StorePaymentController::class, 'submit'])->middleware('throttle:10,10,store-pay')->name('store.pay');
+Route::post('/store/themes', [\App\Http\Controllers\StoreThemeController::class, 'apply'])->middleware('throttle:30,1')->name('store.themes.apply');
+Route::get('/store/themes/preview/{theme?}', [\App\Http\Controllers\DemoServeController::class, 'preview'])->whereNumber('theme')->name('store.themes.preview');
+Route::get('/store/stock/export', [\App\Http\Controllers\StoreStockController::class, 'export'])->name('store.stock.export');
+Route::get('/store/stock/print', [\App\Http\Controllers\StoreStockController::class, 'print'])->name('store.stock.print');
+Route::middleware('throttle:30,1')->group(function () {
+    Route::post('/store/licences', [\App\Http\Controllers\StoreLicenceController::class, 'addLicence'])->name('store.licences.add');
+    Route::delete('/store/licences/{index}', [\App\Http\Controllers\StoreLicenceController::class, 'removeLicence'])->whereNumber('index')->name('store.licences.remove');
+    Route::put('/store/licences/{index}', [\App\Http\Controllers\StoreLicenceController::class, 'updateLicence'])->whereNumber('index')->name('store.licences.update');
+    Route::put('/store/pharmacists/{id}', [\App\Http\Controllers\StoreLicenceController::class, 'updatePharmacist'])->where('id', '[a-z0-9]+')->name('store.pharmacists.update');
+    Route::post('/store/pharmacists', [\App\Http\Controllers\StoreLicenceController::class, 'addPharmacist'])->name('store.pharmacists.add');
+    Route::delete('/store/pharmacists/{id}', [\App\Http\Controllers\StoreLicenceController::class, 'removePharmacist'])->where('id', '[a-z0-9]+')->name('store.pharmacists.remove');
+});
+Route::get('/store/licence-picture/{kind}', [\App\Http\Controllers\StoreLicenceController::class, 'picture'])->where('kind', 'drug|pharmacy|p-[a-z0-9]+')->name('store.licences.picture');
+Route::get('/store/stock', [\App\Http\Controllers\StoreStockController::class, 'show'])->name('store.stock');
+Route::post('/store/stock/{product?}', [\App\Http\Controllers\StoreStockController::class, 'save'])->whereNumber('product')->middleware('throttle:120,1')->name('store.stock.save');
+Route::delete('/store/stock/{product}', [\App\Http\Controllers\StoreStockController::class, 'destroy'])->whereNumber('product')->middleware('throttle:120,1')->name('store.stock.delete');
+Route::post('/store/stock/import', [\App\Http\Controllers\StoreStockController::class, 'import'])->middleware('throttle:20,1,stock-import')->name('store.stock.import');
+Route::post('/store/stock/{product}/quantity', [\App\Http\Controllers\StoreStockController::class, 'quantity'])->whereNumber('product')->middleware('throttle:240,1,stock-qty')->name('store.stock.quantity');
+Route::get('/store/billing', [\App\Http\Controllers\StorePosController::class, 'billing'])->name('store.billing');
+Route::post('/store/billing', [\App\Http\Controllers\StorePosController::class, 'save'])->middleware('throttle:120,1,store-bill')->name('store.billing.save');
+Route::get('/store/bills', [\App\Http\Controllers\StorePosController::class, 'bills'])->name('store.bills');
+Route::get('/store/bills/{bill}', [\App\Http\Controllers\StorePosController::class, 'bill'])->whereNumber('bill')->name('store.bills.show');
+Route::get('/store/alerts', [\App\Http\Controllers\StorePosController::class, 'alerts'])->name('store.alerts');
+Route::get('/store/app', [\App\Http\Controllers\StorePosController::class, 'app'])->name('store.app');
 Route::get('/store/setup', [\App\Http\Controllers\StoreSetupController::class, 'show'])->name('store.setup');
 Route::post('/store/setup', [\App\Http\Controllers\StoreSetupController::class, 'save'])->middleware('throttle:20,1');
-Route::get('/store/help/slots', [\App\Http\Controllers\StoreSetupController::class, 'slots']);
-Route::post('/store/help', [\App\Http\Controllers\StoreSetupController::class, 'help'])->middleware('throttle:10,1');
+Route::get('/store/help', [\App\Http\Controllers\StoreHelpController::class, 'show'])->middleware('throttle:60,1,help-read');
+Route::post('/store/help', [\App\Http\Controllers\StoreHelpController::class, 'send'])->middleware('throttle:20,1,help-send');
+Route::get('/store/help/file/{message}', [\App\Http\Controllers\StoreHelpController::class, 'file'])->whereNumber('message')->middleware('throttle:60,1,help-file');
 Route::post('/store/trial', [\App\Http\Controllers\StoreDashboardController::class, 'startTrial'])->name('store.trial');
 Route::post('/store/plan', [\App\Http\Controllers\StoreDashboardController::class, 'choosePlan'])->name('store.plan');
-Route::get('/pricing', fn () => view('partner.pricing', \App\Http\Controllers\StoreDashboardController::plansForView()))->name('pricing');
 Route::get('/partner/test-login/{testUser}', [\App\Http\Controllers\PartnerAuthController::class, 'testLogin'])->whereNumber('testUser');
 Route::get('/user-policy', [\App\Http\Controllers\UserPolicyController::class, 'show'])->name('user.policy');
 Route::get('/partner-terms', [\App\Http\Controllers\PartnerTermsController::class, 'show'])->name('partner.terms');
@@ -67,8 +98,8 @@ Route::get('/admin/marketing/{sub?}', [AdminController::class, 'index'])->name('
 Route::get('/admin/{any}', [AdminController::class, 'index'])->where('any', '.*');
 
 Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)->group(function () {
-    Route::post('/login', [AdminController::class, 'login'])->middleware('throttle:10,1')->withoutMiddleware(\App\Http\Middleware\RequireAdmin::class);
-    Route::post('/login/2fa', [\App\Http\Controllers\AdminTwoFactorController::class, 'challenge'])->middleware('throttle:20,1')->withoutMiddleware(\App\Http\Middleware\RequireAdmin::class);
+    Route::post('/login', [AdminController::class, 'login'])->middleware('throttle:admin-login')->withoutMiddleware(\App\Http\Middleware\RequireAdmin::class);
+    Route::post('/login/2fa', [\App\Http\Controllers\AdminTwoFactorController::class, 'challenge'])->withoutMiddleware(\App\Http\Middleware\RequireAdmin::class);
     Route::prefix('2fa')->middleware('throttle:20,1')->controller(\App\Http\Controllers\AdminTwoFactorController::class)->group(function () {
         Route::get('/', 'show');
         Route::post('/setup', 'setup');
@@ -84,6 +115,11 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::put('/profile', [AdminController::class, 'updateProfile']);
     Route::post('/profile/avatar', [AdminController::class, 'uploadAvatar']);
     Route::get('/partners', [PartnerAdminController::class, 'list']);
+    Route::get('/partners/test-applications', [PartnerAdminController::class, 'testApplications']);
+    Route::delete('/partners/test-applications', [PartnerAdminController::class, 'cleanTestApplications']);
+    Route::delete('/marketing/visitors', [\App\Http\Controllers\MarketingApiController::class, 'visitorsClean']);
+    Route::get('/stores-list', [\App\Http\Controllers\StoreListController::class, 'index']);
+    Route::put('/stores-list/{store}/domain', [\App\Http\Controllers\StoreListController::class, 'domain'])->whereNumber('store');
     Route::get('/partners/terms', [\App\Http\Controllers\PartnerTermsController::class, 'adminShow']);
     Route::put('/partners/terms', [\App\Http\Controllers\PartnerTermsController::class, 'adminSave']);
     Route::get('/user-policy', [\App\Http\Controllers\UserPolicyController::class, 'adminShow']);
@@ -92,13 +128,25 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::post('/partners/otp-test-email', [PartnerAdminController::class, 'sendOtpTestEmail']);
     Route::put('/partners/otp-settings', [PartnerAdminController::class, 'saveOtpSettings']);
     Route::get('/help', [\App\Http\Controllers\HelpAdminController::class, 'index']);
-    Route::post('/help/slots', [\App\Http\Controllers\HelpAdminController::class, 'addSlots']);
-    Route::delete('/help/slots/{slot}', [\App\Http\Controllers\HelpAdminController::class, 'deleteSlot'])->whereNumber('slot');
-    Route::put('/help/requests/{helpRequest}', [\App\Http\Controllers\HelpAdminController::class, 'update'])->whereNumber('helpRequest');
-    Route::delete('/help/requests/{helpRequest}', [\App\Http\Controllers\HelpAdminController::class, 'destroy'])->whereNumber('helpRequest');
+    Route::get('/help/file/{message}', [\App\Http\Controllers\HelpAdminController::class, 'file'])->whereNumber('message');
+    Route::post('/help/tickets/{ticket}/reply', [\App\Http\Controllers\HelpAdminController::class, 'reply'])->whereNumber('ticket');
+    Route::post('/help/tickets/{ticket}/close', [\App\Http\Controllers\HelpAdminController::class, 'close'])->whereNumber('ticket');
+    Route::get('/security', [\App\Http\Controllers\SecurityAdminController::class, 'index']);
+    Route::get('/security/summary', [\App\Http\Controllers\SecurityAdminController::class, 'summary']);
+    Route::post('/security/block', [\App\Http\Controllers\SecurityAdminController::class, 'block']);
+    Route::delete('/security/block/{id}', [\App\Http\Controllers\SecurityAdminController::class, 'unblock'])->whereNumber('id');
+    Route::get('/system-health', [\App\Http\Controllers\SecurityAdminController::class, 'health']);
+    Route::post('/system-health/clean', [\App\Http\Controllers\SecurityAdminController::class, 'clean']);
+    Route::get('/login-limits', [\App\Http\Controllers\LoginLimitController::class, 'show']);
+    Route::put('/login-limits', [\App\Http\Controllers\LoginLimitController::class, 'save']);
+    Route::get('/store-qrs', [\App\Http\Controllers\StoreQrController::class, 'index']);
+    Route::post('/store-qrs', [\App\Http\Controllers\StoreQrController::class, 'create']);
+    Route::put('/store-qrs/{qr}/active', [\App\Http\Controllers\StoreQrController::class, 'setActive'])->whereNumber('qr');
     Route::get('/plans', [\App\Http\Controllers\PlanAdminController::class, 'index']);
     Route::post('/plans', [\App\Http\Controllers\PlanAdminController::class, 'store']);
     Route::put('/plans/{plan}', [\App\Http\Controllers\PlanAdminController::class, 'update'])->whereNumber('plan');
+    Route::put('/plans/{plan}/active', [\App\Http\Controllers\PlanAdminController::class, 'setActive'])->whereNumber('plan');
+    Route::put('/plans/{plan}/features/{feature}', [\App\Http\Controllers\PlanAdminController::class, 'setFeature'])->whereNumber('plan')->whereNumber('feature');
     Route::post('/plans/{plan}/duplicate', [\App\Http\Controllers\PlanAdminController::class, 'duplicate'])->whereNumber('plan');
     Route::delete('/plans/{plan}', [\App\Http\Controllers\PlanAdminController::class, 'destroy'])->whereNumber('plan');
     Route::post('/plan-features', [\App\Http\Controllers\PlanAdminController::class, 'addFeature']);
@@ -107,6 +155,8 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::get('/cloudinary', [\App\Http\Controllers\CloudinaryAdminController::class, 'show']);
     Route::put('/cloudinary', [\App\Http\Controllers\CloudinaryAdminController::class, 'save']);
     Route::post('/cloudinary/test', [\App\Http\Controllers\CloudinaryAdminController::class, 'test']);
+    Route::post('/plan-payments/{payment}/{action}', [\App\Http\Controllers\PlanAdminController::class, 'paymentAction'])->whereNumber('payment')->whereIn('action', ['approve', 'reject']);
+    Route::get('/plan-payments/{payment}/screenshot', [\App\Http\Controllers\PlanAdminController::class, 'screenshot'])->whereNumber('payment');
     Route::post('/plan-payment', [\App\Http\Controllers\PlanAdminController::class, 'savePayment']);
     Route::post('/plan-stores/{store}/{action}', [\App\Http\Controllers\PlanAdminController::class, 'storeAction'])->whereNumber('store')->whereIn('action', ['paid', 'approve', 'reject']);
     Route::get('/partners/mail-template', [\App\Http\Controllers\MailTemplateAdminController::class, 'show']);

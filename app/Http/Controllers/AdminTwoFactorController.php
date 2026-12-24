@@ -51,18 +51,10 @@ class AdminTwoFactorController extends Controller
             return response()->json(['message' => 'Your sign-in expired. Enter your email and password again.', 'restart' => true], 401);
         }
 
-        $key = '2fa:' . $admin->id . '|' . $request->ip();
-        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
-            return response()->json(['message' => 'Too many wrong codes. Try again in ' . ceil(RateLimiter::availableIn($key) / 60) . ' minute(s).'], 429);
-        }
-
         if (!$this->acceptCode($admin, $data['code'])) {
-            RateLimiter::hit($key, 300);
-            $left = max(0, self::MAX_ATTEMPTS - RateLimiter::attempts($key));
-            return response()->json(['message' => "That code is not right. {$left} attempt(s) left."], 422);
+            return response()->json(['message' => 'That code is not right.'], 422);
         }
 
-        RateLimiter::clear($key);
         $request->session()->forget('ambons_admin_2fa');
         $response = $auth->completeLogin($request, $admin);
         if (!empty($data['remember'])) {
@@ -77,7 +69,7 @@ class AdminTwoFactorController extends Controller
         return $response;
     }
 
-    /** A 6-digit authenticator code (never reused) or a one-time recovery code. */
+    /** A 6-digit authenticator code (never reused) or a one-time backup code. */
     private function acceptCode(AdminUser $admin, string $input): bool
     {
         $digits = preg_replace('/\s+/', '', $input);
@@ -169,9 +161,6 @@ class AdminTwoFactorController extends Controller
     public function enable(Request $request): JsonResponse
     {
         $a = $this->me($request);
-        if (!$this->passwordOk($request, $a)) {
-            return response()->json(self::BAD_PASS, 422);
-        }
         if (!$a->two_factor_configured) {
             return response()->json(['message' => 'Set up your authenticator first.', 'needs_setup' => true], 409);
         }
@@ -182,9 +171,6 @@ class AdminTwoFactorController extends Controller
     public function disable(Request $request): JsonResponse
     {
         $a = $this->me($request);
-        if (!$this->passwordOk($request, $a)) {
-            return response()->json(self::BAD_PASS, 422);
-        }
         $a->forceFill(['two_factor_enabled' => false])->save();
         DB::table('admin_trusted_devices')->where('admin_user_id', $a->id)->delete();
         return response()->json($this->status($a->fresh()));
@@ -206,7 +192,8 @@ class AdminTwoFactorController extends Controller
     public function reset(Request $request): JsonResponse
     {
         $a = $this->me($request);
-        if (!$this->passwordOk($request, $a)) {
+        // While it is on, replacing the key needs the password; once switched off the admin may start over freely.
+        if ($a->two_factor_enabled && !$this->passwordOk($request, $a)) {
             return response()->json(self::BAD_PASS, 422);
         }
         $a->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_enabled' => false, 'two_factor_last_step' => null, 'two_factor_recovery_codes' => null])->save();
@@ -224,7 +211,7 @@ class AdminTwoFactorController extends Controller
     private function newRecoveryCodes(AdminUser $a): array
     {
         $plain = [];
-        for ($i = 0; $i < 8; $i++) {
+        for ($i = 0; $i < 10; $i++) {
             $plain[] = strtolower(Str::random(5) . '-' . Str::random(5));
         }
         $a->forceFill(['two_factor_recovery_codes' => array_map(fn ($c) => Hash::make(str_replace('-', '', $c)), $plain)])->save();

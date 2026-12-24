@@ -16,8 +16,9 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        // The partner form needs live camera (selfie) and location; everything else stays blocked.
-        $response->headers->set('Permissions-Policy', $request->is('become-a-partner') ? 'camera=(self), microphone=(), geolocation=(self)' : 'camera=(), microphone=(), geolocation=()');
+        // The partner form needs live camera (selfie) and location; the POS and stock pages scan barcodes; everything else stays blocked.
+        $response->headers->set('Permissions-Policy', $request->is('become-a-partner') ? 'camera=(self), microphone=(), geolocation=(self)'
+            : ($request->is('store/billing', 'store/stock') ? 'camera=(self), microphone=(), geolocation=()' : 'camera=(), microphone=(), geolocation=()'));
 
         // Scripts only from this site and the analytics hosts; no plugins, no foreign frames or form targets. Uploaded demo sites bring their own stricter sandbox CSP.
         if (!$response->headers->has('Content-Security-Policy')) {

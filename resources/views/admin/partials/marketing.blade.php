@@ -69,6 +69,8 @@
             <x-slot:header>
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center gap-2 rounded-full bg-lav px-3.5 py-1.5 text-xs font-semibold text-bluetext"><span class="w-2 h-2 rounded-full bg-success"></span><span id="vtLive">0</span> live now</span>
+                    <select id="vtWho" data-ui-select class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="all">Everyone</option><option value="real">Real visitors</option><option value="own">Ours and tests</option></select>
+                    <x-admin-button id="vtClean" class="!min-h-[36px] !px-3 text-xs">Clean data</x-admin-button>
                     <select id="vtDays" data-ui-select class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="1">Last 24h</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
                     <select id="vtCity" data-ui-select class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="all">All cities</option></select>
                     <select id="vtSource" data-ui-select class="h-[38px] rounded-full border border-line bg-paper px-3 text-xs font-medium text-ink"><option value="all">All sources</option></select>
@@ -85,6 +87,15 @@
                 </table>
             </div>
             <p id="vtAnon" class="mt-3 text-xs text-mute"></p>
+            <dialog id="vtCleanBox" class="w-[min(440px,94vw)] rounded-[24px] border border-line bg-paper p-6 shadow-2xl">
+                <h3 class="font-display font-semibold text-lg text-ink">Clean visitor data</h3>
+                <p class="text-sm text-mute mt-1">Deleted visits and their activity cannot be brought back.</p>
+                <div class="grid gap-2 mt-4">
+                    <x-admin-button data-clean="own" variant="primary" class="!min-h-[40px] text-sm">Delete our own and test visits</x-admin-button>
+                    <x-admin-button data-clean="all" variant="danger" class="!min-h-[40px] text-sm">Delete all visitor data</x-admin-button>
+                    <x-admin-button data-clean="" class="!min-h-[40px] text-sm">Cancel</x-admin-button>
+                </div>
+            </dialog>
         </x-admin-card>
 
 

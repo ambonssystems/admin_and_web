@@ -1,3 +1,4 @@
+@props(['logo' => null])
 {{-- Global admin top bar: one copy, shown above every admin tab (Ambons, Marketing, Partners, ...). --}}
 <div id="admTopbar" class="flex justify-end">
     <div class="flex items-center gap-2">
@@ -16,5 +17,6 @@
         <x-admin-button href="/" target="_blank" rel="noopener" variant="primary" icon="globe-02">
             Open Live Site
         </x-admin-button>
+        <div class="hidden md:block"><x-admin-menu :logo="$logo" /></div>
     </div>
 </div>

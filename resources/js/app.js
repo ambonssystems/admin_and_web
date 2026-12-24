@@ -18,12 +18,26 @@ import { initCleanLinks } from './cleanlinks';
 import { initModals } from './modal';
 import { initFieldErrors } from './fielderrors';
 import { initAmbonsPlans } from './plans';
+import { initAmbonsStores } from './stores';
+import { initStoreQr } from './storeqr';
+import { initAmbonsBuilder } from './builder';
+import { initAmbonsSecurity } from './security';
 import { initAmbonsCloudinary } from './cloudinary';
 import { initPartnerTerms } from './partnerterms';
 import { initHelpAdmin } from './helpadmin';
+import { initAmbonsPos } from './pos';
+import { initPanel } from './panel';
+import { initScan } from './scan';
+import { initStockImport } from './stockxlsx';
+import { initUpiQr } from './upiqr';
 
 document.addEventListener('DOMContentLoaded', () => {
     initCleanLinks();
+    initAmbonsPos();
+    initPanel();
+    initScan();
+    initStockImport();
+    initUpiQr();
     initModals();
     initFieldErrors();
     initAmbonsUi();
@@ -46,4 +60,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initAmbonsPartners();
     initAmbonsVisitors();
     initAmbonsMarketing();
+    initAmbonsStores();
+    initStoreQr();
+    initAmbonsBuilder();
+    initAmbonsSecurity();
 });

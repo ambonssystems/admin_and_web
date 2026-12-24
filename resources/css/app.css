@@ -429,12 +429,20 @@ dialog::backdrop { background: color-mix(in srgb, var(--night) 50%, transparent)
   }
 }
 [class~="border"][class~="border-line"]:not(.border-dashed) { border-color: transparent; }
-[class~="border"][class~="border-line"]:not(.border-dashed, input, select, textarea, [type="checkbox"], [type="radio"], hr, table, td, th, tr) {
+[class~="border"][class~="border-line"]:not(.border-dashed, input, select, textarea, [type="checkbox"], [type="radio"], hr, table, td, th, tr, [data-field]) {
   box-shadow: var(--elev); background-image: linear-gradient(var(--lift), var(--lift)); transition: box-shadow .2s ease, background-color .2s;
 }
-[class~="border"][class~="border-line"]:not(.border-dashed, input, select, textarea, hr, table, td, th, tr):hover { box-shadow: var(--elev-hover); }
+[class~="border"][class~="border-line"]:not(.border-dashed, input, select, textarea, hr, table, td, th, tr, [data-field]):hover { box-shadow: var(--elev-hover); }
 input[class~="border-line"], select[class~="border-line"], textarea[class~="border-line"] { border-color: transparent; }
+/* Admin panel: cards do nothing on hover, and the big card behind them has only a faint shadow. */
+#admShell [class~="border"][class~="border-line"]:not(button, a, .btn, input, select, textarea, hr, table, td, th, tr, [data-field], .border-dashed):hover { box-shadow: var(--elev); }
+#admShell .ab-card.ab-card { box-shadow: 0 1px 8px rgb(0 0 0 / .05) !important; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+/* Buttons rest flat; a light shadow only under the pointer. */
+.btn, button:is([class~="border-line"], [class*="shadow-"]) { box-shadow: none !important; }
+.btn.bg-paper[class~="border-line"] { background-color: color-mix(in srgb, var(--lav) 75%, var(--paper)); }
+.btn:hover:not(:disabled), button:is([class~="border-line"], [class*="shadow-"]):hover:not(:disabled) { box-shadow: 0 4px 14px rgb(0 0 0 / .1) !important; }
 
 /* ===== Button ripple (global; ui.js adds the span) ===== */
 @layer base { button, .btn, [role="button"], summary, a.btn { position: relative; overflow: hidden; } } /* in a layer so utilities like .absolute still win (eye toggle) */
@@ -484,7 +492,7 @@ input:user-valid:not(:placeholder-shown):not(:focus-visible) { box-shadow: 0 0 0
 
 /* dark: higher elevation = lighter surface; inputs sit in a darker well so they read against the card */
 dialog, [role="dialog"], .shadow-xl, .shadow-2xl { background-image: linear-gradient(var(--lift2), var(--lift2)); }
-:where([class~="border"][class~="border-line"]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { background-color: var(--field); }
+:where([class~="border"][class~="border-line"]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea, [data-field]) { background-color: var(--field); }
 
 /* Small header button (navbar Login etc.): fluid height 32-38px, text size of the nav links, medium weight */
 .btn.btn-sm { min-height: 0; height: clamp(32px, 1.6vw + 26px, 38px); padding: 0 clamp(14px, 1vw + 8px, 20px) .1em; font-size: clamp(13px, .2vw + 12px, 15px); font-weight: 500; line-height: 1; border-radius: 9999px; }

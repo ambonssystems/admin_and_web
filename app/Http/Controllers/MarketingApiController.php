@@ -73,6 +73,7 @@ class MarketingApiController extends Controller
         $lead = $request->query('lead');
         if ($lead === 'yes') $q->where('has_lead', true);
         if ($lead === 'no') $q->where('has_lead', false);
+        if (in_array($request->query('who'), ['real', 'own'], true)) $q->where('is_own', $request->query('who') === 'own');
 
         $base = \Illuminate\Support\Facades\DB::table('visitors');
         $host = request()->getHost();
@@ -98,7 +99,22 @@ class MarketingApiController extends Controller
             'cities' => (clone $base)->whereNotNull('city')->distinct()->pluck('city'),
             'sources' => (clone $base)->whereNotNull('utm_source')->distinct()->pluck('utm_source'),
             'visitors' => $rows,
+            'geo_ready' => \App\Services\VisitorTracker::geoReady(),
         ]);
+    }
+
+    /** Delete tracking data: our own and test visits, or everything. */
+    public function visitorsClean(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $all = $request->validate(['scope' => ['required', 'in:own,all']])['scope'] === 'all';
+        $db = fn (string $t) => \Illuminate\Support\Facades\DB::table($t);
+        $ids = $all ? null : $db('visitors')->where('is_own', true)->pluck('visitor_id')->all();
+        $n = $all ? $db('visitors')->count() : count($ids);
+        foreach (['visitor_fingerprints', 'visitor_leads', 'visitors'] as $t) $db($t)->when(!$all, fn ($q) => $q->whereIn('visitor_id', $ids))->delete();
+        AnalyticsEvent::query()->when(!$all, fn ($q) => $q->where(fn ($w) => $w->whereIn('visitor_id', $ids)->orWhere('city', 'Local')))->delete();
+
+        return response()->json(['message' => "Removed $n visitor" . ($n === 1 ? '' : 's') . ' and their activity.']);
     }
 
     public function visitorShow(Request $request, string $visitorId): JsonResponse

@@ -8,7 +8,19 @@ use Illuminate\Database\Eloquent\Model;
 
 class Store extends Model
 {
+    // No single official format exists (it differs by state), so: capitals and digits, single - / . between parts, enough digits. Used by PHP and JS.
+    public const LICENCE_REGEX = '^(?=(?:\D*\d){4})[A-Z0-9]+(?:[\-\/.][A-Z0-9]+)*$';
+    public const PHARMACIST_REG_REGEX = '^(?=(?:\D*\d){3})[A-Z0-9]+(?:[\-\/.][A-Z0-9]+)*$';
+    // First two digits of the India Post circles in use; 9x (army post) is left out.
+    public const PINCODE_REGEX = '^(1[1-9]|2[0-8]|3[0-46-9]|4[0-9]|5[0-36-9]|6[0-47-9]|7[0-9]|8[0-5])[0-9]{4}$';
+
     use PrivatePhoto;
+
+    /** State => its districts (the districts double as the city list on sign-up). */
+    public static function districts(): array
+    {
+        return once(fn () => json_decode(file_get_contents(resource_path('data/districts.json')), true));
+    }
 
     protected function pharmacistPhoto(): Attribute
     {
@@ -17,13 +29,43 @@ class Store extends Model
 
     protected $guarded = [];
 
+    public const CONSTITUTIONS = ['Proprietorship', 'Partnership', 'Private limited', 'LLP', 'Trust or society', 'Other'];
+    public const QUALIFICATIONS = ['D.Pharm', 'B.Pharm', 'M.Pharm', 'Pharm.D'];
+
     /** Public store ID shown to the owner, e.g. AS-2045. */
     public function getCodeAttribute(): string
     {
         return 'AS-' . (2000 + $this->id);
     }
 
-    protected $casts = ['trial_started_at' => 'datetime', 'trial_ends_at' => 'datetime', 'paused_at' => 'datetime', 'data_delete_at' => 'datetime', 'data_deleted_at' => 'datetime', 'paid_at' => 'datetime'];
+    protected $casts = ['trial_started_at' => 'datetime', 'trial_ends_at' => 'datetime', 'paused_at' => 'datetime', 'data_delete_at' => 'datetime', 'data_deleted_at' => 'datetime', 'paid_at' => 'datetime', 'plan_ends_at' => 'datetime', 'licence_history' => 'array', 'more_pharmacists' => 'array'];
+
+    /** The free trial or the paid period is over. */
+    public function isDue(): bool
+    {
+        if (in_array($this->site_status, ['trial', 'payment_pending', 'fsda_rejected'], true)) return (bool) $this->trial_ends_at?->isPast();
+
+        return $this->site_status === 'live' && (bool) $this->plan_ends_at?->isPast();
+    }
+
+    /** Closed for the public (the owner still logs in; nothing is deleted). Stays so until a paid plan is approved. */
+    public function isClosed(): bool
+    {
+        return $this->site_status === 'paused' || $this->paused_at !== null || $this->isDue();
+    }
+
+    /** The end date to warn about: set only inside the notice window chosen for the plan in Admin > Plans. */
+    public function expiryNotice(): ?\Illuminate\Support\Carbon
+    {
+        $end = match (true) {
+            in_array($this->site_status, ['trial', 'payment_pending', 'fsda_rejected'], true) => $this->trial_ends_at,
+            $this->site_status === 'live' => $this->plan_ends_at,
+            default => null,
+        };
+        $hours = (int) $this->plan?->notice_hours;
+
+        return $end && $hours && $end->isFuture() && now()->addHours($hours)->gte($end) ? $end : null;
+    }
 
     public function plan()
     {
@@ -45,11 +87,4 @@ class Store extends Model
     public function limit(string $feature): ?int
     {
         return \App\Services\Entitlements::limit($this, $feature);
-    }
-
-    /** Partner commission applies only once a paid plan is live. */
-    public function commissionable(): bool
-    {
-        return $this->site_status === 'live' && (bool) $this->plan?->commissionable();
-    }
-}
+    }}

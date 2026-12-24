@@ -15,8 +15,7 @@ class Entitlements
 
     private static function map(Store $s): array
     {
-        if ($s->site_status === 'paused' || $s->data_deleted_at || !$s->plan_id) return [];
-        if ($s->plan?->is_trial && $s->trial_ends_at?->isPast()) return [];   // trial over, waiting for the nightly pause
+        if ($s->isClosed() || !$s->plan_id) return [];   // trial or plan over
 
         return self::$cache[$s->id . ':' . $s->plan_id] ??= ($s->plan?->featureMap() ?? []);
     }

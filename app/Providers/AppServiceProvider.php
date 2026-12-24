@@ -16,8 +16,12 @@ class AppServiceProvider extends ServiceProvider
         // @feature('key') ... @endfeature : shows the block only when the logged-in store's plan includes the feature.
         \Illuminate\Support\Facades\Blade::if('feature', fn (string $key) => ($s = \App\Services\Entitlements::currentStore()) && $s->can($key));
 
+        // Admin sign-in: limited only while that account has two-factor off.
+        \Illuminate\Support\Facades\RateLimiter::for('admin-login', fn ($r) => \App\Models\AdminUser::where('email', strtolower(trim((string) $r->input('email'))))->first()?->requiresTwoFactor()
+            ? \Illuminate\Cache\RateLimiting\Limit::none() : \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by($r->ip()));
+
         // Partner OTP emails: per-IP cap so nobody can mail-bomb addresses through the form.
-        \Illuminate\Support\Facades\RateLimiter::for('partner-otp', fn ($r) => \Illuminate\Cache\RateLimiting\Limit::perHour(10)->by($r->ip()));
+        \Illuminate\Support\Facades\RateLimiter::for('partner-otp', fn ($r) => \Illuminate\Cache\RateLimiting\Limit::perHour(30)->by($r->ip()));
 
         // Published content changed: refresh sitemap.xml and notify IndexNow (skipped on local hosts).
         $touch = fn ($path) => fn ($m) => \App\Services\SeoTools::contentChanged($path($m));

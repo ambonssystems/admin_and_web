@@ -32,7 +32,7 @@
                 </label>
                 </div>
                 <div id="loginStep2" class="hidden grid gap-3">
-                    <p class="text-sm text-mute">Open your authenticator app and enter the 6-digit code. You can also use one of your recovery codes.</p>
+                    <p class="text-sm text-mute">Open your authenticator app and enter the 6-digit code. You can also use one of your backup codes.</p>
                     <label class="grid gap-1.5 text-sm font-medium text-mute">
                         <span>Verification code</span>
                         <input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="123456" class="h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base tracking-[0.25em] text-ink focus:border-blue focus:bg-paper focus:outline-none">
@@ -93,18 +93,64 @@
                 </button>
                 <button
                     type="button"
+                    data-main-tab="stores"
+                    aria-current="false"
+                    class="flex items-center gap-3 w-full min-h-[46px] px-3.5 rounded-2xl text-mute font-display font-medium text-[15px] hover:bg-lav/60 hover:text-ink cursor-pointer transition-colors"
+                >
+                    <x-icon name="store-01" size="text-[20px]" />
+                    <span>Stores</span>
+                    <span data-pl-badge hidden class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-danger text-blueink text-[11px] font-medium inline-flex items-center justify-center"></span>
+                </button>
+                <button
+                    type="button"
                     data-main-tab="plans"
                     aria-current="false"
                     class="flex items-center gap-3 w-full min-h-[46px] px-3.5 rounded-2xl text-mute font-display font-medium text-[15px] hover:bg-lav/60 hover:text-ink cursor-pointer transition-colors"
                 >
                     <x-icon name="money-bag-02" size="text-[20px]" />
                     <span>Plans</span>
-                    <span data-pl-badge hidden class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-danger text-blueink text-[11px] font-medium inline-flex items-center justify-center"></span>
+                </button>
+                <button
+                    type="button"
+                    data-main-tab="help"
+                    aria-current="false"
+                    class="flex items-center gap-3 w-full min-h-[46px] px-3.5 rounded-2xl text-mute font-display font-medium text-[15px] hover:bg-lav/60 hover:text-ink cursor-pointer transition-colors"
+                >
+                    <x-icon name="customer-support" size="text-[20px]" />
+                    <span class="whitespace-nowrap">Customer Help</span>
+                    <span data-help-badge hidden class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-danger text-blueink text-[11px] font-medium inline-flex items-center justify-center"></span>
+                </button>
+                <button
+                    type="button"
+                    data-main-tab="builder"
+                    aria-current="false"
+                    class="flex items-center gap-3 w-full min-h-[46px] px-3.5 rounded-2xl text-mute font-display font-medium text-[15px] hover:bg-lav/60 hover:text-ink cursor-pointer transition-colors"
+                >
+                    <x-icon name="layout-01" size="text-[20px]" />
+                    <span class="whitespace-nowrap">Website Builder</span>
+                </button>
+                <button
+                    type="button"
+                    data-main-tab="security"
+                    aria-current="false"
+                    class="flex items-center gap-3 w-full min-h-[46px] px-3.5 rounded-2xl text-mute font-display font-medium text-[15px] hover:bg-lav/60 hover:text-ink cursor-pointer transition-colors"
+                >
+                    <x-icon name="security-check" size="text-[20px]" />
+                    <span class="whitespace-nowrap">Security</span>
+                </button>
+                <button
+                    type="button"
+                    data-main-tab="scaling"
+                    aria-current="false"
+                    class="flex items-center gap-3 w-full min-h-[46px] px-3.5 rounded-2xl text-mute font-display font-medium text-[15px] hover:bg-lav/60 hover:text-ink cursor-pointer transition-colors"
+                >
+                    <x-icon name="chart-increase" size="text-[20px]" />
+                    <span class="whitespace-nowrap">Scaling</span>
                 </button>
             </nav>
 
             <div class="mt-auto grid gap-1.5 border-t border-line pt-3">
-                <button type="button" data-open-modal="adminProfileModal" class="flex items-center gap-2.5 w-full p-2 rounded-2xl border border-line bg-lav/25 hover:border-blue text-left cursor-pointer transition-colors mb-1">
+                <button type="button" data-open-modal="adminProfileModal" class="flex items-center gap-2.5 w-full p-2 rounded-2xl border border-line bg-lav/25 hover:border-blue text-left cursor-pointer transition-colors">
                     <div id="sideAdminAvatar" class="w-9 h-9 rounded-full {{ empty($adminUser?->avatar_path) ? 'bg-blue text-blueink' : '' }} font-display font-semibold text-xs grid place-items-center overflow-hidden shrink-0">
                         @if (!empty($adminUser?->avatar_path))
                             <img src="{{ $adminUser->avatar_path }}" alt="Admin" class="w-full h-full object-contain">
@@ -116,18 +162,6 @@
                         <b id="sideAdminName" class="block text-xs font-display font-semibold text-ink truncate">{{ $adminUser->name ?? 'Ambons Admin' }}</b>
                         <span id="sideAdminRole" class="block text-[11px] text-mute truncate">{{ $adminUser->role ?? 'Super Admin' }}</span>
                     </div>
-                </button>
-                <a href="/" target="_blank" rel="noopener" class="flex items-center gap-3 w-full min-h-[42px] px-3 rounded-2xl text-sm font-medium text-mute hover:bg-lav hover:text-ink transition-colors">
-                    <x-icon name="arrow-right-01" size="text-[18px]" />
-                    <span>View Live Website</span>
-                </a>
-                <button type="button" id="admResetBtn" class="flex items-center gap-3 w-full min-h-[42px] px-3 rounded-2xl text-sm font-medium text-mute hover:bg-lav hover:text-ink cursor-pointer transition-colors">
-                    <x-icon name="refresh" size="text-[18px]" />
-                    <span>Reset Defaults</span>
-                </button>
-                <button type="button" id="admLogoutBtn" class="flex items-center gap-3 w-full min-h-[42px] px-3 rounded-2xl text-sm font-medium text-mute hover:bg-danger/10 hover:text-danger cursor-pointer transition-colors">
-                    <x-icon name="logout-01" size="text-[18px]" />
-                    <span>Log out</span>
                 </button>
             </div>
         </aside>
@@ -146,15 +180,13 @@
                     <button type="button" id="admThemeMob" aria-label="Toggle theme" class="w-11 h-11 rounded-full bg-paper text-ink grid place-items-center cursor-pointer">
                         <x-icon name="moon-02" size="text-[18px]" />
                     </button>
-                    <button type="button" id="admLogoutMob" aria-label="Log out" class="w-11 h-11 rounded-full bg-paper text-ink grid place-items-center cursor-pointer">
-                        <x-icon name="logout-01" size="text-[18px]" />
-                    </button>
+                    <x-admin-menu :logo="$site->brand['favicon_url'] ?? null" />
                 </div>
             </header>
 
             {{-- Main Content Area (full width on desktop, pb-24 on mobile for fixed bottom nav) --}}
             <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-6 pb-24 md:pb-12 space-y-5">
-                <x-admin-topbar />
+                <x-admin-topbar :logo="$site->brand['favicon_url'] ?? null" />
                 <div id="mainTab-ambons" class="space-y-5">
                 {{-- Header Row --}}
                 <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -812,8 +844,9 @@
                 <select id="otpLength" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="6">6 digits</option></select></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Expiry (minutes)</span><input id="otpExpiry" type="number" min="1" max="60" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Resend wait (seconds)</span><input id="otpResend" type="number" min="15" max="600" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-            <label class="grid gap-1 text-xs font-medium text-mute"><span>Max wrong attempts</span><input id="otpAttempts" type="number" min="1" max="10" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-            <label class="grid gap-1 text-xs font-medium text-mute"><span>Sender email</span><input id="otpSender" type="email" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Verification code sender</span><input id="otpSender" type="email" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>No-reply sender (welcome, notices)</span><input id="otpNoreply" type="email" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Marketing sender (campaigns)</span><input id="otpMarketing" type="email" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Sender name</span><input id="otpSenderName"  class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
         </div>
         <div class="mt-5 grid sm:grid-cols-2 gap-4">
@@ -916,6 +949,10 @@
                 @include('admin.partials.partners')
 
                 @include('admin.partials.plans')
+                @include('admin.partials.stores')
+                @include('admin.partials.help')
+                @include('admin.partials.builder')
+                @include('admin.partials.security')
 
                 {{-- POPUP 1: DB Update Check & System Last Git Update --}}
                 <dialog id="sysUpdateModal" class="w-[min(640px,94vw)] max-h-[88vh] rounded-[28px] border border-line bg-paper p-0 shadow-2xl overflow-hidden">
@@ -1029,7 +1066,8 @@
                         </div>
                         <button type="button" data-close-modal="adminProfileModal" class="w-9 h-9 rounded-full border border-line bg-paper hover:border-blue grid place-items-center cursor-pointer font-medium text-sm">✕</button>
                     </div>
-                    <form id="formAdminProfile" class="p-6 overflow-y-auto max-h-[calc(90vh-76px)] space-y-4">
+                    <div id="admProfileScroll" class="overflow-y-auto max-h-[calc(90vh-76px)]">
+                    <form id="formAdminProfile" class="p-6 space-y-4">
                         <div class="flex items-center gap-4 rounded-2xl border border-line bg-lav/20 p-4">
                             <div id="profAvatarPreview" class="w-16 h-16 rounded-full bg-blue text-blueink font-display font-semibold text-xl grid place-items-center overflow-hidden shrink-0">A</div>
                             <div class="space-y-1.5 min-w-0 flex-1">
@@ -1059,44 +1097,63 @@
                             </div>
                         </div>
 
-                        <div id="tfaBox" class="pt-3 border-t border-line space-y-3">
-                            <div class="flex items-center justify-between gap-3">
-                                <span class="grid gap-0.5"><b class="font-display text-xs font-semibold uppercase tracking-wider text-mute">Two-factor authentication</b><span id="tfaState" class="text-xs text-mute">Loading...</span></span>
-                                <x-toggle id="tfaToggle" label="" />
-                            </div>
-                            <div id="tfaSetup" class="hidden rounded-2xl bg-lav/40 p-4 grid gap-3">
-                                <p class="text-xs text-mute">Scan this code with Google Authenticator, Authy or 1Password, then type the 6-digit code to finish. Nothing is switched on until the code is correct.</p>
-                                <div class="flex flex-wrap items-center gap-4">
-                                    <div id="tfaQr" class="w-[148px] h-[148px] rounded-xl bg-white p-2 grid place-items-center [&>svg]:w-full [&>svg]:h-full" aria-label="QR code"></div>
-                                    <div class="grid gap-1 min-w-0 text-xs text-mute"><span>Cannot scan? Enter this key:</span><code id="tfaKey" class="break-all font-mono text-ink select-all"></code></div>
-                                </div>
-                                <div class="flex gap-2"><input id="tfaCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" class="h-[40px] flex-1 rounded-xl bg-lav/40 px-3 text-sm tracking-[0.2em] text-ink"><button type="button" id="tfaConfirm" class="min-h-[40px] px-4 rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">Confirm</button></div>
-                            </div>
-                            <div id="tfaCodes" class="hidden rounded-2xl bg-lav/40 p-4 grid gap-2">
-                                <p class="text-xs text-ink">Save these recovery codes now. Each works once if you lose your phone. They are not shown again.</p>
-                                <pre id="tfaCodesList" class="font-mono text-sm text-ink select-all whitespace-pre-wrap"></pre>
-                            </div>
-                            <div id="tfaPassRow" class="hidden"><input id="tfaPass" type="password" autocomplete="current-password" placeholder="Current password, needed to change this" class="h-[40px] w-full rounded-xl bg-lav/40 px-3 text-sm text-ink"></div>
-                            <div id="tfaActions" class="hidden flex flex-wrap gap-2 text-xs">
-                                <button type="button" id="tfaNewCodes" class="min-h-[34px] px-3 rounded-full border border-line text-ink cursor-pointer">New recovery codes</button>
-                                <button type="button" id="tfaForget" class="min-h-[34px] px-3 rounded-full border border-line text-ink cursor-pointer">Forget trusted devices</button>
-                                <button type="button" id="tfaReset" class="min-h-[34px] px-3 rounded-full border border-danger/40 text-danger cursor-pointer">Reset authenticator</button>
-                            </div>
-                            <p id="tfaMsg" class="hidden text-xs text-danger"></p>
-                        </div>
 
                         <div class="flex justify-end gap-2 pt-2">
                             <button type="button" data-close-modal="adminProfileModal" class="min-h-[40px] px-4 rounded-full border border-line text-xs font-medium text-ink cursor-pointer">Close</button>
                             <x-admin-button type="submit" variant="primary" icon="tick-02">Save Profile</x-admin-button>
                         </div>
                     </form>
+                    <section id="admLoginSection" class="px-6 pb-6 space-y-4">
+                        <h4 class="font-display font-semibold text-sm text-ink pt-4 border-t border-line">Admin login</h4>
+    <x-admin-card title="Admin sign-in" subtitle="With two-factor on there is no attempt limit for admin. With it off, wrong passwords are limited (set below).">
+                        <div id="tfaBox" class="space-y-3">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="grid gap-0.5"><b class="font-display text-xs font-semibold uppercase tracking-wider text-mute">Two-factor authentication</b><span id="tfaState" class="text-xs text-mute">Loading...</span></span>
+                                <x-toggle id="tfaToggle" label="" />
+                            </div>
+                            <div id="tfaChoice" class="hidden rounded-2xl bg-lav/40 p-4 grid gap-2">
+                                <p class="text-xs text-ink">Use the key already in your authenticator app, or start a new one?</p>
+                                <div class="flex flex-wrap gap-2 text-xs"><button type="button" id="tfaKeep" class="min-h-[34px] px-3 rounded-full bg-blue text-blueink font-medium cursor-pointer">Keep old key</button><button type="button" id="tfaFresh" class="min-h-[34px] px-3 rounded-full border border-line text-ink cursor-pointer">Start a new one</button></div>
+                            </div>
+                            <div id="tfaSetup" class="hidden rounded-2xl bg-lav/40 p-4 grid gap-3">
+                                <p class="text-xs text-mute">Scan this code with Google Authenticator, Authy or 1Password, then type the 6-digit code to finish. Nothing is switched on until the code is correct.</p>
+                                <div class="flex flex-wrap items-center gap-4">
+                                    <div id="tfaQr" class="w-[148px] h-[148px] rounded-xl bg-white p-2 grid place-items-center [&>svg]:w-full [&>svg]:h-full" aria-label="QR code"></div>
+                                </div>
+                                <div class="flex gap-2"><input id="tfaCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" class="h-[40px] flex-1 rounded-xl bg-lav/40 px-3 text-sm tracking-[0.2em] text-ink"><button type="button" id="tfaConfirm" class="min-h-[40px] px-4 rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">Confirm</button></div>
+                            </div>
+                            <div id="tfaCodes" class="hidden rounded-2xl bg-lav/40 p-4 grid gap-2">
+                                <p class="text-xs text-ink">Save these backup codes now. Each works once if you lose your phone. They are not shown again.</p>
+                                <p class="text-xs text-mute">Setup key, if you ever need to add it by hand: <code id="tfaKey" class="break-all font-mono text-ink select-all"></code></p>
+                                <pre id="tfaCodesList" class="font-mono text-sm text-ink select-all whitespace-pre-wrap"></pre>
+                            </div>
+                            <div id="tfaPassRow" class="hidden"><input id="tfaPass" type="password" autocomplete="current-password" placeholder="Current password, needed to change this" class="h-[40px] w-full rounded-xl bg-lav/40 px-3 text-sm text-ink"></div>
+                            <div id="tfaActions" class="hidden flex flex-wrap gap-2 text-xs">
+                                <button type="button" id="tfaNewCodes" class="min-h-[34px] px-3 rounded-full border border-line text-ink cursor-pointer">New backup codes</button>
+                                <button type="button" id="tfaForget" class="min-h-[34px] px-3 rounded-full border border-line text-ink cursor-pointer">Forget trusted devices</button>
+                                <button type="button" id="tfaReset" class="min-h-[34px] px-3 rounded-full border border-danger/40 text-danger cursor-pointer">Reset authenticator</button>
+                            </div>
+                            <p id="tfaMsg" class="hidden text-xs text-danger"></p>
+                        </div>
+    </x-admin-card>
+    <x-admin-card id="limitCard" title="Login attempt limits" subtitle="Admin: wrong passwords before a 15 minute lock, only while two-factor is off. Store users and partners: wrong codes for one login code.">
+        <div class="grid grid-cols-3 gap-3 items-end">
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Admin</span><input id="limitAdmin" type="number" min="1" max="10" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Store users</span><input id="limitStore" type="number" min="1" max="10" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Partners</span><input id="limitPartner" type="number" min="1" max="10" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+        </div>
+        <p id="limitMsg" class="hidden mt-3 text-sm text-danger"></p>
+        <div class="flex justify-end mt-4"><x-admin-button id="limitSave" variant="primary">Save limits</x-admin-button></div>
+    </x-admin-card>
+                    </section>
+                    </div>
                 </dialog>
             </main>
         </div>
 
         {{-- Mandatory Mobile Fixed Bottom Navigation Bar (< md) --}}
         <nav aria-label="Mobile admin navigation" class="fixed bottom-0 inset-x-0 z-50 md:hidden bg-paper/95 backdrop-blur-md border-t border-line px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-            <div class="grid grid-cols-7 gap-0.5 max-w-lg mx-auto">
+            <div class="flex gap-0.5 max-w-lg mx-auto overflow-x-auto no-scrollbar [&>button]:flex-1 [&>button]:min-w-[54px]">
                 <button type="button" data-main-tab="ambons" data-sec="brand_hero" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold bg-lav text-bluetext cursor-pointer">
                     <x-icon name="home-01" size="text-[20px]" /><span>Ambons</span>
                 </button>
@@ -1115,8 +1172,23 @@
                 <button type="button" data-main-tab="partners" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
                     <span class="relative inline-flex"><x-icon name="user-group" size="text-[20px]" /><i data-pt-newdot-mini hidden class="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-danger"></i></span><span>Partners</span>
                 </button>
+                <button type="button" data-main-tab="stores" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
+                    <x-icon name="store-01" size="text-[20px]" /><span>Stores</span>
+                </button>
                 <button type="button" data-main-tab="plans" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
                     <x-icon name="money-bag-02" size="text-[20px]" /><span>Plans</span>
+                </button>
+                <button type="button" data-main-tab="help" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
+                    <x-icon name="customer-support" size="text-[20px]" /><span>Help</span>
+                </button>
+                <button type="button" data-main-tab="builder" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
+                    <x-icon name="layout-01" size="text-[20px]" /><span>Builder</span>
+                </button>
+                <button type="button" data-main-tab="security" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
+                    <x-icon name="security-check" size="text-[20px]" /><span>Security</span>
+                </button>
+                <button type="button" data-main-tab="scaling" class="mob-sec-btn flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-semibold text-mute cursor-pointer">
+                    <x-icon name="chart-increase" size="text-[20px]" /><span>Scaling</span>
                 </button>
             </div>
         </nav>

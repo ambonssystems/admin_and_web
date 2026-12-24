@@ -12,7 +12,7 @@
         <a href="{{ route('partner.create') }}" class="group rounded-[24px] border border-line bg-paper p-6 hover:border-blue transition-colors flex flex-col gap-3">
             <span class="w-12 h-12 rounded-2xl bg-lav text-bluetext grid place-items-center"><i class="hgi-stroke hgi-user-group text-[24px]"></i></span>
             <h2 class="font-display font-semibold text-[22px]">Partner</h2>
-            <p class="text-mute text-[15px]">Visit medical stores near you, help them get online and earn commission on paid plans.</p>
+            <p class="text-mute text-[15px]">Visit medical stores near you, help them get online and earn commission.</p>
             <span class="mt-auto inline-flex items-center gap-1.5 text-bluetext font-display font-medium">Become a partner</span>
         </a>
         <a href="{{ route('store.signup') }}" class="group rounded-[24px] border border-line bg-paper p-6 hover:border-blue transition-colors flex flex-col gap-3">

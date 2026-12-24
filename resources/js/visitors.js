@@ -36,16 +36,17 @@ export function initAmbonsVisitors() {
 
     async function load() {
         try {
-            const p = new URLSearchParams({ days: $('vtDays').value, city: $('vtCity').value, source: $('vtSource').value, device: $('vtDevice').value, lead: $('vtLead').value });
+            const p = new URLSearchParams({ days: $('vtDays').value, city: $('vtCity').value, source: $('vtSource').value, device: $('vtDevice').value, lead: $('vtLead').value, who: $('vtWho').value });
             const res = await api('/api/admin/marketing/visitors?' + p);
             $('vtLive').textContent = res.live;
             fillSelect($('vtCity'), 'All cities', res.cities);
             fillSelect($('vtSource'), 'All sources', res.sources);
-            $('vtAnon').textContent = `${res.anonymous_today} anonymous page views today (visitors who declined cookies are counted only, not tracked).`;
+            $('vtAnon').textContent = `${res.anonymous_today} anonymous page views today (visitors who declined cookies are counted only, not tracked).${res.geo_ready ? '' : ' City lookup is off: the GeoIP file is missing in storage/app/geoip.'}`;
             $('vtRows').innerHTML = res.visitors.length ? res.visitors.map((v) => `
                 <tr class="hover:bg-lav/30">
                     <td class="py-2.5 px-2"><b class="text-ink">${esc(v.visitor_id.slice(0, 8))}</b>
                         <span class="ml-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${v.returning ? 'bg-blue/10 text-bluetext' : 'bg-lav text-mute'}">${v.returning ? 'Returning' : 'New'}</span>
+                        ${v.is_own ? '<span class="ml-1 inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-semibold border border-line text-mute">Ours / test</span>' : ''}
                         ${v.has_lead ? '<span class="ml-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success/10 text-success">Lead</span>' : ''}</td>
                     <td class="py-2.5 px-2 text-xs"><span class="font-medium text-ink">${esc(cityLabel(v.city))}</span><span class="block text-mute">${esc([v.region, v.country].filter(Boolean).join(', '))}</span></td>
                     <td class="py-2.5 px-2 text-xs"><span class="font-medium text-ink">${esc(v.source_label || 'Direct visit')}</span>${v.utm_campaign ? `<span class="block text-mute">${esc(v.utm_campaign)}</span>` : ''}<span class="block text-mute">${esc(pageName(v.landing_page))}</span>
@@ -141,7 +142,7 @@ export function initAmbonsVisitors() {
             const r = await api('/api/admin/marketing/visitors/' + encodeURIComponent(id));
             const v = r.visitor;
             const kv = (k, x) => `<div><span class="block text-[11px] text-mute">${k}</span><b class="text-ink text-sm">${esc(x || '-')}</b></div>`;
-            const leads = r.leads.map((l) => l.lead_type === 'partner'
+            const leads = r.leads.map((l) => l.lead_type === 'store' ? `<button type="button" data-main-tab="stores" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 text-success text-xs font-medium cursor-pointer">${esc(l.label)}</button>` : l.lead_type === 'partner'
                 ? `<button type="button" data-main-tab="partners" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 text-success text-xs font-medium cursor-pointer">${esc(l.label)}</button>`
                 : `<button type="button" data-main-tab="ambons" data-sec="chat_leads" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 text-success text-xs font-medium cursor-pointer">${esc(l.label)}</button>`).join(' ');
             openModal(`
@@ -163,7 +164,17 @@ export function initAmbonsVisitors() {
     }
 
     document.addEventListener('visitors:load', () => { load(); clearInterval(timer); timer = setInterval(() => { if (!$('mk-panel-analytics')?.classList.contains('hidden') && !$('mainTab-marketing')?.classList.contains('hidden')) load(); }, 20000); });
-    ['vtDays', 'vtCity', 'vtSource', 'vtDevice', 'vtLead'].forEach((id) => $(id)?.addEventListener('change', load));
+    $('vtClean')?.addEventListener('click', () => $('vtCleanBox').showModal());
+    $('vtCleanBox')?.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-clean]'); if (!b) return;
+        $('vtCleanBox').close();
+        if (!b.dataset.clean) return;
+        try {
+            const res = await fetch('/api/admin/marketing/visitors?scope=' + b.dataset.clean, { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } });
+            const d = await res.json(); $('admToastMsg').textContent = d.message || 'Request failed'; $('admToast').hidden = false; setTimeout(() => { $('admToast').hidden = true; }, 3500); load();
+        } catch (err) { /* the next refresh shows the real state */ }
+    });
+    ['vtWho', 'vtDays', 'vtCity', 'vtSource', 'vtDevice', 'vtLead'].forEach((id) => $(id)?.addEventListener('change', load));
     $('mkAnRefreshBtn')?.addEventListener('click', load);
     document.addEventListener('click', (e) => {
         const v = e.target.closest('[data-vt-view]'); if (v) { show(v.dataset.vtView); return; }

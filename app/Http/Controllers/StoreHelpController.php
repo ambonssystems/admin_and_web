@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HelpMessage;
+use App\Models\HelpTicket;
+use App\Models\Store;
+use App\Services\HelpFile;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/** "Ask for help": the logged-in store's chat with our team. A store only ever sees its own. */
+class StoreHelpController extends Controller
+{
+    private function store(Request $r): Store
+    {
+        $s = Store::find($r->session()->get('store_id'));
+        abort_unless($s, 403);
+
+        return $s;
+    }
+
+    private function state(Store $s): JsonResponse
+    {
+        $t = HelpTicket::where('store_id', $s->id)->latest('id')->first();
+
+        return response()->json(['ticket' => $t ? ['token' => $t->token, 'open' => $t->status === 'open', 'position' => $t->queuePosition(), 'messages' => $t->thread()] : null]);
+    }
+
+    public function show(Request $request): JsonResponse
+    {
+        return $this->state($this->store($request));
+    }
+
+    /** A file from this store's own chats; anyone else's is a 404. */
+    public function file(Request $request, int $message): StreamedResponse
+    {
+        $s = $this->store($request);
+
+        return HelpFile::download(HelpMessage::whereIn('ticket_id', HelpTicket::where('store_id', $s->id)->select('id'))->findOrFail($message));
+    }
+
+    /** The first message opens a ticket (the help token); later ones go into the same open ticket. */
+    public function send(Request $request): JsonResponse
+    {
+        $s = $this->store($request);
+        $d = $request->validate([
+            'message' => ['required_without:file', 'nullable', 'string', 'max:1000', new \App\Rules\Plain('text')],
+            'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048'],
+        ], ['message.required_without' => 'Write your message or attach a file.', 'file.mimes' => 'Send a JPG, PNG, WebP or PDF file.', 'file.max' => 'The file must be 2 MB or smaller.', 'file.uploaded' => 'The file must be 2 MB or smaller.']);
+        $file = $request->hasFile('file') ? HelpFile::store($request->file('file')) : [];
+        DB::transaction(function () use ($s, $d, $file) {
+            Store::whereKey($s->id)->lockForUpdate()->first();   // two tabs cannot open two tickets
+            $t = HelpTicket::where('store_id', $s->id)->where('status', 'open')->first() ?? HelpTicket::create(['store_id' => $s->id]);
+            $t->messages()->create(['sender' => 'user', 'body' => trim((string) ($d['message'] ?? ''))] + $file);
+            $t->update(['needs_reply' => true]);
+        });
+
+        return $this->state($s);
+    }
+}

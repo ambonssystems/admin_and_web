@@ -34,9 +34,11 @@ class StoreDashboardController extends Controller
         $s = $this->store($request);
         if (!$tu && !$s) return redirect()->route('partner.login');
         if (!$tu && !$s->setup_done_at) return redirect()->route('store.setup');   // every login lands here until the store is set up
+        if ($s) StoreLifecycle::expire($s);
         $p = $s ? $s->load(['plan', 'selectedPlan']) : null;
 
         return view('partner.store-dashboard', [
+            'pos' => $s && \App\Services\Entitlements::can($s, 'stock_manual') ? StorePosController::summary($s) : null,
             'store' => $p, 'isTest' => (bool) $tu, 'testUser' => $tu, 'testPlan' => $tu?->plan_id ? Plan::find($tu->plan_id) : null,
             'name' => $tu ? $tu->name : $s->store_name, 'owner' => $tu ? $tu->name : $s->owner_name,
             'weeks' => $s ? StoreLifecycle::weeksLeft($s) : null,
@@ -50,7 +52,8 @@ class StoreDashboardController extends Controller
     {
         $s = $this->store($request);
         abort_unless($s, 403);
-        $d = $request->validate(['drug_licence_no' => ['required', 'string', 'regex:/^[A-Za-z0-9\/\-. ]{5,40}$/'], 'subdomain' => ['required', 'string', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/i']]);
+        if (is_string($v = $request->input('drug_licence_no'))) $request->merge(['drug_licence_no' => strtoupper(preg_replace('/\s+/', '', $v))]);
+        $d = $request->validate(['drug_licence_no' => ['required', 'string', 'min:5', 'max:40', 'regex:/' . \App\Models\Store::LICENCE_REGEX . '/'], 'subdomain' => ['required', 'string', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/i']]);
         $e = StoreLifecycle::startTrial($s, $d['drug_licence_no'], $d['subdomain']);
 
         return back()->with($e ? 'error' : 'notice', $e ?: 'Your free trial has started.')->withInput();

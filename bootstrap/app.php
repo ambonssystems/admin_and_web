@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['feature' => \App\Http\Middleware\RequireFeature::class]);
         $middleware->prepend(\App\Http\Middleware\TenantSubdomain::class);
+        $middleware->prepend(\App\Http\Middleware\GuardRequests::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->web(append: [\App\Http\Middleware\SeoHead::class, \App\Http\Middleware\EnsurePartnerConsent::class]);
         $middleware->prependToPriorityList(before: \Illuminate\Routing\Middleware\SubstituteBindings::class, prepend: \App\Http\Middleware\RequireAdmin::class);

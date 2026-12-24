@@ -33,15 +33,11 @@
     @if (!empty($loggedIn) && !$locked && $partner->status === 'approved' && isset($plans))
         <div class="border-t border-line pt-4 grid gap-3">
             <h2 class="font-display font-semibold text-[20px]">Plans you can offer</h2>
-            <p class="text-sm text-mute">Medical stores can start with a free trial. Partner commission is paid only when a store goes live on a paid plan.</p>
+            <p class="text-sm text-mute">What each plan includes, so you can explain it to a store. Plans are visible only after login.</p>
             @include('partials.plans-grid')
         </div>
     @endif
-    @if (!empty($loggedIn))
-        <form method="POST" action="{{ route('partner.logout') }}">@csrf
-            <button type="submit" class="inline-flex items-center justify-center min-h-[42px] px-5 rounded-full border border-line bg-paper text-ink hover:border-blue hover:text-bluetext font-display font-medium text-sm cursor-pointer">Log out</button>
-        </form>
-    @else
+    @if (empty($loggedIn))
         <p class="text-xs text-mute">Bookmark this page, or use <a class="text-bluetext hover:underline" href="{{ route('partner.login') }}">Partner login</a> to check your status any time.</p>
     @endif
 </div>

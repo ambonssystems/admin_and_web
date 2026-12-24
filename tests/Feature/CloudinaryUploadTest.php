@@ -73,8 +73,8 @@ class CloudinaryUploadTest extends TestCase
         $this->cloud();
         $s = Store::create(['store_name' => 'S', 'owner_name' => 'O', 'mobile' => '9876500001', 'email' => 'o@example.com', 'city' => 'Pune', 'status' => 'pending']);
         $this->withSession(['store_id' => $s->id])->post('/store/setup', [
-            'store_name' => 'S', 'drug_licence_no' => 'MH-12345', 'licence_holder' => 'O', 'licence_address' => 'Addr', 'licence_valid_upto' => now()->addYear()->format('d/m/Y'),
-            'store_address' => 'Addr', 'pincode' => '411001', 'pharmacist_name' => 'P', 'pharmacist_reg_no' => 'R1',
+            'store_type' => 'retail', 'state' => 'Maharashtra', 'city' => 'Pune', 'store_name' => 'S', 'drug_licence_no' => 'MH-12345', 'licence_holder' => 'O', 'licence_address' => 'Addr', 'licence_valid_upto' => now()->addYear()->format('d/m/Y'),
+            'store_address' => 'Shop 4, MG Road, Camp, Pune', 'pincode' => '411001', 'pharmacist_name' => 'P', 'pharmacist_reg_no' => 'R123',
             'pharmacist_photo' => $this->img('p.png'), 'logo' => $this->img('l.png'), 'store_photo' => $this->img('s.png'),
         ], ['Accept' => 'application/json'])->assertOk();
 

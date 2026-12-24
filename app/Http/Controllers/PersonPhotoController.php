@@ -21,7 +21,7 @@ class PersonPhotoController extends Controller
     {
         $admin = (bool) $request->session()->get('ambons_admin_logged_in', false);
         $path = match ($kind) {
-            'pharmacist' => ($s = Store::find($id)) && ($admin || $request->session()->get('store_id') === $s->id || (in_array($s->site_status, Tenancy::OPEN, true) && !$s->data_deleted_at)) ? $s->getRawOriginal('pharmacist_photo') : null,
+            'pharmacist' => ($s = Store::find($id)) && ($admin || $request->session()->get('store_id') === $s->id || (!$s->isClosed() && in_array($s->site_status, Tenancy::OPEN, true) && !$s->data_deleted_at)) ? $s->getRawOriginal('pharmacist_photo') : null,
             'review' => ($r = Review::find($id)) && ($admin || $r->is_active) ? $r->getRawOriginal('avatar_path') : null,
             'admin' => $admin && ($a = AdminUser::find($id)) ? $a->getRawOriginal('avatar_path') : null,
             default => null,

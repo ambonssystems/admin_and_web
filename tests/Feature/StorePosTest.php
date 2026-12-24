@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Plan;
+use App\Models\Store;
+use App\Models\StoreBill;
+use App\Models\StoreProduct;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class StorePosTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function store(string $mobile = '9765400020'): Store
+    {
+        return Store::create(['store_name' => 'S', 'owner_name' => 'O', 'mobile' => $mobile, 'email' => $mobile . '@example.com', 'city' => 'Lucknow', 'status' => 'approved',
+            'site_status' => 'live', 'plan_id' => Plan::where('name', 'Basic')->value('id'), 'plan_ends_at' => now()->addMonth(), 'setup_done_at' => now()]);
+    }
+
+    private function med(Store $s, array $more = []): StoreProduct
+    {
+        return StoreProduct::create($more + ['store_id' => $s->id, 'category' => 'Fever & pain', 'name' => 'Dolo 650', 'mrp' => 100, 'qty' => 12, 'gst_rate' => 5]);
+    }
+
+    private function as(Store $s): static
+    {
+        return $this->withSession(['store_id' => $s->id]);
+    }
+
+    public function test_a_bill_takes_stock_and_works_out_the_total_on_the_server(): void
+    {
+        $s = $this->store();
+        $p = $this->med($s);
+        $this->as($s)->post('/store/billing', ['lines' => [$p->id => 3], 'pay' => 'Cash', 'discount' => 10, 'total' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        $b = StoreBill::sole();
+        $this->assertSame([270.0, 1, 12.86], [$b->total, $b->seq, $b->lines[0]['tax']]);
+        $this->assertSame([9, 1], [$p->fresh()->qty, $p->fresh()->status]);
+        $this->as($s)->get('/store/billing')->assertOk()->assertSee('posData');
+        $this->as($s)->get('/store/bills')->assertOk()->assertSee($b->number());
+        $this->as($s)->get("/store/bills/{$b->id}")->assertOk()->assertSee('270.00');
+        $this->as($s)->get('/store/alerts')->assertOk()->assertSee('Dolo 650');
+        $this->as($s)->get('/store/dashboard')->assertOk()->assertSee('Sales today')->assertSee('₹270');
+        $this->as($s)->get('/store/app')->assertOk();
+    }
+
+    public function test_billing_refuses_more_than_stock_expired_medicines_unchecked_prescriptions_and_scripts(): void
+    {
+        $s = $this->store();
+        $p = $this->med($s);
+        $old = $this->med($s, ['name' => 'Old', 'expiry' => now()->subMonths(2)->endOfMonth()]);
+        $rx = $this->med($s, ['name' => 'Rx one', 'rx' => true]);
+        foreach ([[$p->id => 13], [$old->id => 1], [$rx->id => 1], [999999 => 1]] as $lines) {
+            $this->as($s)->post('/store/billing', ['lines' => $lines, 'pay' => 'Cash'])->assertSessionHasErrors('lines');
+        }
+        $this->as($s)->post('/store/billing', ['lines' => [$p->id => 1], 'pay' => 'Cash', 'customer' => '<script>'])->assertSessionHasErrors('customer');
+        $this->assertSame(0, StoreBill::count());
+        $this->assertSame(12, $p->fresh()->qty);
+    }
+
+    public function test_another_store_cannot_bill_read_or_count_this_stores_things(): void
+    {
+        $a = $this->store();
+        $b = $this->store('9765400021');
+        $p = $this->med($a);
+        $this->as($a)->post('/store/billing', ['lines' => [$p->id => 1], 'pay' => 'UPI']);
+        $this->as($b)->post('/store/billing', ['lines' => [$p->id => 1], 'pay' => 'UPI'])->assertSessionHasErrors('lines');
+        $this->as($b)->get('/store/bills/' . StoreBill::value('id'))->assertNotFound();
+        $this->as($b)->post("/store/stock/{$p->id}/quantity", ['delta' => 10])->assertNotFound();
+        $this->as($b)->postJson('/store/stock/import', ['rows' => [['name' => 'Dolo 650', 'mrp' => 1, 'qty' => 500]]])->assertOk();
+        $this->assertSame(11, $p->fresh()->qty);
+        $this->flushSession()->get('/store/billing')->assertRedirect();
+        $this->post('/store/billing', ['lines' => [$p->id => 1], 'pay' => 'UPI'])->assertForbidden();
+    }
+
+    public function test_low_and_too_much_stock_raise_alerts_and_clear_again(): void
+    {
+        $s = $this->store();
+        $p = $this->med($s, ['qty' => 50, 'low_at' => 10, 'high_at' => 40]);
+        $this->as($s)->get('/store/alerts?tab=high')->assertOk()->assertSee('Dolo 650');
+        $this->as($s)->get('/store/alerts?tab=low')->assertDontSee('Dolo 650');
+        $this->as($s)->post("/store/stock/{$p->id}/quantity", ['set' => 10]);
+        $this->as($s)->get('/store/alerts?tab=low')->assertSee('Dolo 650');
+        $this->as($s)->get('/store/alerts?tab=high')->assertDontSee('Dolo 650');
+        $this->as($s)->post("/store/stock/{$p->id}/quantity", ['set' => 25]);
+        $this->assertSame(0, StoreProduct::alerting()->count());
+    }
+
+    public function test_every_plan_sees_every_theme_locked(): void
+    {
+        $s = $this->store();
+        $s->update(['plan_id' => Plan::where('name', 'Enterprise')->value('id')]);
+        $product = \App\Models\DemoProduct::where('slug', 'medical-store')->firstOrFail();
+        $make = fn (string $name, int $price) => \App\Models\DemoTheme::create(['demo_product_id' => $product->id, 'name' => $name, 'slug' => strtolower($name), 'folder' => strtolower($name),
+            'preview_url' => '/demo-themes/x/', 'source' => 'upload', 'is_enabled' => true, 'price' => $price, 'position' => 1, 'palette' => []]);
+        $free = $make('Bento', 0);
+        $paid = $make('Apotheca', 499);
+        $this->as($s)->get('/store/themes')->assertOk()->assertSee('Bento')->assertSee('Apotheca')->assertSee('Buy and unlock');
+        $this->as($s)->post('/store/themes', ['theme_id' => $paid->id])->assertSessionHas('error');
+        $this->assertNull($s->fresh()->theme_id);
+        $this->as($s)->post('/store/themes', ['theme_id' => $free->id])->assertSessionHas('error');
+        $this->assertNull($s->fresh()->theme_id);   // locked on every plan until it is bought
+        $this->as($s)->get('/store/themes')->assertSee('This theme is applied');   // the Ambons design
+    }
+
+    public function test_the_site_shows_each_certificate_qr_and_a_verified_tick_and_the_logo_is_its_icon(): void
+    {
+        $s = $this->store();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('licences/1/a.webp', 'x');
+        $s->update(['pharmacist_name' => 'R Singh', 'pharmacist_valid_upto' => now()->addYear(), 'pharmacy_licence_doc' => 'licences/1/a.webp', 'logo' => '/uploads/logo.png']);
+        $html = \App\Services\StoreSiteData::apply('<head></head><body></body>', $s->fresh());
+        $this->assertStringContainsString('data-certqr="pharmacy"', $html);
+        $this->assertStringContainsString('aria-label="Verified"', $html);
+        $this->assertStringContainsString('<link rel="icon" href="/uploads/logo.png">', $html);
+    }
+
+    public function test_an_uploaded_theme_keeps_its_scripts_and_gets_the_licence_section_from_the_server(): void
+    {
+        $s = $this->store();
+        $s->update(['drug_licence_no' => 'RLF20UP2030000001', 'drug_licence_no2' => 'RLF21UP2030000002']);
+        $script = '<script>app.innerHTML = `<section id="licence"><b>x</b></section><section id="pharmacist">y</section></body>`;</script>';
+        $html = \App\Services\StoreSiteData::theme('<html><head></head><body><div id="app"></div>' . $script . '</body></html>', $s->fresh());
+        $this->assertStringContainsString($script, $html);
+        $this->assertStringContainsString('"dl21b":"RLF21UP2030000002"', $html);
+        $this->assertGreaterThan(strpos($html, $script), strpos($html, '>RLF21UP2030000002</td>'));
+    }
+
+    public function test_quantity_buttons_and_import_update_the_stock(): void
+    {
+        $s = $this->store();
+        $p = $this->med($s);
+        $this->as($s)->post("/store/stock/{$p->id}/quantity", ['delta' => -1]);
+        $this->assertSame(11, $p->fresh()->qty);
+        $this->as($s)->post("/store/stock/{$p->id}/quantity", ['set' => 0]);
+        $this->assertSame([0, 2], [$p->fresh()->qty, $p->fresh()->status]);
+
+        $this->as($s)->postJson('/store/stock/import', ['rows' => [
+            ['name' => 'Dolo 650', 'qty' => 40],
+            ['name' => 'Pan 40', 'category' => 'Stomach', 'mrp' => 155, 'qty' => 25, 'expiry' => '2028-08', 'store_id' => 999],
+            ['name' => '<b>x</b>', 'mrp' => 5],
+        ]])->assertOk()->assertJsonFragment(['message' => 'Import done: 1 added, 1 updated, 1 skipped. Row 3: The name must be plain text: no < or > and no control characters.']);
+    }
+}

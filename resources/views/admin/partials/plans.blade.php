@@ -1,47 +1,27 @@
-{{-- PLANS: plans, features registry, manual payment details, store go-live queue --}}
+{{-- PLANS: plans and what each one includes --}}
 <div id="mainTab-plans" class="hidden space-y-5">
     <div>
         <h1 class="font-display font-semibold text-[26px] sm:text-[32px] leading-tight text-ink">Plans</h1>
-        <p class="text-sm text-mute mt-0.5">Plans, what each plan includes, payments, and stores waiting to go live.</p>
+        <p class="text-sm text-mute mt-0.5">Plans and what each plan includes.</p>
     </div>
 
-    <x-admin-card title="Plans" subtitle="Trial length is always in weeks.">
-        <x-slot:header><x-admin-button id="plNew" variant="primary" icon="add-01" class="!min-h-[34px] !px-3 text-xs">Add plan</x-admin-button></x-slot:header>
-        <div id="plList" class="grid gap-2"></div>
+    <x-admin-card title="Plans" subtitle="Price, stores and on / off for each plan.">
+        <x-slot:header><x-admin-button id="plNew" variant="primary" class="!min-h-[34px] !px-3 text-xs">Add plan</x-admin-button></x-slot:header>
+        <div id="plList" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+        <button type="button" id="plOld" hidden class="mt-3 text-xs text-bluetext hover:underline cursor-pointer"></button>
     </x-admin-card>
 
-    <x-admin-card title="Users" subtitle="Mark payments, then approve after the FSDA check. Partner commission applies only to paid plans.">
-        <div id="plStores" class="overflow-x-auto"></div>
+    <x-admin-card title="Features by plan" subtitle="Tick to include a feature in a plan. For limits, an empty box means unlimited. Changes save at once.">
+        <x-slot:header><x-admin-button id="ftNew" variant="primary" class="!min-h-[34px] !px-3 text-xs">Add feature</x-admin-button></x-slot:header>
+        <div id="plGrid" class="overflow-x-auto"></div>
     </x-admin-card>
 
-    <x-admin-card id="helpCard" title="Setup help" subtitle="Add the times our team can visit a store. Stores pick a free slot on their setup page.">
-        <div id="helpErr" class="hidden mb-3 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
-        <form id="helpAdd" class="grid gap-3 sm:grid-cols-[170px_1fr_auto] items-end rounded-2xl border border-line bg-lav/30 p-4">
-            <label class="grid gap-1 text-xs font-medium text-mute"><span>Date (DD/MM/YYYY)</span><input name="date" required placeholder="25/12/2026" maxlength="10" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-            <label class="grid gap-1 text-xs font-medium text-mute"><span>Times (24-hour, separated by commas)</span><input name="times" required placeholder="10:00, 12:00, 15:30" maxlength="200" class="h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-            <x-admin-button type="submit" variant="primary" icon="add-01" class="!min-h-[38px] !px-4 text-sm">Add slots</x-admin-button>
-        </form>
-        <h4 class="font-display font-medium text-[15px] text-ink mt-5 mb-2">Upcoming slots</h4>
-        <div id="helpSlots" class="flex flex-wrap gap-2"></div>
-        <h4 class="font-display font-medium text-[15px] text-ink mt-6 mb-2">Visit requests <span data-help-badge hidden class="ml-1 px-2 py-0.5 rounded-full bg-blue text-blueink text-[11px] font-medium"></span></h4>
-        <div id="helpReqs" class="grid gap-3"></div>
+    <x-admin-card title="Payments to check" subtitle="Find the UTR in your bank or UPI app, check the amount, then approve. A screenshot alone proves nothing.">
+        <div id="payList" class="overflow-x-auto"></div>
     </x-admin-card>
 
-    <div class="grid xl:grid-cols-2 gap-5 items-start">
-        <x-admin-card title="Features" subtitle="Every feature listed here appears in every plan. Code checks them with can('key') and limit('key').">
-            <div id="ftList" class="grid gap-2 mb-4"></div>
-            <form id="ftForm" class="grid sm:grid-cols-2 gap-3 rounded-2xl border border-line bg-lav/30 p-4">
-                <div id="ftErr" class="hidden sm:col-span-2 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
-                <label class="grid gap-1 text-xs font-medium text-mute"><span>Name</span><input name="name" required maxlength="120" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-                <label class="grid gap-1 text-xs font-medium text-mute"><span>Key (a-z, 0-9, _)</span><input name="key" maxlength="60" placeholder="auto from name" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-                <label class="grid gap-1 text-xs font-medium text-mute"><span>Type</span><select name="type" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="bool">On / off</option><option value="limit">Limit (a number)</option></select></label>
-                <label class="grid gap-1 text-xs font-medium text-mute"><span>Unit (for limits)</span><input name="unit" maxlength="30" placeholder="products" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-                <label class="grid gap-1 text-xs font-medium text-mute sm:col-span-2"><span>Description</span><input name="description" maxlength="300" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-                <div class="sm:col-span-2 flex justify-end"><x-admin-button id="ftAdd" variant="primary" icon="add-01" class="!min-h-[36px] !px-4 text-xs">Add feature</x-admin-button></div>
-            </form>
-        </x-admin-card>
-
-        <x-admin-card title="Payment details" subtitle="Shown to stores when they choose a plan (manual payment for now).">
+    <div>
+    <x-admin-card title="Payment details" subtitle="Your UPI ID and QR, shown to stores when they buy a plan or a theme.">
             <x-slot:header><x-admin-button id="paySave" variant="primary" icon="tick-02" class="!min-h-[34px] !px-3 text-xs">Save</x-admin-button></x-slot:header>
             <div class="grid gap-3">
                 <label class="grid gap-1 text-xs font-medium text-mute"><span>UPI ID</span><input id="payUpi" maxlength="80" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
@@ -58,6 +38,23 @@
         </x-admin-card>
     </div>
 
+    <dialog id="ftModal" class="w-[min(560px,94vw)] rounded-[24px] border border-line bg-paper p-6 shadow-2xl">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <h3 class="font-display font-semibold text-lg text-ink">Add feature</h3>
+            <button type="button" data-ft-close aria-label="Close" class="w-9 h-9 rounded-full border border-line bg-paper hover:border-blue grid place-items-center cursor-pointer"><i class="hgi-stroke hgi-cancel-01"></i></button>
+        </div>
+        <form id="ftForm" class="grid sm:grid-cols-2 gap-3">
+                <div id="ftErr" class="hidden sm:col-span-2 text-sm text-danger bg-danger/10 rounded-xl px-3 py-2"></div>
+                <label class="grid gap-1 text-xs font-medium text-mute"><span>Name</span><input name="name" required maxlength="120" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+                <label class="grid gap-1 text-xs font-medium text-mute"><span>Group</span><input name="grp" maxlength="40" list="ftGroups" placeholder="Website, Stock..." class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><datalist id="ftGroups"></datalist></label>
+                <label class="grid gap-1 text-xs font-medium text-mute"><span>Key (a-z, 0-9, _)</span><input name="key" maxlength="60" placeholder="auto from name" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+                <label class="grid gap-1 text-xs font-medium text-mute"><span>Type</span><select name="type" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="bool">On / off</option><option value="limit">Limit (a number)</option></select></label>
+                <label class="grid gap-1 text-xs font-medium text-mute"><span>Unit (for limits)</span><input name="unit" maxlength="30" placeholder="products" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+                <label class="grid gap-1 text-xs font-medium text-mute sm:col-span-2"><span>Description</span><input name="description" maxlength="300" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+                <div class="sm:col-span-2 flex justify-end"><x-admin-button id="ftAdd" variant="primary" class="!min-h-[36px] !px-4 text-xs">Add feature</x-admin-button></div>
+            </form>
+    </dialog>
+
     {{-- plan editor / viewer --}}
     <dialog id="plModal" class="w-[min(920px,95vw)] max-h-[92vh] rounded-[28px] border border-line bg-paper p-0 shadow-2xl overflow-hidden">
         <div class="px-6 py-4 bg-lav/35 border-b border-line flex items-center justify-between gap-3">
@@ -70,28 +67,31 @@
                 <fieldset class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <label class="grid gap-1 text-xs font-medium text-mute lg:col-span-2"><span>Plan name</span><input name="name" maxlength="120" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                     <label class="grid gap-1 text-xs font-medium text-mute"><span>Product</span><select name="product" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="medical-store">Medical store</option></select></label>
-                    <label class="grid gap-1 text-xs font-medium text-mute"><span>Price (₹)</span><input name="price" type="number" min="0" step="0.01" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+                    <label class="grid gap-1 text-xs font-medium text-mute"><span>Price (₹), 0 = not decided yet</span><input name="price" type="number" min="0" step="0.01" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                     <label class="grid gap-1 text-xs font-medium text-mute"><span>Billing period</span><select name="billing" data-ui-select class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><option value="yearly">Yearly</option><option value="monthly">Monthly</option></select></label>
                     <label class="grid gap-1 text-xs font-medium text-mute"><span>Setup fee (₹)</span><input name="setup_fee" type="number" min="0" step="0.01" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-                    <label class="grid gap-1 text-xs font-medium text-mute"><span>Trial length (weeks)</span><input name="trial_weeks" type="number" min="0" max="52" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><small class="font-normal">Used when "Free trial plan" is on.</small></label>
+                    <label class="grid gap-1 text-xs font-medium text-mute"><span>Trial length</span><span class="grid grid-cols-3 gap-2"><input name="trial_weeks" type="number" min="0" max="52" placeholder="Weeks" aria-label="Trial weeks" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><input name="trial_days" type="number" min="0" max="30" placeholder="Days" aria-label="Trial days" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><input name="trial_hours" type="number" min="0" max="23" placeholder="Hours" aria-label="Trial hours" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></span><small class="font-normal">Used when "Free trial plan" is on. Applies to trials that start after you save; running trials keep their end time.</small></label>
+                    <label class="grid gap-1 text-xs font-medium text-mute"><span>Expiry notice before the end</span><span class="grid grid-cols-2 gap-2"><input name="notice_d" type="number" min="0" max="366" placeholder="Days" aria-label="Notice days" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"><input name="notice_h" type="number" min="0" max="23" placeholder="Hours" aria-label="Notice hours" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></span></label>
                     <label class="grid gap-1 text-xs font-medium text-mute"><span>Highlight badge</span><input name="badge" maxlength="40" placeholder="Most popular" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+                    <label class="grid gap-1 text-xs font-medium text-mute"><span>Plan level (0-4)</span><input name="level" type="number" min="0" max="9" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                     <label class="grid gap-1 text-xs font-medium text-mute"><span>Sort order</span><input name="sort_order" type="number" min="0" max="999" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
                     <div class="grid gap-2 content-end text-sm text-ink">
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_trial" class="w-4 h-4 accent-blue"><span>Free trial plan (Ambons subdomain only, no commission)</span></label>
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_active" class="w-4 h-4 accent-blue"><span>Active</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_trial" class="w-4 h-4 accent-blue"><span>Free trial plan (Ambons subdomain only)</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="contact_only" class="w-4 h-4 accent-blue"><span>Custom plan: no price, "Contact our team"</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="is_active" class="w-4 h-4 accent-blue"><span>Active (stores can pick it)</span></label>
                     </div>
                 </fieldset>
-                <div>
-                    <h4 class="font-display font-medium text-[15px] text-ink mb-2">Features in this plan</h4>
-                    <div id="plFeatures" class="grid sm:grid-cols-2 gap-2"></div>
-                </div>
             </form>
         </div>
-        <div class="px-6 py-4 border-t border-line flex justify-end"><div class="card-actions">
-            <x-admin-button id="plCancel" icon="cancel-01" class="!min-h-[38px] !px-4 text-sm">Close</x-admin-button>
-            <x-admin-button id="plSave" variant="primary" icon="tick-02" class="!min-h-[38px] !px-4 text-sm">Save plan</x-admin-button>
+        <div class="px-6 py-4 border-t border-line flex justify-between gap-3 flex-wrap"><div class="flex gap-2" id="plMore">
+            <x-admin-button id="plDup" class="!min-h-[38px] !px-4 text-sm">Duplicate</x-admin-button>
+            <x-admin-button id="plDel" variant="danger" class="!min-h-[38px] !px-4 text-sm">Delete</x-admin-button>
+        </div><div class="card-actions ml-auto">
+            <x-admin-button id="plCancel" class="!min-h-[38px] !px-4 text-sm">Close</x-admin-button>
+            <x-admin-button id="plSave" variant="primary" class="!min-h-[38px] !px-4 text-sm">Save plan</x-admin-button>
         </div></div>
     </dialog>
+</div>
 
     {{-- confirm / note dialog --}}
     <dialog id="plUser" class="w-[min(520px,94vw)] rounded-[24px] border border-line bg-paper p-0 shadow-2xl overflow-hidden">
@@ -110,4 +110,3 @@
             <x-admin-button id="plcYes" variant="primary" class="!min-h-[38px] !px-4 text-sm">Confirm</x-admin-button>
         </div>
     </dialog>
-</div>

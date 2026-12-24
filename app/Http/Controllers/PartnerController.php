@@ -90,7 +90,7 @@ class PartnerController extends Controller
         ], [
             'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'accept_terms.accepted' => 'Please accept the Partner Terms and Conditions.',
-            'aadhaar_back.required' => 'Aadhaar back side upload karna zaroori hai.',
+            'aadhaar_back.required' => 'Upload the back side of your Aadhaar.',
             'aadhaar_file.max' => 'Aadhaar file must be 5 MB or smaller.',
             'aadhaar_file.mimes' => 'Aadhaar file must be JPG, PNG or PDF.',
             'selfie_file.required' => 'Please take a live selfie.',

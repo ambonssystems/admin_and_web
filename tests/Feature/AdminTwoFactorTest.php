@@ -85,15 +85,44 @@ class AdminTwoFactorTest extends TestCase
         $this->getJson('/api/admin/2fa')->assertOk();
     }
 
-    public function test_wrong_code_is_refused_and_rate_limited(): void
+    public function test_with_two_factor_on_there_is_no_attempt_limit(): void
     {
         [$secret] = $this->enrol();
-        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
-        for ($i = 0; $i < 5; $i++) {
-            $this->postJson('/api/admin/login/2fa', ['code' => '111111'])->assertStatus(422);
+        for ($i = 0; $i < 12; $i++) $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => 'wrong-password'])->assertStatus(401);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()])->assertOk();
+        for ($i = 0; $i < 25; $i++) $this->postJson('/api/admin/login/2fa', ['code' => '111111'])->assertStatus(422);
+        $this->postJson('/api/admin/login/2fa', ['code' => Totp::code($secret, Totp::step() + 1)])->assertOk();
+    }
+
+    public function test_with_two_factor_off_wrong_passwords_are_limited(): void
+    {
+        $this->admin();
+        for ($i = 0; $i < 5; $i++) $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => 'wrong-password'])->assertStatus(401);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()])->assertStatus(429);
+    }
+
+    public function test_admin_attempt_limit_is_configurable(): void
+    {
+        $this->admin();
+        \App\Models\MarketingSetting::setVal('admin_max_attempts', '2', true, 'partner_otp');
+        for ($i = 0; $i < 2; $i++) $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => 'wrong-password'])->assertStatus(401);
+        $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()])->assertStatus(429);
+    }
+
+    public function test_store_and_partner_limits_are_set_separately(): void
+    {
+        $this->putJson('/api/admin/login-limits', ['admin' => 3, 'store' => 2, 'partner' => 4])->assertStatus(401);
+        $this->signIn();
+        $this->putJson('/api/admin/login-limits', ['admin' => 3, 'store' => 0, 'partner' => 11])->assertStatus(422);
+        $this->putJson('/api/admin/login-limits', ['admin' => 3, 'store' => 2, 'partner' => 4])->assertOk();
+        foreach (['store:1' => 2, '9876500000' => 4] as $who => $max) {
+            DB::table('partner_otps')->delete();
+            $t = \App\Services\PartnerOtp::issue('login', 'x@example.com', (string) $who, '127.0.0.1', null, true);
+            for ($i = 0; $i < $max; $i++) \App\Services\PartnerOtp::verify($t['token'], 'login', '000000');
+            $this->assertSame($max, (int) DB::table('partner_otps')->value('attempts'), (string) $who);
+            \App\Services\PartnerOtp::verify($t['token'], 'login', '000000');
+            $this->assertSame($max, (int) DB::table('partner_otps')->value('attempts'), (string) $who);   // locked, not counted further
         }
-        $this->postJson('/api/admin/login/2fa', ['code' => Totp::code($secret, Totp::step())])->assertStatus(429);
-        $this->getJson('/api/admin/2fa')->assertStatus(401);
     }
 
     public function test_a_used_code_cannot_be_replayed(): void
@@ -103,26 +132,27 @@ class AdminTwoFactorTest extends TestCase
         $this->postJson('/api/admin/login/2fa', ['code' => Totp::code($secret, Totp::step())])->assertStatus(422);
     }
 
-    public function test_recovery_code_works_once(): void
+    public function test_backup_code_works_once(): void
     {
         [, $codes] = $this->enrol();
+        $this->assertCount(10, $codes);
         $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         $this->postJson('/api/admin/login/2fa', ['code' => $codes[0]])->assertOk()->assertJson(['authenticated' => true]);
         $this->postJson('/api/admin/logout');
         $this->postJson('/api/admin/login', ['email' => $this->admin()->email, 'password' => $this->pass()]);
         $this->postJson('/api/admin/login/2fa', ['code' => $codes[0]])->assertStatus(422);
-        $this->assertSame(7, count($this->admin()->fresh()->two_factor_recovery_codes));
+        $this->assertSame(9, count($this->admin()->fresh()->two_factor_recovery_codes));
     }
 
     public function test_disable_and_reenable_keep_one_secret_and_never_re_enrol(): void
     {
         [$secret] = $this->enrol();
         $this->signIn2fa($secret);
-        $this->postJson('/api/admin/2fa/disable', ['password' => 'wrong-password'])->assertStatus(422);
-        $this->postJson('/api/admin/2fa/disable', ['password' => $this->pass()])->assertOk()->assertJson(['enabled' => false, 'configured' => true]);
+        $this->postJson('/api/admin/2fa/reset', ['password' => 'wrong-password'])->assertStatus(422); // still on
+        $this->postJson('/api/admin/2fa/disable')->assertOk()->assertJson(['enabled' => false, 'configured' => true]);
         $this->assertSame($secret, $this->admin()->fresh()->two_factor_secret);
         $this->postJson('/api/admin/2fa/setup')->assertStatus(409); // no new QR for a configured admin
-        $this->postJson('/api/admin/2fa/enable', ['password' => $this->pass()])->assertOk()->assertJson(['enabled' => true]);
+        $this->postJson('/api/admin/2fa/enable')->assertOk()->assertJson(['enabled' => true]);
         $this->assertSame($secret, $this->admin()->fresh()->two_factor_secret);
         $this->assertSame(1, AdminUser::count());
     }

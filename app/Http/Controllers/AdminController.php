@@ -28,6 +28,10 @@ class AdminController extends Controller
         $site = AmbonsCmsSeeder::ensureSeeded();
         $admin = $request->session()->get('ambons_admin_logged_in', false) ? AdminUser::find($request->session()->get('ambons_admin_id')) : null;
         $authenticated = (bool) $admin;   // a signed-in session whose admin no longer exists is signed out
+        if ($authenticated) {   // this browser is ours: keep its visits out of the real-visitor numbers
+            \Illuminate\Support\Facades\Cookie::queue('amb_team', '1', 525600);
+            if ($vid = \App\Services\VisitorTracker::cookieId()) \Illuminate\Support\Facades\DB::table('visitors')->where('visitor_id', $vid)->update(['is_own' => true]);
+        }
 
         return view('admin.index', [
             'site' => $site,
@@ -45,14 +49,14 @@ class AdminController extends Controller
 
         $email = strtolower(trim($data['email']));
         $lock = 'admin-login:' . $email;   // per account (not per IP): spreading guesses over many IPs does not help
-        if (RateLimiter::tooManyAttempts($lock, 5)) {
+        $admin = AdminUser::where('email', $email)->first();
+        $limited = !$admin?->requiresTwoFactor();   // two-factor on: the code is the protection, no attempt limit
+        if ($limited && RateLimiter::tooManyAttempts($lock, \App\Services\PartnerOtp::settings()['admin_max_attempts'])) {
             return response()->json(['message' => 'Too many wrong sign-in attempts. Try again in ' . max(1, (int) ceil(RateLimiter::availableIn($lock) / 60)) . ' minute(s).'], 429);
         }
 
-        $admin = AdminUser::where('email', $email)->first();
-
         if (!$admin || !Hash::check($data['password'], $admin->password)) {
-            RateLimiter::hit($lock, 900);   // unknown emails count too, so the answer never shows which accounts exist
+            if ($limited) RateLimiter::hit($lock, 900);   // unknown emails count too
             return response()->json(['message' => 'Invalid admin email or password.'], 401);
         }
         RateLimiter::clear($lock);

@@ -18,38 +18,38 @@
         <input type="hidden" name="latitude"><input type="hidden" name="longitude"><input type="hidden" name="loc_accuracy"><input type="hidden" name="loc_at">
         <input type="hidden" name="selfie_lat"><input type="hidden" name="selfie_lng"><input type="hidden" name="selfie_accuracy"><input type="hidden" name="selfie_at">
 
-        <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Full name</span>
-            <input name="name" value="" required maxlength="120" class="{{ $field }}"></label>
+        <input type="hidden" name="name">
+        <div class="grid grid-cols-2 gap-3">
+            <label class="grid gap-1.5 text-sm font-medium text-mute content-start"><span>First name</span>
+                <input name="first_name" required maxlength="60" autocomplete="given-name" class="{{ $field }} w-full"></label>
+            <label class="grid gap-1.5 text-sm font-medium text-mute content-start"><span>Last name <span class="text-xs">(optional)</span></span>
+                <input name="last_name" maxlength="59" autocomplete="family-name" class="{{ $field }} w-full"></label>
+        </div>
         <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Mobile number</span>
             <input name="mobile" value="" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile" class="{{ $field }}"></label>
         <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Email</span>
             <input name="email" type="email" value="" required maxlength="190" autocomplete="email" placeholder="you@example.com" class="{{ $field }}"></label>
-        <div class="grid sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_84px] gap-2 sm:gap-3 items-start">
             <label class="grid gap-1.5 text-sm font-medium text-mute"><span>State</span>
-                <select name="state" id="state" required data-cs data-search data-placeholder="Select state" class="{{ $field }}">
+                <select name="state" id="state" required data-cs data-search data-panel="220" data-placeholder="State" class="{{ $field }}">
                     <option value="">Select state</option>
                     @foreach ($states as $s)<option value="{{ $s }}">{{ $s }}</option>@endforeach
                 </select></label>
-            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>District</span>
-                <select name="district" id="district" required data-cs data-search data-placeholder="Select district" class="{{ $field }}"><option value="">Select district</option></select></label>
+            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>City</span>
+                <select name="district" id="district" required data-cs data-search data-panel="200" data-placeholder="City" class="{{ $field }}"><option value="">Select city</option></select></label>
+            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Radius</span>
+                <select name="km_range" id="km_range" required data-cs data-placeholder="km" class="{{ $field }}">
+                    <option value="">km</option>
+                    @foreach ([5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500] as $km)<option value="{{ $km }}">{{ $km }} km</option>@endforeach
+                </select></label>
         </div>
-        <label class="grid gap-1.5 text-sm font-medium text-mute"><span>How many km can you cover?</span>
-            <select name="km_range" id="km_range" required data-cs data-placeholder="Select range" class="{{ $field }}">
-                <option value="">Select range</option>
-                @foreach ([5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500] as $km)<option value="{{ $km }}">{{ $km }} km</option>@endforeach
-            </select></label>
         <div class="grid sm:grid-cols-2 gap-4">
-            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Aadhaar front (required · JPG, PNG, PDF · max 5 MB)</span>
-                <input type="file" name="aadhaar_file" required accept=".jpg,.jpeg,.png,.pdf" class="{{ $field }} pt-2.5 text-sm"></label>
-            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Aadhaar back (required · JPG, PNG, PDF · max 5 MB)</span>
-                <input type="file" name="aadhaar_back" required accept=".jpg,.jpeg,.png,.pdf" class="{{ $field }} pt-2.5 text-sm"></label>
-            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Driving Licence front (optional · max 5 MB)</span>
-                <input type="file" name="dl_file" accept=".jpg,.jpeg,.png,.pdf" class="{{ $field }} pt-2.5 text-sm"></label>
-            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Driving Licence back (optional · max 5 MB)</span>
-                <input type="file" name="dl_back" accept=".jpg,.jpeg,.png,.pdf" class="{{ $field }} pt-2.5 text-sm"></label>
+            @foreach (['aadhaar_file' => ['Aadhaar front', true], 'aadhaar_back' => ['Aadhaar back', true], 'dl_file' => ['Driving licence front', false], 'dl_back' => ['Driving licence back', false]] as $n => [$title, $req])
+                <x-file-field :name="$n" :label="$title" :required="$req" accept=".jpg,.jpeg,.png,.pdf" :hint="($req ? 'Required' : 'Optional') . ' · JPG, PNG or PDF · max 5 MB'" />
+            @endforeach
         </div>
         <div class="grid gap-2 text-sm font-medium text-mute">
-            <span>Live selfie (required · camera se lein)</span>
+            <span>Live selfie <small class="font-normal text-[11px] text-success/80">Required · taken with your camera</small></span>
             <div id="selfieBox" data-err-key="selfie_file" data-err-slot="#selfieMsg" class="rounded-2xl border border-line bg-lav/40 p-3 grid gap-3">
                 <video id="selfieVideo" class="hidden w-full max-h-[320px] rounded-xl bg-night object-cover" autoplay playsinline muted></video>
                 <img id="selfiePreview" alt="Selfie preview" class="hidden w-full max-h-[320px] rounded-xl object-cover">

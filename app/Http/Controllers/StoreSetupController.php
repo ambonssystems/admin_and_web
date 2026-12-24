@@ -2,17 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\HelpRequest;
-use App\Models\HelpSlot;
 use App\Models\Store;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** "Set up your medical store": the details FSDA needs, plus a bookable visit from our team. */
+/** "Set up your medical store": the details FSDA needs. */
 class StoreSetupController extends Controller
 {
     private function store(Request $r): ?Store
@@ -20,58 +17,91 @@ class StoreSetupController extends Controller
         return Store::find($r->session()->get('store_id'));
     }
 
-    private function openRequest(Store $s): ?HelpRequest
-    {
-        return HelpRequest::with('slot')->where('store_id', $s->id)->where('status', '!=', 'done')->latest('id')->first();
-    }
-
     public function show(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         $s = $this->store($request);
         if (!$s) return redirect()->route('partner.login');
 
-        return view('partner.store-setup', ['store' => $s, 'help' => $this->openRequest($s)]);
+        return view('partner.store-setup', ['store' => $s]);
     }
 
     public function save(Request $request): JsonResponse
     {
         $s = $this->store($request);
         abort_unless($s, 403);
-        $img = ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+        $img = ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
+        foreach (['drug_licence_no', 'pharmacist_reg_no'] as $k) {
+            if (is_string($v = $request->input($k))) $request->merge([$k => strtoupper(preg_replace('/\s+/', '', $v))]);
+        }
         $d = $request->validate([
             'store_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
-            'drug_licence_no' => ['required', 'string', 'regex:/^[A-Za-z0-9\/\-. ]{5,40}$/'],
+            'store_type' => ['required', 'in:retail,wholesale'],
+            'state' => ['required', \Illuminate\Validation\Rule::in(array_keys(Store::districts()))],
+            'city' => ['required', \Illuminate\Validation\Rule::in(Store::districts()[(string) $request->input('state')] ?? [])],
+            'drug_licence_no' => ['required', 'string', 'min:5', 'max:40', 'regex:/' . Store::LICENCE_REGEX . '/'],
             'licence_holder' => ['required', 'string', 'max:120', new \App\Rules\Plain('title')],
             'licence_address' => ['required', 'string', 'max:300', new \App\Rules\Plain('address')],
             'licence_valid_upto' => ['required', 'date_format:d/m/Y', 'after:today'],
-            'store_address' => ['required', 'string', 'max:300', new \App\Rules\Plain('address')],
-            'pincode' => ['required', 'digits:6'],
+            'store_address' => ['required', 'string', 'min:20', 'max:300', new \App\Rules\Plain('address')],
+            'pincode' => ['required', 'regex:/' . Store::PINCODE_REGEX . '/'],
             'pharmacist_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
-            'pharmacist_reg_no' => ['required', 'string', 'regex:/^[A-Za-z0-9\/\-. ]{2,40}$/'],
+            'pharmacist_reg_no' => ['nullable', 'required_if:store_type,retail', 'string', 'max:25', 'regex:/' . Store::PHARMACIST_REG_REGEX . '/'],
+            'drug_licence_no2' => ['nullable', 'string', 'min:5', 'max:40', 'regex:/' . Store::LICENCE_REGEX . '/'],
+            'gstin' => ['nullable', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i'],
+            'constitution' => ['nullable', \Illuminate\Validation\Rule::in(Store::CONSTITUTIONS)],
+            'licence_issued_on' => ['nullable', 'date_format:d/m/Y', 'before_or_equal:today'],
+            'pharmacist_guardian' => ['nullable', 'string', 'max:120', new \App\Rules\Plain('name')],
+            'pharmacist_qualification' => ['nullable', \Illuminate\Validation\Rule::in(Store::QUALIFICATIONS)],
+            'pharmacist_reg_date' => ['nullable', 'date_format:d/m/Y', 'before_or_equal:today'],
+            'pharmacist_valid_upto' => ['nullable', 'date_format:d/m/Y'],
             'pharmacist_photo' => [$s->pharmacist_photo ? 'nullable' : 'required', ...$img],
-            'logo' => [$s->logo ? 'nullable' : 'required', ...$img],
+            'logo' => [$s->logo ? 'nullable' : 'required', ...$img, 'dimensions:ratio=1/1'],
+            'favicon' => ['nullable', ...$img, 'dimensions:ratio=1/1'],
             'store_photo' => ['nullable', ...$img],
+            'drug_licence_doc' => ['nullable', ...$img], 'pharmacy_licence_doc' => ['nullable', ...$img],
+            'remove_drug_licence_doc' => ['nullable', 'boolean'], 'remove_pharmacy_licence_doc' => ['nullable', 'boolean'],
         ], [
             'drug_licence_no.regex' => 'Enter a valid drug licence number.',
             'licence_valid_upto.date_format' => 'Enter the date as DD/MM/YYYY.',
             'licence_valid_upto.after' => 'The licence must be valid beyond today.',
-            'pincode.digits' => 'Enter a 6-digit pincode.',
-            '*.max' => 'The file must be under 5 MB.',
+            'drug_licence_no.min' => 'Enter a valid drug licence number.',
+            'pharmacist_reg_no.regex' => 'Enter a valid registration number.',
+            'store_address.min' => 'Enter the full address: shop number, street, area and city.',
+            'pincode.regex' => 'Enter a valid 6-digit Indian pincode.',
+            'logo.dimensions' => 'The logo must be square (1:1), for example 512 x 512.', 'favicon.dimensions' => 'The icon must be square (1:1), for example 512 x 512.', 'favicon.max' => 'The icon must be under 2 MB.', 'pharmacist_photo.max' => 'The photo must be under 2 MB.', 'logo.max' => 'The logo must be under 2 MB.', 'store_photo.max' => 'The photo must be under 2 MB.',
+            '*.uploaded' => 'The upload failed. The file must be under 2 MB.',
             '*.image' => 'Upload an image (JPG, PNG or WebP).', '*.mimes' => 'Upload an image (JPG, PNG or WebP).',
+            'pharmacist_reg_no.required_if' => 'A retail store needs the pharmacist registration number.',
             '*.required' => 'This field is required.',
         ]);
-        $licence = strtoupper(preg_replace('/\s+/', '', $d['drug_licence_no']));
+        $licence = $d['drug_licence_no'];
         if (Store::where('drug_licence_no', $licence)->where('id', '!=', $s->id)->exists()) {
             return response()->json(['message' => 'Invalid', 'errors' => ['drug_licence_no' => ['This drug licence number is already registered.']]], 422);
         }
         $paths = [];
-        foreach (['pharmacist_photo' => 'pharmacist', 'logo' => 'logo', 'store_photo' => 'storefront'] as $field => $prefix) {
+        foreach (['pharmacist_photo' => 'pharmacist', 'logo' => 'logo', 'favicon' => 'favicon', 'store_photo' => 'storefront'] as $field => $prefix) {
             if ($request->file($field) instanceof UploadedFile) $paths[$field] = $this->keep($request->file($field), $s, $prefix, $field !== 'pharmacist_photo');
         }
-        $s->update($paths + [
-            'store_name' => $d['store_name'], 'drug_licence_no' => $licence, 'licence_holder' => $d['licence_holder'], 'licence_address' => $d['licence_address'],
+        foreach (['drug_licence_doc', 'pharmacy_licence_doc'] as $k) {
+            $new = $request->file($k);
+            if (!$new && !$request->boolean('remove_' . $k)) continue;
+            $old = $s->$k;
+            $paths[$k] = $new ? \App\Services\Media::putPrivate($new, 'licences/' . $s->id) : null;
+            if ($old) \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+        }
+        $date = fn ($k) => empty($d[$k]) ? null : Carbon::createFromFormat('d/m/Y', $d[$k])->toDateString();
+        $more = ['gstin' => strtoupper((string) ($d['gstin'] ?? '')) ?: null, 'drug_licence_no2' => strtoupper((string) ($d['drug_licence_no2'] ?? '')) ?: null, 'constitution' => $d['constitution'] ?? null, 'licence_issued_on' => $date('licence_issued_on'),
+            'pharmacist_guardian' => $d['pharmacist_guardian'] ?? null, 'pharmacist_qualification' => $d['pharmacist_qualification'] ?? null,
+            'pharmacist_reg_date' => $date('pharmacist_reg_date'), 'pharmacist_valid_upto' => $date('pharmacist_valid_upto')];
+        // a renewal (later validity) keeps the earlier licence in the list on the website
+        if ($s->drug_licence_no && $s->licence_valid_upto && $date('licence_valid_upto') > substr((string) $s->licence_valid_upto, 0, 10)) {
+            $more['licence_history'] = [...($s->licence_history ?? []), ['no' => $s->drug_licence_no, 'no2' => $s->drug_licence_no2, 'holder' => $s->licence_holder,
+                'from' => substr((string) $s->licence_issued_on, 0, 10) ?: null, 'upto' => substr((string) $s->licence_valid_upto, 0, 10)]];
+        }
+        $s->update($paths + $more + [
+            'store_name' => $d['store_name'], 'store_type' => $d['store_type'], 'state' => $d['state'], 'city' => $d['city'], 'drug_licence_no' => $licence, 'licence_holder' => $d['licence_holder'], 'licence_address' => $d['licence_address'],
             'licence_valid_upto' => Carbon::createFromFormat('d/m/Y', $d['licence_valid_upto'])->toDateString(), 'store_address' => $d['store_address'], 'pincode' => $d['pincode'],
-            'pharmacist_name' => $d['pharmacist_name'], 'pharmacist_reg_no' => $d['pharmacist_reg_no'], 'setup_done_at' => $s->setup_done_at ?? now(),
+            'pharmacist_name' => $d['pharmacist_name'], 'pharmacist_reg_no' => $d['pharmacist_reg_no'] ?? null, 'setup_done_at' => $s->setup_done_at ?? now(),
         ]);
 
         return response()->json(['redirect' => route('store.dashboard')]);
@@ -88,40 +118,5 @@ class StoreSetupController extends Controller
         $f->move($dir, $name);
 
         return '/uploads/stores/' . $s->id . '/' . $name;
-    }
-
-    /** Free slots from now on, grouped by day. */
-    public function slots(Request $request): JsonResponse
-    {
-        abort_unless($this->store($request), 403);
-        $now = Carbon::now('Asia/Kolkata');
-        $days = [];
-        HelpSlot::whereDoesntHave('request')->where('slot_date', '>=', $now->toDateString())->orderBy('slot_date')->orderBy('slot_time')->get()
-            ->filter(fn (HelpSlot $x) => $x->startsAt()->gt($now))
-            ->each(function (HelpSlot $x) use (&$days) {
-                $days[$x->slot_date->toDateString()]['label'] = $x->slot_date->format('D, j M Y');
-                $days[$x->slot_date->toDateString()]['slots'][] = ['id' => $x->id, 'time' => date('g:i A', strtotime($x->slot_time))];
-            });
-
-        return response()->json(['days' => array_values($days)]);
-    }
-
-    public function help(Request $request): JsonResponse
-    {
-        $s = $this->store($request);
-        abort_unless($s, 403);
-        $d = $request->validate(['slot_id' => ['required', 'integer']], ['slot_id.required' => 'Choose a time slot.']);
-        if ($this->openRequest($s)) {
-            return response()->json(['message' => 'Invalid', 'errors' => ['slot_id' => ['You already have a visit request.']]], 422);
-        }
-        $r = DB::transaction(function () use ($s, $d) {
-            $slot = HelpSlot::lockForUpdate()->find($d['slot_id']);
-            if (!$slot || $slot->request()->exists() || !$slot->startsAt()->gt(Carbon::now('Asia/Kolkata'))) return null;
-
-            return HelpRequest::create(['store_id' => $s->id, 'slot_id' => $slot->id])->load('slot');
-        });
-        if (!$r) return response()->json(['message' => 'Invalid', 'errors' => ['slot_id' => ['This slot is no longer available. Choose another.']]], 422);
-
-        return response()->json(['message' => 'Our team member will visit on ' . $r->slot->label() . '.']);
     }
 }

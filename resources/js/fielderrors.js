@@ -50,7 +50,7 @@ function set(src, msg) {
         r.container.after(st.below);
     } else {
         if (getComputedStyle(r.container).position === 'static') r.container.style.position = 'relative';
-        const useOverlay = isEmpty(src);
+        const useOverlay = isEmpty(src) && !src.closest('[data-err-below]');
         if (useOverlay) {
             st.ov = Object.assign(document.createElement('span'), { className: 'fe-ov', textContent: msg });
             r.container.appendChild(st.ov);

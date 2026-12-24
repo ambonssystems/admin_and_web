@@ -27,7 +27,7 @@ export function busy(btn, promise) {
 }
 function initBusy() {
     let last = null, lastAt = 0;
-    const press = (e) => { const b = e.target.closest?.('button, a.btn, [role="button"]'); if (b && !b.hasAttribute('data-no-busy')) { last = b; lastAt = performance.now(); } };
+    const press = (e) => { const b = e.target.closest?.('button, a.btn, [role="button"]'); if (b && !b.closest('[data-no-busy], nav, [role="tablist"], [data-main-tab], [data-mk-tab], [data-sec]')) { last = b; lastAt = performance.now(); } };   // not on tabs and menus: no spinner or tick there
     document.addEventListener('pointerdown', press, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') press(e); }, true);
     const f = window.fetch;

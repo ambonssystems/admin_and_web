@@ -6,11 +6,13 @@
     $hiUrl = $u($brand['nav_highlight_url'] ?? '', '/#services');
     $conLabel = $brand['nav_contact_label'] ?? 'Contact us';
     $partnerLabel = $brand['nav_partner_label'] ?? 'Become a partner';
-    $ctaLabel = $brand['login_cta_label'] ?? 'Login';
+    $ctaLabel = 'Login';   // one login for store users; partners log in from Become a partner
+    // any signed-in account (store or partner, real or test) gets one Log out and never a Login
+    $storeIn = \App\Models\Store::whereKey(session('store_id'))->exists() || \App\Models\Partner::whereKey(session('partner_id'))->exists() || \App\Models\TestUser::where('is_enabled', true)->whereKey(session('test_user_id'))->exists();
     $ctaUrl = '/login';
     // never show a link to the page you are already on (fragment links like /#contact stay)
     $here = fn ($url) => !str_contains($url, '#') && trim(parse_url($url, PHP_URL_PATH) ?: '/', '/') === request()->path() && request()->path() !== '/';
-    $showCta = !$here($ctaUrl) && !request()->is('login');
+    $showCta = !$storeIn && !$here($ctaUrl) && !request()->is('login');
     $showPartner = !$here('/become-a-partner');
     if ($here($hiUrl)) $hiLabel = '';
     $name = ($brand['wordmark'] ?? 'AMBONS') . ' ' . ($brand['submark'] ?? 'Systems');
@@ -28,6 +30,7 @@
       <a class="hover:text-bluetext" href="/#contact">{{ $conLabel }}</a>
     </nav>
     <div class="flex items-center gap-1 md:gap-2">
+      @if ($storeIn)<form method="POST" action="{{ route('partner.logout') }}">@csrf<button type="submit" class="btn btn-sm inline-flex items-center justify-center bg-blue text-blueink hover:bg-ink hover:text-paper cursor-pointer">Log out</button></form>@endif
       @if ($showCta)<a href="{{ $ctaUrl }}" class="btn btn-sm relative inline-flex items-center justify-center bg-blue text-blueink hover:bg-ink hover:text-paper before:absolute before:-inset-y-1.5 before:-inset-x-1 md:before:hidden">{{ $ctaLabel }}</a>@endif
       <details class="md:hidden relative">
         <summary class="list-none cursor-pointer w-11 h-11 rounded-full flex items-center justify-center text-ink hover:bg-lav" aria-label="Menu">
@@ -39,6 +42,7 @@
           @endif
           @if ($showPartner)<a class="px-4 py-3 rounded-xl hover:bg-lav" href="/become-a-partner">{{ $partnerLabel }}</a>@endif
           <a class="px-4 py-3 rounded-xl hover:bg-lav" href="/#contact">{{ $conLabel }}</a>
+          @if ($storeIn)<form method="POST" action="{{ route('partner.logout') }}" class="mt-1">@csrf<button type="submit" class="btn btn-sm !h-11 w-full inline-flex items-center justify-center bg-blue text-blueink cursor-pointer">Log out</button></form>@endif
           @if ($showCta)<a class="btn btn-sm mt-1 !h-11 inline-flex items-center justify-center bg-blue text-blueink" href="{{ $ctaUrl }}">{{ $ctaLabel }}</a>@endif
         </div>
       </details>

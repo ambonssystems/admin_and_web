@@ -1,4 +1,4 @@
-/** Admin > Plans > Setup help: bookable visit slots and the visit requests stores make. */
+/** Admin > Customer Help: who is asking, from which site, and the chat beside it. Refreshes every 10 seconds; typed replies survive a refresh. */
 export function initHelpAdmin() {
     const root = document.getElementById('helpCard');
     if (!root) return;
@@ -9,50 +9,76 @@ export function initHelpAdmin() {
     const api = async (url, method = 'GET', body = null) => {
         const res = await fetch('/api/admin/help' + url, { method, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
         const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(Object.values(d.errors || {}).flat()[0] || d.message || 'Request failed');
+        if (!res.ok) throw Object.assign(new Error(Object.values(d.errors || {}).flat()[0] || d.message || 'Request failed'), { status: res.status });
         return d;
     };
-    const STATUS = { requested: 'Requested', scheduled: 'Scheduled', done: 'Done' };
-    const inp = 'h-[38px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full';
-    let S = { slots: [], requests: [] };
+    let shown = '', all = [], picked = null;
+    const drafts = {};
 
-    function draw() {
-        $('helpSlots').innerHTML = S.slots.length ? S.slots.map((s) => `<span class="inline-flex items-center gap-1.5 rounded-full border border-line pl-3 ${s.booked ? 'pr-3 bg-lav text-bluetext' : 'pr-1 bg-paper text-ink'} min-h-[32px] text-xs" data-slot="${s.id}">${esc(s.label)}${s.booked ? ' · booked' : `<button type="button" data-hs-del aria-label="Delete slot" class="w-6 h-6 rounded-full grid place-items-center hover:bg-lav cursor-pointer"><i class="hgi-stroke hgi-cancel-01 text-[13px]"></i></button>`}</span>`).join('') : '<p class="text-sm text-mute">No upcoming slots. Add some above so stores can book a visit.</p>';
-        $('helpReqs').innerHTML = S.requests.length ? S.requests.map((r) => `<div class="rounded-2xl border border-line p-4 grid gap-3" data-req="${r.id}">
-            <div class="flex items-start justify-between gap-3 flex-wrap">
-                <div class="min-w-0"><p class="text-sm text-ink font-medium">${esc(r.store?.store_name || 'Deleted store')} <span class="text-mute font-normal">${esc(r.store?.code || '')}</span></p>
-                    <p class="text-xs text-mute">${esc(r.store?.owner_name || '')} · ${esc(r.store?.mobile || '')} · ${esc(r.store?.email || '')}</p>
-                    <p class="text-xs text-mute">${esc(r.store?.store_address || r.store?.city || '')} ${esc(r.store?.pincode || '')}</p></div>
-                <div class="text-right"><p class="text-sm text-ink">${esc(r.slot || 'No slot')}</p><p class="text-xs text-mute">Asked ${esc(r.requested_at)}</p></div></div>
-            <div class="grid gap-2 sm:grid-cols-[150px_1fr] items-end">
-                <label class="grid gap-1 text-xs font-medium text-mute"><span>Status</span><select data-f="status" data-ui-select class="${inp}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-                <label class="grid gap-1 text-xs font-medium text-mute"><span>Assigned to</span><input data-f="assigned_to" maxlength="120" value="${esc(r.assigned_to)}" class="${inp}"></label></div>
-            <label class="grid gap-1 text-xs font-medium text-mute"><span>Note</span><textarea data-f="note" rows="2" maxlength="2000" class="rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-blue focus:outline-none">${esc(r.note)}</textarea></label>
-            <div class="card-actions"><button type="button" data-hr="del" class="px-3 min-h-[34px] rounded-full border border-line text-xs cursor-pointer hover:border-blue">Delete</button><button type="button" data-hr="save" class="px-3 min-h-[34px] rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">Save</button></div></div>`).join('') : '<p class="text-sm text-mute">No visit requests yet.</p>';
-        const open = S.requests.filter((r) => r.status === 'requested').length;
-        document.querySelectorAll('[data-help-badge]').forEach((el) => { el.hidden = !open; el.textContent = open; });
+    const site = (t) => (t.store?.site ? `<a href="${esc(t.store.site)}" target="_blank" rel="noopener" class="text-bluetext hover:underline break-all">${esc(t.store.site.replace('https://', ''))}</a>` : '<span class="text-mute">No website yet</span>');
+    const state = (t) => `<span class="shrink-0 px-2.5 py-0.5 rounded-full text-xs font-medium ${t.needs_reply ? 'bg-blue text-blueink' : 'bg-lav text-bluetext'}">${t.needs_reply ? 'Waiting' : t.open ? 'Replied' : 'Closed'}</span>`;
+
+    let qrLib = null;
+    async function drawQrImage(box, text) {
+        qrLib ||= (await import('qrcode-generator')).default;
+        const q = qrLib(0, 'M'); q.addData(text); q.make(); box.innerHTML = q.createSvgTag({ scalable: true });
     }
-    const set = (d) => { S = { slots: d.slots, requests: d.requests }; draw(); toast(d.message); };
-    const load = async () => { try { set(await api('')); } catch (e) { /* not logged in */ } };
+    const STATUS = { none: 'Not started', trial: 'Free trial', payment_pending: 'Waiting for payment', fsda_review: 'FSDA check', fsda_rejected: 'Licence not verified', live: 'Live', paused: 'Paused' };
 
-    $('helpAdd').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const err = $('helpErr'); err.classList.add('hidden');
-        try { set(await api('/slots', 'POST', { date: e.target.date.value.trim(), times: e.target.times.value.trim() })); e.target.times.value = ''; }
-        catch (x) { err.textContent = x.message; err.classList.remove('hidden'); }
-    });
-    $('helpSlots').addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-hs-del]'); if (!b) return;
-        try { set(await api('/slots/' + b.closest('[data-slot]').dataset.slot, 'DELETE')); } catch (x) { toast(x.message); }
-    });
-    $('helpReqs').addEventListener('click', async (e) => {
+    function drawChat() {
+        const t = all.find((x) => x.id === picked), box = $('helpChat');
+        if (!t) { box.innerHTML = '<p class="m-auto text-sm text-mute">When a store asks for help, the chat opens here with their website, QR and details.</p>'; return; }
+        const typing = box.querySelector('textarea') === document.activeElement;
+        box.dataset.ticket = t.id;
+        const st = t.store || {}, scan = st.qr || st.site;
+        box.innerHTML = `<div class="flex items-start gap-3 flex-wrap border-b border-line pb-3">
+                ${scan ? `<div data-hqr class="w-[92px] h-[92px] shrink-0 rounded-xl bg-white p-1.5" role="img" aria-label="QR of this store"></div>` : ''}
+                <div class="min-w-0 flex-1 basis-56"><p class="text-base text-ink font-medium">${esc(st.store_name || 'Deleted store')} <span class="text-mute font-normal text-sm">${esc([st.code, t.token].filter(Boolean).join(' · '))}</span></p>
+                    <p class="text-sm">${site(t)}</p>
+                    <p class="text-xs text-mute">${esc([st.owner_name, st.mobile, st.email].filter(Boolean).join(' · '))}</p>
+                    <p class="text-xs text-mute">${esc([st.plan ? st.plan + ' plan' : 'No plan', STATUS[st.status], st.city, st.licence ? 'DL ' + st.licence : ''].filter(Boolean).join(' · '))}</p></div>${state(t)}</div>
+            <div data-thread class="flex-1 grid gap-2 content-start overflow-y-auto max-h-[420px]">${t.messages.map((m) => `<div class="rounded-2xl px-3 py-2 text-sm max-w-[85%] ${m.from === 'admin' ? 'justify-self-end bg-lav text-bluetext' : 'justify-self-start border border-line text-ink'}"><p class="whitespace-pre-wrap break-words">${esc(m.text)}</p>${m.file ? `<a href="/api/admin/help/file/${Number(m.id)}" class="block underline break-all">${esc(m.file)}</a>` : ''}<p class="text-[11px] text-mute">${esc(m.at)}</p></div>`).join('')}</div>
+            ${t.open ? `<textarea rows="2" maxlength="1000" aria-label="Reply to ${esc(t.token)}" placeholder="Write a reply" class="rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-blue focus:outline-none"></textarea>
+            <div class="flex justify-end gap-2"><button type="button" data-hr="close" class="px-3 min-h-[34px] rounded-full border border-line text-xs cursor-pointer hover:border-blue">Close chat</button><button type="button" data-hr="reply" class="px-3 min-h-[34px] rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">Send reply</button></div>` : ''}`;
+        const hq = box.querySelector('[data-hqr]'); if (hq) drawQrImage(hq, scan);
+        const area = box.querySelector('textarea');
+        if (area) { area.value = drafts[t.id] || ''; if (typing) area.focus(); }
+        const thread = box.querySelector('[data-thread]'); thread.scrollTop = thread.scrollHeight;
+    }
+
+    function draw(tickets) {
+        const json = JSON.stringify(tickets);
+        if (json === shown) return;
+        shown = json; all = tickets;
+        if (!all.some((t) => t.id === picked)) picked = all[0]?.id ?? null;
+        drawList(); drawChat();
+        const waiting = tickets.filter((t) => t.needs_reply).length;
+        document.querySelectorAll('[data-help-badge]').forEach((el) => { el.hidden = !waiting; el.textContent = waiting; });
+    }
+    function drawList() {
+        $('helpReqs').innerHTML = all.length ? all.map((t) => `<button type="button" data-pick="${t.id}" data-no-busy aria-current="${t.id === picked}" class="text-left rounded-2xl border p-3 cursor-pointer min-w-0 ${t.id === picked ? 'border-blue bg-lav/40' : 'border-line hover:border-blue'}">
+            <span class="flex items-center justify-between gap-2"><span class="text-sm text-ink truncate">${esc(t.store?.store_name || 'Deleted store')}</span>${state(t)}</span>
+            <span class="block text-xs text-mute truncate">${esc([t.store?.owner_name, t.token].filter(Boolean).join(' · '))}</span>
+            <span class="block text-xs text-mute truncate">${esc(t.store?.site ? t.store.site.replace('https://', '') : 'No website yet')}</span></button>`).join('') : '<p class="text-sm text-mute">No help requests yet.</p>';
+    }
+    const set = (d) => { draw(d.tickets); toast(d.message); };
+    let poll = null;
+    // signed out: stop asking, or every try is logged as "admin area without login" and can block this address
+    const load = async () => { try { set(await api('')); } catch (e) { if (e.status === 401) clearInterval(poll); } };
+
+    $('helpReqs').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; picked = Number(b.dataset.pick); drawList(); drawChat(); });
+    $('helpChat').addEventListener('input', (e) => { if (e.target.matches('textarea')) drafts[picked] = e.target.value; });
+    $('helpChat').addEventListener('click', async (e) => {
         const b = e.target.closest('[data-hr]'); if (!b) return;
-        const card = b.closest('[data-req]'), id = card.dataset.req, f = (k) => card.querySelector(`[data-f="${k}"]`).value;
+        const id = picked, box = $('helpChat').querySelector('textarea');
         try {
-            if (b.dataset.hr === 'del') { if (!confirm('Delete this request? The slot becomes free again.')) return; set(await api('/requests/' + id, 'DELETE')); }
-            else set(await api('/requests/' + id, 'PUT', { status: f('status'), assigned_to: f('assigned_to'), note: f('note') }));
-        } catch (x) { toast(x.message); }
+            if (b.dataset.hr === 'close') { set(await api('/tickets/' + id + '/close', 'POST', {})); return; }
+            if (!box.value.trim()) return box.focus();
+            b.disabled = true;
+            const d = await api('/tickets/' + id + '/reply', 'POST', { message: box.value });
+            delete drafts[id]; shown = ''; set(d);
+        } catch (x) { toast(x.message); b.disabled = false; }
     });
-    document.addEventListener('plans:open', load);
-    if (window.__AMBONS_ADMIN__?.authenticated) load();
+    document.addEventListener('help:open', load);
+    if (window.__AMBONS_ADMIN__?.authenticated) { load(); poll = setInterval(() => { if (!document.hidden) load(); }, 10000); }
 }

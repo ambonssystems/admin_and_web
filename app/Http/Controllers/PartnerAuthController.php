@@ -6,6 +6,7 @@ use App\Models\Partner;
 use App\Models\Store;
 use App\Models\TestUser;
 use App\Services\PartnerOtp;
+use App\Services\PlanTestUsers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,9 @@ class PartnerAuthController extends Controller
     {
         if ($url = $this->home($request)) return redirect($url);
         $request->session()->forget(self::SESSION);   // stale ids
+        // Opened from a store's own site: only that store's owner may log in here.
+        $only = (string) $request->query('store');
+        preg_match('/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/', $only) ? $request->session()->put('login_store', $only) : $request->session()->forget('login_store');
 
         return view('partner.login', ['otp' => PartnerOtp::settings()]);
     }
@@ -61,6 +65,9 @@ class PartnerAuthController extends Controller
             $store = ($tu || $partner) ? null : Store::where('is_demo', false)->where($col, $val)->first();
         }
 
+        if (($only = $request->session()->get('login_store')) && (($check = $tu ? PlanTestUsers::storeFor($tu) : $store)?->subdomain !== $only)) {
+            return response()->json(['message' => 'This login is only for the owner of this store.'], 403);
+        }
         if ($tu) {   // test accounts never receive real mail
             if (!$tu->is_enabled || !PartnerOtp::testMode()) return response()->json(['message' => 'This test account is turned off.'], 403);
             $r = PartnerOtp::issue('login', 'test-user-' . $tu->id . '@test.invalid', 'test:' . $tu->id, $request->ip(), $tu->name, true);
@@ -89,7 +96,9 @@ class PartnerAuthController extends Controller
         if (str_starts_with($m, 'test:')) {
             $tu = TestUser::where('is_enabled', true)->find((int) substr($m, 5));
             if (!$tu) return $notFound;
-            [$key, $id, $url] = ['test_user_id', $tu->id, $tu->type === 'store' ? route('store.dashboard') : route('partner.account')];
+            $site = $tu->type === 'store' ? PlanTestUsers::storeFor($tu) : null;
+            [$key, $id, $url] = $site ? ['store_id', $site->id, route('store.dashboard')]
+                : ['test_user_id', $tu->id, $tu->type === 'store' ? route('store.dashboard') : route('partner.account')];
         } elseif (str_starts_with($m, 'store:')) {
             $s = Store::where('is_demo', false)->find((int) substr($m, 6));
             if (!$s) return $notFound;
@@ -104,9 +113,13 @@ class PartnerAuthController extends Controller
             }
             [$key, $id, $url] = ['partner_id', $p->id, route('partner.account')];
         }
+        if (($only = $request->session()->get('login_store')) && !($key === 'store_id' && Store::find($id)?->subdomain === $only)) {
+            return response()->json(['message' => 'This login is only for the owner of this store.'], 403);
+        }
         $request->session()->regenerate();
-        $request->session()->forget(self::SESSION);
+        $request->session()->forget([...self::SESSION, 'login_store']);
         $request->session()->put($key, $id);
+        if ($key === 'store_id') Store::whereKey($id)->update(['last_login_at' => now()]);
         DB::table('partner_otps')->where('token', $d['token'])->update(['consumed_at' => now()]);
 
         return response()->json(['redirect' => $url]);
@@ -117,7 +130,8 @@ class PartnerAuthController extends Controller
     {
         abort_unless($request->session()->get('ambons_admin_logged_in', false) && $testUser->is_enabled && PartnerOtp::testMode(), 403);
         $request->session()->forget(self::SESSION);
-        $request->session()->put('test_user_id', $testUser->id);
+        $site = $testUser->type === 'store' ? PlanTestUsers::storeFor($testUser) : null;
+        $request->session()->put($site ? 'store_id' : 'test_user_id', $site->id ?? $testUser->id);
 
         return redirect($testUser->type === 'store' ? route('store.dashboard') : route('partner.account'));
     }

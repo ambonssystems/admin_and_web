@@ -36,8 +36,16 @@ export function initAmbonsMarketing() {
         const isMk = tab === 'marketing';
         const isPt = tab === 'partners';
         const isPl = tab === 'plans';
+        const isSt = tab === 'stores';
+        const isHp = tab === 'help';
+        const isWb = tab === 'builder';
+        const isSys = tab === 'security' || tab === 'scaling';
+        for (const t of ['security', 'scaling']) document.getElementById('mainTab-' + t)?.classList.toggle('hidden', tab !== t);
+        document.getElementById('mainTab-builder')?.classList.toggle('hidden', !isWb);
+        document.getElementById('mainTab-help')?.classList.toggle('hidden', !isHp);
+        document.getElementById('mainTab-stores')?.classList.toggle('hidden', !isSt);
         document.getElementById('mainTab-plans')?.classList.toggle('hidden', !isPl);
-        document.getElementById('mainTab-ambons')?.classList.toggle('hidden', isMk || isPt || isPl);
+        document.getElementById('mainTab-ambons')?.classList.toggle('hidden', isMk || isPt || isPl || isSt || isHp || isWb || isSys);
         document.getElementById('mainTab-marketing')?.classList.toggle('hidden', !isMk);
         document.getElementById('mainTab-partners')?.classList.toggle('hidden', !isPt);
 
@@ -60,6 +68,18 @@ export function initAmbonsMarketing() {
         } else if (isPl) {
             if (push && window.location.pathname !== '/admin/plans') window.history.pushState({ tab: 'plans' }, '', '/admin/plans');
             document.dispatchEvent(new CustomEvent('plans:open'));
+        } else if (isSt) {
+            if (push && window.location.pathname !== '/admin/stores') window.history.pushState({ tab: 'stores' }, '', '/admin/stores');
+            document.dispatchEvent(new CustomEvent('stores:open'));
+        } else if (isHp) {
+            if (push && window.location.pathname !== '/admin/help') window.history.pushState({ tab: 'help' }, '', '/admin/help');
+            document.dispatchEvent(new CustomEvent('help:open'));
+        } else if (isSys) {
+            if (push && window.location.pathname !== '/admin/' + tab) window.history.pushState({ tab }, '', '/admin/' + tab);
+            document.dispatchEvent(new CustomEvent(tab + ':open'));
+        } else if (isWb) {
+            if (push && window.location.pathname !== '/admin/builder') window.history.pushState({ tab: 'builder' }, '', '/admin/builder');
+            document.dispatchEvent(new CustomEvent('builder:open'));
         } else if (push && window.location.pathname !== '/admin') {
             window.history.pushState({ tab: 'ambons' }, '', '/admin');
         }
@@ -2298,6 +2318,7 @@ export function initAmbonsMarketing() {
         if (m) switchMainTab('marketing', m[1] || 'analytics', false);
         else if (pm) switchMainTab('partners', pm[1] || null, false);
         else if (/^\/admin\/plans\/?$/.test(path)) switchMainTab('plans', null, false);
+        else if (/^\/admin\/(stores|help|builder|security|scaling)\/?$/.test(path)) switchMainTab(path.split('/')[2], null, false);
         else if (path.replace(/\/$/, '') === '/admin') switchMainTab('ambons', null, false);
     }
     routeFromPath();

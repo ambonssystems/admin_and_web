@@ -5,7 +5,7 @@
   var form = document.getElementById('partnerForm'), st = document.getElementById('state'), di = document.getElementById('district');
   var $ = function (id) { return document.getElementById(id); };
   var draft = {}, selfieBlob = null, stream = null;
-  var TEXT = ['name', 'mobile', 'email', 'state', 'district', 'km_range'];
+  var TEXT = ['first_name', 'last_name', 'mobile', 'email', 'state', 'district', 'km_range'];
   var LOC = ['latitude', 'longitude', 'loc_accuracy', 'loc_at'], SLOC = ['selfie_lat', 'selfie_lng', 'selfie_accuracy', 'selfie_at'];
   var f = function (n) { return form.elements[n]; };
 
@@ -22,7 +22,7 @@
       d.selfie = null; try { localStorage.setItem(DRAFT, JSON.stringify(d)); } catch (e2) {} }
   }
   function fillDistricts(sel) {
-    di.innerHTML = '<option value="">Select district</option>';
+    di.innerHTML = '<option value="">Select city</option>';
     (D[st.value] || []).forEach(function (n) { di.add(new Option(n, n, false, n === sel)); });
     csRefresh(di);
   }
@@ -79,7 +79,8 @@
   try {
     var d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
     if (d) {
-      ['name', 'mobile', 'email', 'km_range'].forEach(function (n) { if (d[n]) f(n).value = d[n]; });
+      if (d.name && !d.first_name) d.first_name = d.name;
+      ['first_name', 'last_name', 'mobile', 'email', 'km_range'].forEach(function (n) { if (d[n]) f(n).value = d[n]; });
       if (d.state) { st.value = d.state; fillDistricts(d.district); csRefresh(st); }
       csRefresh(f('km_range'));
       LOC.concat(SLOC).forEach(function (n) { if (d[n]) f(n).value = d[n]; });
@@ -92,19 +93,20 @@
   if (!f('latitude').value) askLoc();   // as soon as the page opens
 
   /* ---- submit (AJAX: the page never reloads, so nothing is lost on errors) ---- */
-  function serverErrors(errors) { modal(false); FieldErr.apply(form, errors); }
+  function serverErrors(errors) { modal(false); if (errors.name) errors.first_name = errors.name; FieldErr.apply(form, errors); }
   function note(t) { FieldErr.notify(t); }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     FieldErr.begin(form);
     var bad = function (n, m) { FieldErr.set(f(n), m); };
-    if (!f('name').value.trim()) bad('name', 'Full name is required.');
+    f('name').value = (f('first_name').value.trim() + ' ' + f('last_name').value.trim()).trim();
+    if (!f('first_name').value.trim()) bad('first_name', 'First name is required.');
     if (!f('mobile').value.trim()) bad('mobile', 'Mobile number is required.');
     else if (!/^[6-9][0-9]{9}$/.test(f('mobile').value)) bad('mobile', 'Enter a valid 10-digit mobile number.');
     if (!f('email').value.trim()) bad('email', 'Email is required.');
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f('email').value.trim())) bad('email', 'Enter a valid email address.');
     if (!f('state').value) bad('state', 'Select your state.');
-    if (!f('district').value) bad('district', 'Select your district.');
+    if (!f('district').value) bad('district', 'Select your city.');
     if (!f('km_range').value) bad('km_range', 'Select how far you can cover.');
     function big(el) { return el.files[0] && el.files[0].size > 5 * 1024 * 1024; }
     if (!f('aadhaar_file').files[0]) bad('aadhaar_file', 'Aadhaar front is required.');

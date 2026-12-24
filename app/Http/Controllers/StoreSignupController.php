@@ -22,7 +22,8 @@ class StoreSignupController extends Controller
             'owner_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
             'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'email' => ['required', 'email:rfc', 'max:190'],
-            'city' => ['required', 'string', 'max:100', new \App\Rules\Plain('title')],
+            'state' => ['required', Rule::in(array_keys(Store::districts()))],
+            'city' => ['required', 'string', Rule::in(Store::districts()[is_string($s = $request->input('state')) ? $s : ''] ?? [])],
             'product' => ['required', Rule::exists('demo_products', 'slug')->where('is_active', true)],
         ], ['product.required' => 'Please choose a product.', 'product.exists' => 'Please choose a product.', 'mobile.regex' => 'Enter a valid 10-digit Indian mobile number.', 'email.email' => 'Enter a valid email address.']);
         $d['email'] = strtolower(trim($d['email']));
@@ -53,7 +54,7 @@ class StoreSignupController extends Controller
     public function verifyOtp(Request $request): JsonResponse
     {
         $d = $request->validate(['token' => ['required', 'string', 'max:64'], 'code' => ['required', 'string', 'max:10']]);
-        $r = PartnerOtp::verify($d['token'], 'apply', $d['code']);
+        $r = PartnerOtp::verify($d['token'], 'apply', $d['code'], 'store');
 
         return $r['ok'] ? response()->json(['verified' => true]) : response()->json(['message' => $r['error']], 422);
     }
@@ -66,6 +67,9 @@ class StoreSignupController extends Controller
             return response()->json(['message' => 'Your email verification has expired. Please verify again.'], 422);
         }
         $store = Store::create($d + ['status' => 'pending', 'email_verified_at' => now()]);
+        $store->forceFill(['last_login_at' => now()])->save();
+        \App\Services\VisitorTracker::linkLead('store', $store->id, 'Store sign-up: ' . $store->store_name);
+        \App\Services\StoreLifecycle::assignSubdomain($store);
         \App\Services\WelcomeMail::queueUser($store);
         $request->session()->regenerate();
         $request->session()->forget(['partner_id', 'test_user_id']);

@@ -1,5 +1,5 @@
 /** Shared display helpers for the admin (page names, city label). */
-export const cityLabel = (c) => (!c || ['Local', 'India', 'Unknown'].includes(c) ? 'City unknown (local)' : c);
+export const cityLabel = (c) => (c === 'Local' ? 'Local network' : !c || ['India', 'Unknown'].includes(c) ? 'City unknown' : c);
 
 export function pagePath(u) {
     let p = String(u || '/');

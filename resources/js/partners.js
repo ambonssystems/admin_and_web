@@ -316,6 +316,22 @@ export function initAmbonsPartners() {
         else if (e.key === 'ArrowRight' && n > 1) { lbIdx = (lbIdx + 1) % n; lbRender(); }
     });
 
+    document.getElementById('ptTestClean')?.addEventListener('click', async () => {
+        try {
+            const { rows } = await api('/api/admin/partners/test-applications');
+            if (!rows.length) { toast('No test applications found.'); return; }
+            document.getElementById('ptTestRows').innerHTML = rows.map((r) => `<label class="flex items-center gap-2 text-sm text-ink cursor-pointer py-1"><input type="checkbox" value="${Number(r.id)}" checked class="w-4 h-4 accent-blue shrink-0"><span class="min-w-0 truncate">${String(r.name + ' · ' + r.email).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</span></label>`).join('');
+            document.getElementById('ptTestBox').showModal();
+        } catch (err) { toast(err.message); }
+    });
+    document.getElementById('ptTestNo')?.addEventListener('click', () => document.getElementById('ptTestBox').close());
+    document.getElementById('ptTestYes')?.addEventListener('click', async () => {
+        const ids = [...document.querySelectorAll('#ptTestRows input:checked')].map((i) => Number(i.value));
+        document.getElementById('ptTestBox').close();
+        if (!ids.length) return;
+        try { const res = await api('/api/admin/partners/test-applications', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }); toast(res.message); load(); } catch (err) { toast(err.message); }
+    });
+
     document.addEventListener('partners:open', async (e) => {
         const id = e.detail?.id;
         if (id) { st.filter = 'all'; prefsLoaded = true; }

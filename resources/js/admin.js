@@ -352,8 +352,10 @@ export function initAmbonsAdmin() {
             toast('Logged out');
         } catch (err) { toast(err.message); }
     }
-    document.getElementById('admLogoutBtn')?.addEventListener('click', doLogout);
-    document.getElementById('admLogoutMob')?.addEventListener('click', doLogout);
+    document.addEventListener('click', (e) => {
+        document.querySelectorAll('details[data-adm-menu][open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('button')) d.open = false; });
+        if (e.target.closest('[data-adm-logout]')) doLogout();
+    });
 
     // ---- Logo slogan card: draft values live in sg; the preview uses the uploaded header logo and the same markup as the site ----
     const SG_DEF = { show: true, position: 'below', align: 'left', px: 11, text: 'Systems' };
@@ -695,42 +697,59 @@ export function initAmbonsAdmin() {
     const tfa = (() => {
         const $ = (id) => document.getElementById(id);
         let st = null;
+        let key = '';
         const msg = (t) => { const m = $('tfaMsg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('hidden', !t); };
         const pass = () => $('tfaPass').value;
         const post = (path, body = {}) => api(`/api/admin/2fa${path}`, { method: 'POST', body: JSON.stringify(body) });
         function paint(s) {
             st = s;
+            $('tfaChoice').classList.add('hidden');
             const on = s.enabled && s.configured;
             $('tfaToggle').checked = on || (s.pending_setup && !$('tfaSetup').classList.contains('hidden'));
-            $('tfaState').textContent = on ? `On. ${s.recovery_left} recovery codes left, ${s.trusted_devices} trusted device(s).` : s.configured ? 'Off. Your authenticator is kept, so you can switch it back on.' : s.pending_setup ? 'Setup started, not confirmed yet.' : 'Off.';
+            $('tfaState').textContent = on ? `On. ${s.recovery_left} backup codes left, ${s.trusted_devices} trusted device(s).` : s.configured ? 'Off. Your authenticator is kept, so you can switch it back on.' : s.pending_setup ? 'Setup started, not confirmed yet.' : 'Off.';
             $('tfaActions').classList.toggle('hidden', !s.configured);
-            $('tfaPassRow').classList.toggle('hidden', !s.configured);
+            $('tfaPassRow').classList.toggle('hidden', !on);
             if (s.configured) $('tfaSetup').classList.add('hidden');
         }
         async function showSetup() {
             const r = await post('/setup');
             const qr = (await import('qrcode-generator')).default(0, 'M'); qr.addData(r.uri); qr.make();
             $('tfaQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-            $('tfaKey').textContent = r.secret.replace(/(.{4})/g, '$1 ').trim();
+            key = r.secret.replace(/(.{4})/g, '$1 ').trim();
             $('tfaSetup').classList.remove('hidden'); $('tfaCode').value = ''; paint(r);
         }
         const run = async (fn) => { msg(''); try { await fn(); } catch (e) { msg(e.message); } };
-        async function load() { if (!$('tfaBox')) return; $('tfaSetup').classList.add('hidden'); $('tfaCodes').classList.add('hidden'); msg(''); try { paint(await api('/api/admin/2fa')); } catch (e) { $('tfaState').textContent = ''; } }
+        async function load() { if (!$('tfaBox')) return; $('tfaSetup').classList.add('hidden'); $('tfaCodes').classList.add('hidden'); $('tfaKey').textContent = ''; msg(''); try { paint(await api('/api/admin/2fa')); } catch (e) { $('tfaState').textContent = ''; } }
         document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest?.('#tfaBox')) { e.preventDefault(); if (e.target.id === 'tfaCode') $('tfaConfirm').click(); } });
         $('tfaToggle')?.addEventListener('change', (e) => run(async () => {
             if (e.target.checked) {
-                if (st.configured) paint(await post('/enable', { password: pass() })); else await showSetup();
-            } else if (st.configured) { paint(await post('/disable', { password: pass() })); toast('Two-factor turned off'); }
+                if (st.configured) $('tfaChoice').classList.remove('hidden'); else await showSetup();
+            } else if (st.enabled && st.configured) { paint(await post('/disable')); toast('Two-factor turned off'); }
             else { $('tfaSetup').classList.add('hidden'); paint(st); }
-        }).finally(() => { if (st) $('tfaToggle').checked = (st.enabled && st.configured) || !$('tfaSetup').classList.contains('hidden'); }));
+            $('tfaCodes').classList.add('hidden');
+        }).finally(() => { if (st) $('tfaToggle').checked = (st.enabled && st.configured) || !$('tfaSetup').classList.contains('hidden') || !$('tfaChoice').classList.contains('hidden'); }));
+        $('tfaKeep')?.addEventListener('click', () => run(async () => { paint(await post('/enable')); toast('Two-factor is on'); }));
+        $('tfaFresh')?.addEventListener('click', () => run(async () => { paint(await post('/reset')); await showSetup(); }));
         $('tfaConfirm')?.addEventListener('click', () => run(async () => {
             const r = await post('/confirm', { code: $('tfaCode').value });
-            $('tfaSetup').classList.add('hidden'); $('tfaCodesList').textContent = r.recovery_codes.join('\n'); $('tfaCodes').classList.remove('hidden'); paint(r); toast('Two-factor is on');
+            $('tfaSetup').classList.add('hidden'); $('tfaKey').textContent = key; $('tfaCodesList').textContent = r.recovery_codes.join('\n'); $('tfaCodes').classList.remove('hidden'); paint(r); toast('Two-factor is on');
         }));
         $('tfaNewCodes')?.addEventListener('click', () => run(async () => { const r = await post('/recovery', { password: pass() }); $('tfaCodesList').textContent = r.recovery_codes.join('\n'); $('tfaCodes').classList.remove('hidden'); paint(r); }));
         $('tfaForget')?.addEventListener('click', () => run(async () => { paint(await post('/devices/forget')); toast('Trusted devices forgotten'); }));
         $('tfaReset')?.addEventListener('click', () => run(async () => { if (!confirm('Reset the authenticator? The old one stops working and you must scan a new code.')) return; paint(await post('/reset', { password: pass() })); $('tfaPass').value = ''; toast('Authenticator reset'); }));
-        document.querySelector('[data-open-modal="adminProfileModal"]')?.addEventListener('click', load);
+        document.addEventListener('click', (e) => {
+            const open = e.target.closest('[data-open-modal="adminProfileModal"]');
+            if (!open) return;
+            load(); loadLimits();
+            setTimeout(() => { $('admProfileScroll').scrollTop = open.hasAttribute('data-adm-settings') ? $('admLoginSection').offsetTop - $('admProfileScroll').offsetTop : 0; }, 50);
+        });
+        const paintLimits = (d) => { $('limitAdmin').value = d.admin; $('limitStore').value = d.store; $('limitPartner').value = d.partner; };
+        const loadLimits = async () => { try { paintLimits(await api('/api/admin/login-limits')); } catch (e) { /* signed out */ } };
+        $('limitSave')?.addEventListener('click', async () => {
+            const m = $('limitMsg'); m.classList.add('hidden');
+            try { paintLimits(await api('/api/admin/login-limits', { method: 'PUT', body: JSON.stringify({ admin: +$('limitAdmin').value, store: +$('limitStore').value, partner: +$('limitPartner').value }) })); toast('Limits saved'); }
+            catch (e) { m.textContent = e.message; m.classList.remove('hidden'); }
+        });
         return { load };
     })();
 
@@ -1027,21 +1046,6 @@ export function initAmbonsAdmin() {
     });
 
     // Reset Defaults
-    let resetArmed = 0;
-    document.getElementById('admResetBtn')?.addEventListener('click', async () => {
-        if (Date.now() - resetArmed > 4000) {
-            resetArmed = Date.now();
-            toast('Click Reset Defaults again to confirm.');
-            return;
-        }
-        resetArmed = 0;
-        try {
-            const res = await api('/api/admin/content/reset', { method: 'POST' });
-            state.site = res.site;
-            hydrateForms();
-            toast(res.message);
-        } catch (err) { toast(err.message); }
-    });
 
     // Theme toggle
     function toggleTheme(e) {

@@ -14,7 +14,17 @@
             @endforeach
         </div>
         <x-admin-card title="Applications" subtitle="Newest first">
+            <x-slot:header><x-admin-button id="ptTestClean" class="!min-h-[34px] !px-3 text-xs">Remove test applications</x-admin-button></x-slot:header>
             <div id="ptRows" class="overflow-x-auto"></div>
         </x-admin-card>
+        <dialog id="ptTestBox" class="w-[min(520px,94vw)] rounded-[24px] border border-line bg-paper p-6 shadow-2xl">
+            <h3 class="font-display font-semibold text-lg text-ink">Remove test applications</h3>
+            <p class="text-sm text-mute mt-1">These look like test or sample entries. Untick any you want to keep. Removed applications and their files cannot be brought back.</p>
+            <div id="ptTestRows" class="grid gap-1 mt-3 max-h-[50vh] overflow-y-auto"></div>
+            <div class="card-actions mt-5">
+                <x-admin-button id="ptTestNo" class="!min-h-[38px] !px-4 text-sm">Cancel</x-admin-button>
+                <x-admin-button id="ptTestYes" variant="danger" class="!min-h-[38px] !px-4 text-sm">Delete ticked</x-admin-button>
+            </div>
+        </dialog>
     </div>
 </div>

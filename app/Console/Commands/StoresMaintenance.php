@@ -14,7 +14,7 @@ class StoresMaintenance extends Command
     public function handle(): int
     {
         $r = StoreLifecycle::maintenance();
-        $this->info("Reminded {$r['reminded']}, paused {$r['paused']}, purged {$r['purged']}.");
+        $this->info("Reminded {$r['reminded']}, paused {$r['paused']}.");
 
         return self::SUCCESS;
     }

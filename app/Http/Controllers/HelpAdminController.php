@@ -2,25 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\HelpRequest;
-use App\Models\HelpSlot;
+use App\Models\HelpTicket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
-/** Admin > Plans > Setup help: bookable visit slots and the requests stores make for them. */
+/** Admin > Customer Help: the stores' help chats, oldest waiting first. */
 class HelpAdminController extends Controller
 {
     private function overview(string $message = ''): JsonResponse
     {
-        $slots = HelpSlot::with('request')->where('slot_date', '>=', Carbon::now('Asia/Kolkata')->toDateString())->orderBy('slot_date')->orderBy('slot_time')->get()
-            ->map(fn (HelpSlot $s) => ['id' => $s->id, 'label' => $s->label(), 'booked' => (bool) $s->request]);
-        $requests = HelpRequest::with(['store', 'slot'])->orderByDesc('id')->limit(200)->get()->map(fn (HelpRequest $r) => [
-            'id' => $r->id, 'status' => $r->status, 'assigned_to' => $r->assigned_to, 'note' => $r->note, 'slot' => $r->slot?->label(), 'requested_at' => $r->created_at->format('j M Y, g:i A'),
-            'store' => $r->store ? $r->store->only(['store_name', 'owner_name', 'mobile', 'email', 'city', 'store_address', 'pincode', 'drug_licence_no', 'pharmacist_name', 'pharmacist_reg_no']) + ['code' => $r->store->code] : null,
+        $open = HelpTicket::with(['store.plan', 'messages'])->where('status', 'open')->orderByDesc('needs_reply')->orderBy('id')->get();
+        $closed = HelpTicket::with(['store.plan', 'messages'])->where('status', 'closed')->orderByDesc('id')->limit(20)->get();
+        $tickets = $open->concat($closed)->map(fn (HelpTicket $t) => [
+            'id' => $t->id, 'token' => $t->token, 'open' => $t->status === 'open', 'needs_reply' => $t->status === 'open' && $t->needs_reply, 'messages' => $t->thread(),
+            'store' => $t->store ? $t->store->only(['store_name', 'owner_name', 'mobile', 'email']) + ['code' => $t->store->code, 'site' => $t->store->subdomain ? \App\Services\Tenancy::url($t->store) : null,
+                'plan' => $t->store->plan?->name, 'city' => trim($t->store->city . ($t->store->state ? ', ' . $t->store->state : '')), 'status' => $t->store->site_status, 'licence' => $t->store->drug_licence_no,
+                'qr' => \App\Models\StoreQr::where('store_id', $t->store->id)->first()?->link()] : null,
         ]);
 
-        return response()->json(['slots' => $slots, 'requests' => $requests, 'message' => $message]);
+        return response()->json(['tickets' => $tickets, 'message' => $message]);
     }
 
     public function index(): JsonResponse
@@ -28,43 +28,25 @@ class HelpAdminController extends Controller
         return $this->overview();
     }
 
-    public function addSlots(Request $request): JsonResponse
+    public function file(\App\Models\HelpMessage $message)
     {
-        $d = $request->validate(['date' => ['required', 'date_format:d/m/Y', 'after_or_equal:today'], 'times' => ['required', 'string', 'max:200']], [
-            'date.date_format' => 'Enter the date as DD/MM/YYYY.', 'date.after_or_equal' => 'Choose today or a later date.', 'times.required' => 'Enter at least one time, like 10:00, 14:30.']);
-        $date = Carbon::createFromFormat('d/m/Y', $d['date'])->toDateString();
-        $added = 0;
-        foreach (preg_split('/[\s,]+/', trim($d['times']), -1, PREG_SPLIT_NO_EMPTY) as $t) {
-            if (!preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $t, $m)) {
-                return response()->json(['message' => 'Invalid', 'errors' => ['times' => ["\"$t\" is not a valid time. Use 24-hour HH:MM, like 14:30."]]], 422);
-            }
-            $slot = HelpSlot::firstOrCreate(['slot_date' => $date, 'slot_time' => sprintf('%02d:%02d', $m[1], $m[2])]);
-            $added += $slot->wasRecentlyCreated ? 1 : 0;
-        }
-
-        return $this->overview($added ? "$added slot" . ($added === 1 ? '' : 's') . ' added.' : 'Those slots already exist.');
+        return \App\Services\HelpFile::download($message);
     }
 
-    public function deleteSlot(HelpSlot $slot): JsonResponse
+    public function reply(Request $request, HelpTicket $ticket): JsonResponse
     {
-        if ($slot->request()->exists()) return response()->json(['message' => 'This slot is booked. Delete the request first.'], 422);
-        $slot->delete();
+        $d = $request->validate(['message' => ['required', 'string', 'max:1000', new \App\Rules\Plain('text')]], ['message.required' => 'Write a reply.']);
+        if ($ticket->status !== 'open') return response()->json(['message' => 'This chat is closed.'], 422);
+        $ticket->messages()->create(['sender' => 'admin', 'body' => trim($d['message'])]);
+        $ticket->update(['needs_reply' => false, 'replied_at' => now()]);
 
-        return $this->overview('Slot deleted.');
+        return $this->overview('Reply sent.');
     }
 
-    public function update(Request $request, HelpRequest $helpRequest): JsonResponse
+    public function close(HelpTicket $ticket): JsonResponse
     {
-        $d = $request->validate(['status' => ['required', 'in:' . implode(',', HelpRequest::STATUSES)], 'assigned_to' => ['nullable', 'string', 'max:120'], 'note' => ['nullable', 'string', 'max:2000']]);
-        $helpRequest->update(['status' => $d['status'], 'assigned_to' => $d['assigned_to'] ?? null, 'note' => $d['note'] ?? null]);
+        $ticket->update(['status' => 'closed', 'needs_reply' => false]);
 
-        return $this->overview('Request updated.');
-    }
-
-    public function destroy(HelpRequest $helpRequest): JsonResponse
-    {
-        $helpRequest->delete();   // frees the slot again
-
-        return $this->overview('Request deleted.');
+        return $this->overview('Chat closed.');
     }
 }

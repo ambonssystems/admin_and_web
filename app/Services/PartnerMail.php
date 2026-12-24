@@ -10,10 +10,13 @@ use Illuminate\Support\Facades\Mail;
 /** Sends partner emails (OTP, approval) from the admin-configured sender; uses the SMTP saved in Marketing > Email when set. */
 class PartnerMail
 {
-    public static function sender(): array
+    /** $as 'verify' = codes. 'noreply' = welcome and notice mails; falls back to the verify address while empty. */
+    public static function sender(string $as = 'verify'): array
     {
+        $verify = MarketingSetting::getVal('otp_sender_email', 'verify@ambons.com') ?: 'verify@ambons.com';
+
         return [
-            MarketingSetting::getVal('otp_sender_email', 'verify@ambons.com') ?: 'verify@ambons.com',
+            $as === 'noreply' ? (MarketingSetting::getVal('noreply_sender_email') ?: $verify) : $verify,
             MarketingSetting::getVal('otp_sender_name', 'Ambons Systems') ?: 'Ambons Systems',
         ];
     }
@@ -29,14 +32,14 @@ class PartnerMail
     }
 
     /** @param array{subject:string, html:string, text:string} $r from MailTemplate::render */
-    public static function sendRendered(string $to, array $r): bool
+    public static function sendRendered(string $to, array $r, string $as = 'noreply'): bool
     {
-        return self::send($to, $r['subject'], $r['html'], $r['text']);
+        return self::send($to, $r['subject'], $r['html'], $r['text'], $as);
     }
 
-    public static function send(string $to, string $subject, string $html, ?string $text = null): bool
+    public static function send(string $to, string $subject, string $html, ?string $text = null, string $as = 'noreply'): bool
     {
-        [$from, $name] = self::sender();
+        [$from, $name] = self::sender($as);
         $mailer = null;
         $host = MarketingSetting::getVal('otp_smtp_host');
         if ($host) {
