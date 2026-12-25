@@ -15,15 +15,41 @@
     $askCurrent = $store->password && (int) session('otp_login') !== $store->id;
 @endphp
 
-{{-- website and QR, beside the plan, in one card --}}
-<div class="{{ $card }} grid xl:grid-cols-2 gap-6 items-start">
+<div class="grid lg:grid-cols-2 gap-5 items-stretch">
+{{-- website and QR, then the plan, in one card --}}
+<div class="{{ $card }} grid gap-6 content-start">
     @include('partials.store-site-card', ['card' => '', 'stack' => true])
-    <div class="max-xl:border-t xl:border-l border-line max-xl:pt-6 xl:pl-6">
+    <div class="border-t border-line pt-6">
         @if ($store->plan)
             @include('partials.my-plan', ['card' => '', 'myPlan' => $store->plan, 'until' => $st === 'live' ? $store->plan_ends_at : $store->trial_ends_at])
         @else
             <h2 class="{{ $h }}">Plan</h2><p class="text-mute text-sm">No plan yet.</p>
         @endif
+    </div>
+</div>
+
+    {{-- admin address and password --}}
+    <div class="{{ $card }} grid gap-5 content-start">
+        @if ($store->subdomain)
+        <form method="POST" action="{{ route('store.admin-address') }}" class="grid gap-3">@csrf
+            <h2 class="{{ $h }}">Your admin address</h2>
+            <p class="text-mute text-sm break-all">Open <a class="text-bluetext hover:underline" href="{{ $store->adminUrl() }}">{{ preg_replace('#^https?://#', '', $store->adminUrl()) }}</a> to log in. Change the last word if you like.</p>
+            <div class="flex gap-2 flex-wrap">
+                <input name="admin_slug" value="{{ old('admin_slug', $store->admin_slug ?: 'admin') }}" maxlength="30" aria-label="Admin address word" class="{{ $field }} !w-auto flex-1 min-w-[180px]">
+                <button type="submit" class="{{ $btn }}">Save</button>
+            </div>
+        </form>
+        @endif
+        <form method="post" action="{{ route('store.account.password') }}" class="grid gap-3 {{ $store->subdomain ? 'border-t border-line pt-5' : '' }}" novalidate>@csrf
+            <h2 class="{{ $h }}">{{ $store->password ? 'Change password' : 'Set your password' }}</h2>
+            @if ($askCurrent)<label class="{{ $lbl }}"><span>Current password</span><input type="password" name="current" autocomplete="new-password" maxlength="100" class="{{ $field }}"></label>@endif
+            <div class="grid sm:grid-cols-2 gap-3 items-end">
+                <label class="{{ $lbl }}"><span>New password</span><input type="password" name="password" autocomplete="new-password" maxlength="100" class="{{ $field }}"></label>
+                <label class="{{ $lbl }}"><span>New password again</span><input type="password" name="password_confirmation" autocomplete="new-password" maxlength="100" class="{{ $field }}"></label>
+            </div>
+            <p class="text-xs text-mute">8 or more, with letters and numbers.</p>
+            <button type="submit" class="{{ $btn }} justify-self-start">Save password</button>
+        </form>
     </div>
 </div>
 
@@ -54,45 +80,21 @@
 </div>
 @endif
 
-<div class="grid lg:grid-cols-2 gap-5 items-stretch">
-    {{-- admin address and password --}}
-    <div class="{{ $card }} grid gap-5 content-start">
-        @if ($store->subdomain)
-        <form method="POST" action="{{ route('store.admin-address') }}" class="grid gap-3">@csrf
-            <h2 class="{{ $h }}">Your admin address</h2>
-            <p class="text-mute text-sm break-all">Open <a class="text-bluetext hover:underline" href="{{ $store->adminUrl() }}">{{ preg_replace('#^https?://#', '', $store->adminUrl()) }}</a> to log in. Change the last word if you like.</p>
-            <div class="flex gap-2 flex-wrap">
-                <input name="admin_slug" value="{{ old('admin_slug', $store->admin_slug ?: 'admin') }}" maxlength="30" aria-label="Admin address word" class="{{ $field }} !w-auto flex-1 min-w-[180px]">
-                <button type="submit" class="{{ $btn }}">Save</button>
-            </div>
-        </form>
-        @endif
-        <form method="post" action="{{ route('store.account.password') }}" class="grid gap-3 {{ $store->subdomain ? 'border-t border-line pt-5' : '' }}" novalidate>@csrf
-            <h2 class="{{ $h }}">{{ $store->password ? 'Change password' : 'Set your password' }}</h2>
-            @if ($askCurrent)<label class="{{ $lbl }}"><span>Current password</span><input type="password" name="current" autocomplete="new-password" maxlength="100" class="{{ $field }}"></label>@endif
-            <div class="grid sm:grid-cols-2 gap-3 items-end">
-                <label class="{{ $lbl }}"><span>New password</span><input type="password" name="password" autocomplete="new-password" maxlength="100" class="{{ $field }}"></label>
-                <label class="{{ $lbl }}"><span>New password again</span><input type="password" name="password_confirmation" autocomplete="new-password" maxlength="100" class="{{ $field }}"></label>
-            </div>
-            <p class="text-xs text-mute">8 or more, with letters and numbers.</p>
-            <button type="submit" class="{{ $btn }} justify-self-start">Save password</button>
-        </form>
-    </div>
-
-    <div class="{{ $card }} grid gap-3 content-start" id="doctors">
-        <h2 class="{{ $h }}">Doctors</h2>
-        <p class="text-mute text-sm">Pick from this list on a bill. A new name typed at the counter is added here.</p>
-        <form method="POST" action="{{ route('store.doctors') }}" class="flex gap-2 flex-wrap">@csrf
-            <input name="add" required maxlength="80" placeholder="Doctor's name" aria-label="Doctor's name" class="{{ $field }} !w-auto flex-1 min-w-[180px]">
-            <button type="submit" class="{{ $btn }}">Add new</button>
-        </form>
-        <ul class="max-h-[320px] overflow-y-auto">
-            @forelse ($store->doctorList() as $doctor)
-                <li class="flex items-center justify-between gap-3 border-t border-line py-2 text-sm text-ink"><span class="min-w-0 break-words">{{ $doctor }}</span>
-                    <form method="POST" action="{{ route('store.doctors') }}">@csrf<input type="hidden" name="remove" value="{{ $doctor }}"><button type="submit" aria-label="Remove {{ $doctor }}" title="Remove" class="w-8 h-8 rounded-full border border-line text-danger grid place-items-center cursor-pointer hover:border-danger"><i class="hgi-stroke hgi-delete-02" aria-hidden="true"></i></button></form></li>
-            @empty
-                <li class="text-sm text-mute">No doctors yet.</li>
-            @endforelse
-        </ul>
-    </div>
+<div class="{{ $card }} grid gap-3 content-start" id="doctors">
+    <h2 class="{{ $h }}">Doctors</h2>
+    <p class="text-mute text-sm">Pick from this list on a bill. A new name typed at the counter is added here. Add an existing name again to fill in its degree or address.</p>
+    <form method="POST" action="{{ route('store.doctors') }}" class="grid sm:grid-cols-[1fr_1fr_1.6fr_auto] gap-2">@csrf
+        <input name="add" required maxlength="80" placeholder="Doctor's name" aria-label="Doctor's name" class="{{ $field }}">
+        <input name="degree" maxlength="80" placeholder="Degree, e.g. MBBS" aria-label="Degree" class="{{ $field }}">
+        <input name="address" maxlength="200" placeholder="Clinic address" aria-label="Clinic address" class="{{ $field }}">
+        <button type="submit" class="{{ $btn }}">Add new</button>
+    </form>
+    <ul class="max-h-[320px] overflow-y-auto">
+        @forelse ($store->doctorList() as $doctor)
+            <li class="flex items-center justify-between gap-3 border-t border-line py-2 text-sm text-ink"><span class="min-w-0 break-words">{{ $doctor['name'] }}@if ($doctor['degree'])<span class="text-mute">, {{ $doctor['degree'] }}</span>@endif @if ($doctor['address'])<span class="block text-xs text-mute">{{ $doctor['address'] }}</span>@endif</span>
+                <form method="POST" action="{{ route('store.doctors') }}">@csrf<input type="hidden" name="remove" value="{{ $doctor['name'] }}"><button type="submit" aria-label="Remove {{ $doctor['name'] }}" title="Remove" class="w-8 h-8 shrink-0 rounded-full border border-line text-danger grid place-items-center cursor-pointer hover:border-danger"><i class="hgi-stroke hgi-delete-02" aria-hidden="true"></i></button></form></li>
+        @empty
+            <li class="text-sm text-mute">No doctors yet.</li>
+        @endforelse
+    </ul>
 </div>

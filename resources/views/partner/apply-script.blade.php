@@ -86,7 +86,9 @@
       LOC.concat(SLOC).forEach(function (n) { if (d[n]) f(n).value = d[n]; });
       if (d.selfie) {
         draft.selfie = d.selfie; showSelfie(d.selfie);
-        fetch(d.selfie).then(function (r) { return r.blob(); }).then(function (b) { selfieBlob = b; });
+        var raw = atob(d.selfie.split(',')[1]), bytes = new Uint8Array(raw.length);   // the security policy blocks fetch() of a data: URL
+        for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        selfieBlob = new Blob([bytes], { type: 'image/jpeg' });
       }
     }
   } catch (e) {}

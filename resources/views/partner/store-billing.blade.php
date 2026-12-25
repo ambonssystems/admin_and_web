@@ -30,7 +30,7 @@
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] items-start">
         <div class="{{ $card }} grid gap-3 content-start">
             {{-- a barcode scanner types the code and presses Enter, which adds that medicine --}}
-            <div class="flex gap-2"><input id="bq" type="search" maxlength="60" autocomplete="off" autofocus placeholder="Search medicine, salt or barcode" aria-label="Search medicine, salt or barcode" class="{{ $field }} min-w-0">@if ($store->can('stock_qr_scan'))<button type="button" data-scan="#bq" class="btn !min-h-[46px] border border-line bg-paper text-ink hover:border-blue">Scan</button>@endif<button type="button" id="draftOpen" data-modal-open="draftModal" class="btn !min-h-[46px] whitespace-nowrap border border-line bg-paper text-ink hover:border-blue">Drafts (0)</button></div>
+            <div class="flex gap-2"><input id="bq" type="search" maxlength="60" autocomplete="off" autofocus placeholder="Search medicine, salt or barcode" aria-label="Search medicine, salt or barcode" class="{{ $field }} min-w-0">@if ($store->can('stock_qr_scan'))<button type="button" data-scan="#bq" @if (request()->boolean('scan')) data-autoscan @endif class="btn !min-h-[46px] border border-line bg-paper text-ink hover:border-blue">Scan</button>@endif<button type="button" id="draftOpen" data-modal-open="draftModal" class="btn !min-h-[46px] whitespace-nowrap border border-line bg-paper text-ink hover:border-blue">Drafts (0)</button></div>
             <p id="resT" class="text-xs text-mute"></p>
             <ul id="res" class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2 max-h-[640px] overflow-y-auto content-start p-1 pb-2"></ul>
         </div>
@@ -42,12 +42,12 @@
                 <label class="{{ $lbl }}"><span>Customer name</span><input name="customer" value="{{ old('customer') }}" maxlength="80" placeholder="Walk-in" class="{{ $field }}"></label>
                 <label class="{{ $lbl }}"><span>Mobile</span><input name="mobile" value="{{ old('mobile') }}" inputmode="numeric" maxlength="10" class="{{ $field }}"></label>
             </div>
-            <label class="{{ $lbl }}"><span>Doctor <span id="docNeed" class="text-xs">(optional)</span></span><input name="doctor" id="doc" value="{{ old('doctor') }}" maxlength="80" list="doctorList" autocomplete="off" placeholder="Pick, or type a new name" class="{{ $field }}"><datalist id="doctorList">@foreach ($doctors as $d)<option value="{{ $d }}">@endforeach</datalist></label>
+            <label class="{{ $lbl }}"><span>Doctor <span id="docNeed" class="text-xs">(optional)</span></span><input name="doctor" id="doc" value="{{ old('doctor') }}" maxlength="80" list="doctorList" autocomplete="off" placeholder="Pick, or type a new name" class="{{ $field }}"><datalist id="doctorList">@foreach ($doctors as $d)<option value="{{ $d['name'] }}">{{ $d['degree'] }}</option>@endforeach</datalist></label>
             <ul id="lines" class="grid"></ul>
             <dl id="tot" class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"></dl>
-            <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center justify-between gap-2">
                 <fieldset class="flex gap-1.5"><legend class="sr-only">Paid by</legend>@foreach (\App\Models\StoreBill::PAY as $p)<label class="cursor-pointer"><input type="radio" name="pay" value="{{ $p }}" class="sr-only peer" @checked(old('pay') === $p)><span class="inline-flex items-center h-9 px-4 rounded-xl border border-line text-sm text-ink peer-checked:border-blue peer-checked:bg-blue peer-checked:text-blueink peer-focus-visible:outline-2 peer-focus-visible:outline-blue">{{ $p }}</span></label>@endforeach</fieldset>
-                <label class="flex items-center gap-2 text-sm text-mute"><span>Discount %</span><input name="discount" id="disc" value="{{ old('discount') }}" type="number" min="0" max="100" step="0.5" inputmode="decimal" class="h-9 w-20 rounded-xl border border-line bg-lav/40 px-3 text-ink focus:border-blue focus:outline-none"></label>
+                <input name="discount" id="disc" value="{{ old('discount') }}" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="Discount %" aria-label="Discount %" class="h-9 w-28 min-w-0 ml-auto rounded-xl border border-line bg-lav/40 px-3 text-ink focus:border-blue focus:outline-none">
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" id="saveDraft" class="btn border border-line bg-paper text-ink hover:border-blue disabled:opacity-50" disabled>Save draft</button>

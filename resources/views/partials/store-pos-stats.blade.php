@@ -44,4 +44,3 @@
         </div>
     @endforeach
 </div>
-<p class="text-sm text-mute">{{ $pos['updated'] ? 'Website stock list: updated ' . $pos['updated']->diffForHumans() . '. FSDA asks for a weekly update.' : 'Website stock list: no medicines added yet.' }}</p>

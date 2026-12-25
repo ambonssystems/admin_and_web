@@ -48,4 +48,6 @@ export function initScan() {
             if (mine === run) { video.hidden = true; msg.textContent = 'The camera could not be opened. Allow camera access and try again.'; }
         }
     });
+
+    document.querySelector('[data-autoscan]')?.click();   // opened by scanning the Store app QR with a phone
 }

@@ -21,7 +21,11 @@
                 @if ($isTest)<span class="ml-2 align-middle px-2.5 py-0.5 rounded-full bg-lav text-bluetext text-xs font-medium">Test store</span>@endif
                 @if ($st === 'trial')<span class="ml-2 align-middle px-2.5 py-0.5 rounded-full bg-lav text-bluetext text-xs font-medium">Free trial</span>@endif
             </h1>
-            <p class="text-mute text-[15px]">Owner: {{ $owner }}@if ($store) · ID {{ $store->code }}@endif</p>
+            <div class="flex items-center gap-x-3 gap-y-1 flex-wrap">
+                <p class="text-mute text-[15px]">Owner: {{ $owner }}@if ($store) · ID {{ $store->code }}@endif</p>
+                @if ($store && !$isTest && $store->status === 'pending')<span class="rounded-full bg-lav text-bluetext text-xs px-3 py-1">Your account is pending verification. You can still start your free trial.</span>@endif
+                @if (!empty($pos))<span class="rounded-full bg-lav text-bluetext text-xs px-3 py-1">{{ $pos['updated'] ? 'Website stock list: updated ' . $pos['updated']->diffForHumans() . '. FSDA asks for a weekly update.' : 'Website stock list: no medicines added yet.' }}</span>@endif
+            </div>
         </div>
         @if ($store)@include('partials.help-chat')@endif
     </div>
@@ -30,7 +34,6 @@
     @if (!empty($pos))@include('partials.store-pos-stats')@endif
 
     @if (session('notice'))<div class="rounded-2xl bg-success/10 text-success text-sm px-4 py-3">{{ session('notice') }}</div>@endif
-    @if ($store && !$store->password && !$isTest)<a href="{{ route('store.account') }}" class="rounded-2xl border border-blue bg-lav/60 text-ink text-sm px-4 py-3 flex items-center gap-2"><x-icon name="square-lock-02" />Set a password, so you can log in without an email code.</a>@endif
     @if (session('error') || $errors->any())<div class="rounded-2xl bg-danger/10 text-danger text-sm px-4 py-3">{{ session('error') ?? $errors->first() }}</div>@endif
 
     @if ($isTest)
@@ -45,10 +48,6 @@
     @else
     {{-- these live under Edit store; a store that skipped setup has no Edit store page yet --}}
     @if (!$store->setup_done_at)@include('partner.store-settings')@endif
-    @if ($store->status === 'pending')
-        <div class="rounded-2xl bg-lav text-bluetext text-sm px-4 py-3">Your account is pending verification. You can still start your free trial.</div>
-    @endif
-
     @if ($st !== 'live')
     <div class="{{ $card }} grid gap-4">
         <div class="flex items-center justify-between gap-3 flex-wrap">

@@ -21,4 +21,14 @@
     <x-admin-card title="Who uses which theme">
         <div id="wbUsage" class="overflow-x-auto"></div>
     </x-admin-card>
+    <x-admin-card title="Free downloads" subtitle="Zip files of themes and code shown on the website. Visitors see the real count only.">
+        <form id="dlForm" class="grid sm:grid-cols-[1fr_1.4fr_120px_1fr_auto] gap-3 items-end" novalidate>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Title</span><input name="title" maxlength="120" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Short description</span><input name="description" maxlength="300" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Price (₹), 0 = free</span><input name="price" type="number" min="0" value="0" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="grid gap-1 text-xs font-medium text-mute"><span>Zip file</span><input name="zip" type="file" accept=".zip" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full py-2"></label>
+            <x-admin-button id="dlUpload" variant="primary" class="!min-h-[42px] !px-4 text-sm">Upload</x-admin-button>
+        </form>
+        <div id="dlList" class="mt-4 overflow-x-auto"></div>
+    </x-admin-card>
 </div>

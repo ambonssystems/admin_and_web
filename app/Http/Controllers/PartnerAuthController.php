@@ -156,7 +156,13 @@ class PartnerAuthController extends Controller
         $this->enter($request, 'store_id', $store->id);
         StoreAuth::log($request, $store->id, 'login');
 
-        return response()->json(['redirect' => route('store.dashboard')]);
+        return response()->json(['redirect' => $this->landing($request)]);
+    }
+
+    /** Where a store owner goes after login: the scanner, if they came from the Store app QR. */
+    private function landing(Request $request, ?string $url = null): string
+    {
+        return $request->session()->pull('login_scan') ? route('store.billing', ['scan' => 1]) : ($url ?? route('store.dashboard'));
     }
 
     private function enter(Request $request, string $key, int $id): void
@@ -217,7 +223,7 @@ class PartnerAuthController extends Controller
             }
         }
 
-        return response()->json(['redirect' => $url]);
+        return response()->json(['redirect' => $key === 'store_id' ? $this->landing($request, $url) : $url]);
     }
 
     /** Admin shortcut from OTP & Test setup: opens the dashboard as that test user (needs the admin session and Test OTP mode). */

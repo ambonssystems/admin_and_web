@@ -222,6 +222,6 @@ class StorePosTest extends TestCase
         // managed in Edit store: a removed name stays removed although old bills carry it
         $this->post('/store/doctors', ['add' => 'Dr Rao'])->assertSessionHas('notice');
         $this->post('/store/doctors', ['remove' => 'Dr Khan'])->assertSessionHas('notice');
-        $this->assertSame(['Dr Rao'], $s->fresh()->doctorList()->all());
+        $this->assertSame(['Dr Rao'], $s->fresh()->doctorList()->pluck('name')->all());
     }
 }

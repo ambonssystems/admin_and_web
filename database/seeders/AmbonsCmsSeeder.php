@@ -105,6 +105,12 @@ class AmbonsCmsSeeder extends Seeder
                         'description' => 'Desktop and web software that runs the inside of your business: operations, people, records and reports, shaped around how you already work.',
                         'chips' => ['Desktop software', 'ERP and CRM', 'Dashboards and reports'],
                     ],
+                    [
+                        'key' => 'care',
+                        'title' => 'Care after launch',
+                        'description' => 'Hosting, backups, updates and fixes after go-live, so the system keeps running while you run the business.',
+                        'chips' => ['Hosting', 'Daily backups', 'Updates'],
+                    ],
                 ],
             ],
             'how_section' => [

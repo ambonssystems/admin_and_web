@@ -7,12 +7,12 @@
     <div class="grid lg:grid-cols-2 gap-5 items-stretch">
         <div class="{{ $card }}">
             <h2 class="font-display font-medium text-[17px]">Open on your phone now</h2>
-            <p class="text-sm text-mute">Scan this with the phone camera, log in, and the counter opens. On an Android phone, the Scan button reads the barcode on the box.</p>
-            <div data-qr="{{ route('store.billing') }}" class="w-40 h-40 bg-white rounded-2xl p-2" role="img" aria-label="QR to open the counter on your phone"></div>
+            <p class="text-sm text-mute">Scan this with the phone camera and the scanner opens. Log in first if the phone asks. On an Android phone, it reads the barcode on the box.</p>
+            <div data-qr="{{ route('store.billing', ['scan' => 1]) }}" class="w-40 h-40 bg-white rounded-2xl p-2" role="img" aria-label="QR to open the counter on your phone"></div>
             <div class="flex gap-2 flex-wrap">
                 <a href="{{ route('store.billing') }}" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper">Open POS</a>
                 <a href="{{ route('store.stock') }}" class="btn border border-line bg-paper text-ink hover:border-blue">Open My stock</a>
-                <button type="button" data-copy="{{ route('store.billing') }}" class="btn border border-line bg-paper text-ink hover:border-blue">Copy link</button>
+                <button type="button" data-copy="{{ route('store.billing', ['scan' => 1]) }}" class="btn border border-line bg-paper text-ink hover:border-blue">Copy link</button>
             </div>
         </div>
         <div class="{{ $card }}">

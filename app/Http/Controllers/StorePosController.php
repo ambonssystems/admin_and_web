@@ -29,7 +29,12 @@ class StorePosController extends Controller
     public function billing(Request $request): View|RedirectResponse
     {
         $s = $this->store($request);
-        if (!$s) return redirect()->route('store.dashboard');
+        if (!$s) {
+            if (!$request->boolean('scan')) return redirect()->route('store.dashboard');
+            $request->session()->put('login_scan', true);   // the phone goes back to the scanner after login
+
+            return redirect()->route('partner.login');
+        }
         $last = StoreBill::where('store_id', $s->id)->where('fy', StoreBill::year())->max('seq');
 
         return view('partner.store-billing', [
@@ -95,10 +100,10 @@ class StorePosController extends Controller
     {
         $s = $this->store($request);
         abort_unless($s, 403);
-        $d = $request->validate(['add' => ['nullable', 'string', 'max:80', new Plain('name')], 'remove' => ['nullable', 'string', 'max:80']],
+        $d = $request->validate(['degree' => ['nullable', 'string', 'max:80', new Plain('title')], 'address' => ['nullable', 'string', 'max:200', new Plain('address')], 'add' => ['nullable', 'string', 'max:80', new Plain('name')], 'remove' => ['nullable', 'string', 'max:80']],
             ['add.max' => 'Keep the name under 80 letters.']);
-        if (!empty($d['remove'])) $s->forceFill(['doctors' => $s->doctorList()->reject(fn ($n) => $n === $d['remove'])->values()->all()])->save();
-        if (!empty($d['add'])) $s->addDoctor($d['add']);
+        if (!empty($d['remove'])) $s->forceFill(['doctors' => $s->doctorList()->reject(fn ($doc) => $doc['name'] === $d['remove'])->values()->all()])->save();
+        if (!empty($d['add'])) $s->addDoctor($d['add'], $d['degree'] ?? null, $d['address'] ?? null);
 
         return redirect()->to(route('store.setup') . '#doctors')->with('notice', 'Doctor list saved.');
     }

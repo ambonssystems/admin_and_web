@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/store-demo/{path?}', [\App\Http\Controllers\DemoServeController::class, 'legacy'])->where('path', '[A-Za-z0-9._/-]*');
 Route::get('/demo-themes/{product}/{theme}/{path?}', [\App\Http\Controllers\DemoServeController::class, 'theme'])->where(['product' => '[a-z0-9-]+', 'theme' => '[a-z0-9-]+', 'path' => '[A-Za-z0-9._/-]*']);
+Route::get('/downloads/{download}', [\App\Http\Controllers\DownloadController::class, 'get'])->whereNumber('download')->middleware('throttle:20,10')->name('downloads.get');
 Route::get('/demo/{product}', [\App\Http\Controllers\DemoServeController::class, 'product'])->where('product', '[a-z0-9-]+');
 Route::get('/medical-store', function () {   // header and footer "Medical store website" link: our own demo store
     $s = \App\Services\DemoStore::sync();
@@ -246,6 +247,11 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     // Marketing Module AJAX APIs
     Route::prefix('marketing')->group(function () {
         Route::get('/analytics', [MarketingApiController::class, 'analytics']);
+        Route::get('/downloads', [\App\Http\Controllers\DownloadController::class, 'index']);
+        Route::post('/downloads', [\App\Http\Controllers\DownloadController::class, 'store']);
+        Route::put('/downloads/{download}', [\App\Http\Controllers\DownloadController::class, 'update'])->whereNumber('download');
+        Route::post('/downloads/{download}/merge', [\App\Http\Controllers\DownloadController::class, 'merge'])->whereNumber('download');
+        Route::delete('/downloads/{download}', [\App\Http\Controllers\DownloadController::class, 'destroy'])->whereNumber('download');
         Route::get('/demos', [\App\Http\Controllers\DemoAdminController::class, 'index']);
         Route::post('/demos/products', [\App\Http\Controllers\DemoAdminController::class, 'addProduct']);
         Route::put('/demos/products/{product}', [\App\Http\Controllers\DemoAdminController::class, 'updateProduct'])->whereNumber('product');

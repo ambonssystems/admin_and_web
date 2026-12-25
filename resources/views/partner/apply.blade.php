@@ -48,18 +48,18 @@
                 <x-file-field :name="$n" :label="$title" :required="$req" accept=".jpg,.jpeg,.png,.pdf" :hint="($req ? 'Required' : 'Optional') . ' · JPG, PNG or PDF · max 5 MB'" />
             @endforeach
         </div>
-        <div class="grid gap-2 text-sm font-medium text-mute">
-            <span>Live selfie <small class="font-normal text-[11px] text-success/80">Required · taken with your camera</small></span>
-            <div id="selfieBox" data-err-key="selfie_file" data-err-slot="#selfieMsg" class="rounded-2xl border border-line bg-lav/40 p-3 grid gap-3">
-                <video id="selfieVideo" class="hidden w-full max-h-[320px] rounded-xl bg-night object-cover" autoplay playsinline muted></video>
-                <img id="selfiePreview" alt="Selfie preview" class="hidden w-full max-h-[320px] rounded-xl object-cover">
-                <canvas id="selfieCanvas" class="hidden"></canvas>
-                <div class="flex gap-2 flex-wrap">
+        <div id="selfieBox" data-err-key="selfie_file" data-err-slot="#selfieMsg" class="grid gap-2 text-sm font-medium text-mute">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <span>Live selfie <small class="font-normal text-[11px] text-success/80">Required · taken with your camera</small></span>
+                <span class="flex gap-2">
                     <button type="button" id="camOpen" class="inline-flex items-center justify-center min-h-[42px] px-4 rounded-full border border-line bg-paper text-ink hover:border-blue hover:text-bluetext font-display font-medium text-sm cursor-pointer">Open camera</button>
                     <button type="button" id="camSnap" hidden class="inline-flex items-center justify-center min-h-[42px] px-4 rounded-full bg-blue text-blueink font-display font-medium text-sm cursor-pointer">Take selfie</button>
-                </div>
-                <div id="selfieMsg" class="text-xs font-medium"></div>
+                </span>
             </div>
+            <video id="selfieVideo" class="hidden w-full max-h-[320px] rounded-xl bg-night object-cover" autoplay playsinline muted></video>
+            <img id="selfiePreview" alt="Selfie preview" class="hidden w-full max-h-[320px] rounded-xl object-cover">
+            <canvas id="selfieCanvas" class="hidden"></canvas>
+            <div id="selfieMsg" class="text-xs font-medium"></div>
         </div>
         <p id="draftNote" class="text-xs text-mute">Your details are saved as a draft on this device. Aadhaar/DL files must be selected again after a refresh.</p>
         <p class="text-xs text-mute">Your documents are stored privately; only the Ambons admin can view them.</p>

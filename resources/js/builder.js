@@ -53,6 +53,44 @@ export function initAmbonsBuilder() {
         const b = e.target.closest('[data-del]'); if (!b || !confirm('Delete this theme? Stores using it go back to the Ambons design.')) return;
         act(async () => { await api('/themes/' + b.closest('[data-theme]').dataset.theme, 'DELETE'); toast('Theme deleted.'); });
     });
-    document.addEventListener('builder:open', load);
-    if (location.pathname.startsWith('/admin/builder') && window.__AMBONS_ADMIN__?.authenticated) load();
+    // Free downloads
+    const dl = async (url = '', method = 'GET', body = null) => {
+        const isForm = body instanceof FormData;
+        const res = await fetch('/api/admin/marketing/downloads' + url, { method, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf, ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) }, body: body ? (isForm ? body : JSON.stringify(body)) : undefined });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(res.status === 413 ? 'The zip is larger than this server accepts.' : Object.values(d.errors || {}).flat()[0] || d.message || 'Request failed');
+        return d;
+    };
+    const num = (cls, v, label) => `<input type="number" min="0" data-${cls} value="${v}" aria-label="${label}" class="w-24 h-8 rounded-lg border border-line bg-paper px-2 text-xs text-ink focus:border-blue focus:outline-none">`;
+    const loadDl = async () => {
+        const { items } = await dl().catch(() => ({ items: null }));
+        if (!items) return;
+        $('dlList').innerHTML = items.length ? `<table class="w-full text-sm"><thead><tr class="text-left text-xs text-mute"><th class="py-2 pr-3 font-medium">Title</th><th class="pr-3 font-medium">Price (₹)</th><th class="pr-3 font-medium">Download button</th><th class="pr-3 font-medium">Real count</th><th class="pr-3 font-medium">Fake count</th><th></th></tr></thead><tbody>${items.map((i) => `<tr class="border-t border-line" data-dl="${i.id}">
+            <td class="py-2 pr-3 text-ink">${esc(i.title)}<span class="block text-xs text-mute">${esc(i.file_name)}</span></td><td class="pr-3">${num('price', i.price, 'Price')}</td>
+            <td class="pr-3"><input type="checkbox" role="switch" data-on ${i.is_enabled ? 'checked' : ''} aria-label="Download button on" class="w-4 h-4 accent-blue"></td>
+            <td class="pr-3 text-ink">${i.downloads}</td><td class="pr-3">${num('fake', i.fake_downloads, 'Fake count')}</td>
+            <td class="text-right whitespace-nowrap">${i.fake_downloads > 0 && i.fake_downloads === i.downloads ? '<button type="button" data-merge class="mr-2 h-9 px-3 rounded-full border border-line text-xs text-ink cursor-pointer hover:border-blue">Merge real and fake</button>' : ''}<button type="button" data-del title="Delete file" aria-label="Delete file" class="w-9 h-9 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button></td></tr>`).join('')}</tbody></table>` : '<p class="text-sm text-mute">No files yet.</p>';
+    };
+    const actDl = async (fn) => { try { await fn(); } catch (e) { toast(e.message); } loadDl(); };
+    $('dlForm').addEventListener('submit', (e) => e.preventDefault());
+    $('dlUpload').addEventListener('click', (e) => {
+        e.preventDefault();
+        const f = $('dlForm');
+        if (!f.elements.title.value.trim() || !f.elements.zip.files[0]) { toast('Give a title and choose a zip file.'); return; }
+        actDl(async () => { await dl('', 'POST', new FormData(f)); f.reset(); toast('File uploaded.'); });
+    });
+    $('dlList').addEventListener('change', (e) => {
+        const row = e.target.closest('[data-dl]'); if (!row) return;
+        const t = e.target, body = t.matches('[data-price]') ? { price: Number(t.value || 0) } : t.matches('[data-fake]') ? { fake_downloads: Number(t.value || 0) } : { is_enabled: t.checked };
+        actDl(async () => { await dl('/' + row.dataset.dl, 'PUT', body); toast('Saved'); });
+    });
+    $('dlList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-del], [data-merge]'); if (!b) return;
+        const id = b.closest('[data-dl]').dataset.dl;
+        if (b.matches('[data-merge]')) actDl(async () => { await dl(`/${id}/merge`, 'POST'); toast('Merged. The fake count is cleared.'); });
+        else if (confirm('Delete this file?')) actDl(async () => { await dl('/' + id, 'DELETE'); toast('File deleted.'); });
+    });
+
+    document.addEventListener('builder:open', () => { load(); loadDl(); });
+    if (location.pathname.startsWith('/admin/builder') && window.__AMBONS_ADMIN__?.authenticated) { load(); loadDl(); }
 }

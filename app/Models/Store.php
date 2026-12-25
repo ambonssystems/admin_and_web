@@ -54,13 +54,19 @@ class Store extends Model
     public function doctorList(): \Illuminate\Support\Collection
     {
         return collect($this->doctors ?? \App\Models\StoreBill::where('store_id', $this->id)->whereNotNull('doctor')->distinct()->pluck('doctor'))
-            ->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+            ->map(fn ($d) => (is_array($d) ? $d : ['name' => $d]) + ['degree' => null, 'address' => null])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 
-    public function addDoctor(string $name): void
+    /** Adds a doctor, or fills in the degree and address of one already listed. */
+    public function addDoctor(string $name, ?string $degree = null, ?string $address = null): void
     {
         $list = $this->doctorList();
-        if (!$list->contains(fn ($n) => mb_strtolower($n) === mb_strtolower($name))) $this->forceFill(['doctors' => $list->push($name)->values()->all()])->save();
+        $i = $list->search(fn ($d) => mb_strtolower($d['name']) === mb_strtolower($name));
+        if ($i === false) $list->push(compact('name', 'degree', 'address'));
+        elseif ($degree || $address) $list[$i] = ['degree' => $degree ?: $list[$i]['degree'], 'address' => $address ?: $list[$i]['address']] + $list[$i];
+        else return;
+        $this->forceFill(['doctors' => $list->values()->all()])->save();
     }
 
     /** The free trial or the paid period is over. */

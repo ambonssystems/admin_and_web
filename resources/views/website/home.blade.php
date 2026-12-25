@@ -347,6 +347,9 @@
 </section>
 @endif
 
+@include('website.partials.products')
+@include('website.partials.downloads')
+
 <!-- How we work -->
 @if (!empty($vis['how']))
 <section id="how" class="py-16 md:py-24 lg:py-28">
@@ -379,7 +382,7 @@
       </ol>
     </div>
 
-    <div class="flex flex-col gap-5" data-reveal>
+    <div class="flex flex-col gap-3" data-reveal>
       @php
         $mediaUrl = $how['media_url'] ?? '';
         $isVideo = preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $mediaUrl);
@@ -389,13 +392,13 @@
           <span class="w-2.5 h-2.5 rounded-full bg-ink/20"></span><span class="w-2.5 h-2.5 rounded-full bg-ink/20"></span><span class="w-2.5 h-2.5 rounded-full bg-ink/20"></span>
           <span class="ml-3 text-[12px] text-mute truncate">{{ $how['media_label'] ?? 'Your dashboard, live' }}</span>
         </div>
-        <div class="aspect-[16/10] bg-paper relative">
+        <div class="{{ $mediaUrl ? 'aspect-[16/10] ' : '' }}bg-paper relative">
           @if ($mediaUrl && $isVideo)
             <video class="absolute inset-0 w-full h-full object-cover" src="{{ $mediaUrl }}" autoplay muted loop playsinline aria-label="{{ $how['side_title'] ?? 'Product preview' }}"></video>
           @elseif ($mediaUrl)
             <img class="absolute inset-0 w-full h-full object-cover" src="{{ $mediaUrl }}" alt="{{ $how['side_title'] ?? 'Product preview' }}" loading="lazy">
           @else
-            <div class="absolute inset-0 grid grid-cols-[22%_1fr] text-[11px]" aria-hidden="true">
+            <div class="grid grid-cols-[22%_1fr] text-[11px]" aria-hidden="true">
               <div class="bg-lav border-r border-line p-3 grid content-start gap-2">
                 <span class="h-2.5 w-12 rounded bg-blue"></span>
                 <span class="h-2 rounded bg-ink/15"></span><span class="h-2 rounded bg-ink/15"></span><span class="h-2 w-3/4 rounded bg-ink/15"></span><span class="h-2 w-2/3 rounded bg-ink/15"></span>
@@ -406,25 +409,24 @@
                     <div class="rounded-lg border border-line p-2"><span class="block text-mute">{{ $k[0] }}</span><b class="font-display font-semibold text-[15px] text-ink">{{ $k[1] }}</b></div>
                   @endforeach
                 </div>
-                <div class="rounded-lg border border-line p-3 flex items-end gap-1.5 h-[88px]">
+                <div class="rounded-lg border border-line p-3 flex items-end gap-1.5 h-[72px]">
                   @foreach ([30, 48, 36, 62, 54, 78, 66, 90, 72, 100] as $h)
                     <span class="flex-1 rounded-t bg-blue/80" style="height: {{ $h }}%"></span>
                   @endforeach
                 </div>
-                <div class="grid gap-1.5"><span class="h-2 rounded bg-ink/10"></span><span class="h-2 w-5/6 rounded bg-ink/10"></span></div>
               </div>
             </div>
           @endif
         </div>
-        <figcaption class="px-5 py-4 border-t border-line">
+        <figcaption class="px-5 py-3 border-t border-line">
           <h3 class="font-display font-semibold text-[20px] leading-tight">{{ $how['side_title'] ?? 'See it before it ships' }}</h3>
           <p class="mt-1.5 text-[15px] text-mute">{{ $how['side_body'] ?? '' }}</p>
         </figcaption>
       </figure>
       @foreach ($how['cards'] ?? [] as $card)
-        <div class="rounded-[24px] border border-line bg-lav/50 p-6">
+        <div class="rounded-[24px] border border-line bg-lav/50 p-4 last:flex-1">
           <h3 class="font-display font-semibold text-[19px] leading-tight">{{ $card['title'] ?? '' }}</h3>
-          <ul class="mt-3 grid gap-2 text-[15px] text-mute">
+          <ul class="mt-2 grid gap-1 text-[14px] leading-snug text-mute">
             @foreach ($card['items'] ?? [] as $it)
               <li class="flex gap-2.5"><svg class="shrink-0 mt-[3px] text-bluetext" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path class="s" d="m4 9.5 3 3 7-7"/></svg><span>{{ $it }}</span></li>
             @endforeach
