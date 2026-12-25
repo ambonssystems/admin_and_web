@@ -30,7 +30,7 @@
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] items-start">
         <div class="{{ $card }} grid gap-3 content-start">
             {{-- a barcode scanner types the code and presses Enter, which adds that medicine --}}
-            <div class="flex gap-2"><input id="bq" type="search" maxlength="60" autocomplete="off" autofocus placeholder="Search medicine, salt or barcode" aria-label="Search medicine, salt or barcode" class="{{ $field }} min-w-0">@if ($store->can('stock_qr_scan'))<button type="button" data-scan="#bq" class="btn !min-h-[46px] border border-line bg-paper text-ink hover:border-blue">Scan</button>@endif</div>
+            <div class="flex gap-2"><input id="bq" type="search" maxlength="60" autocomplete="off" autofocus placeholder="Search medicine, salt or barcode" aria-label="Search medicine, salt or barcode" class="{{ $field }} min-w-0">@if ($store->can('stock_qr_scan'))<button type="button" data-scan="#bq" class="btn !min-h-[46px] border border-line bg-paper text-ink hover:border-blue">Scan</button>@endif<button type="button" id="draftOpen" data-modal-open="draftModal" class="btn !min-h-[46px] whitespace-nowrap border border-line bg-paper text-ink hover:border-blue">Drafts (0)</button></div>
             <p id="resT" class="text-xs text-mute"></p>
             <ul id="res" class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2 max-h-[640px] overflow-y-auto content-start p-1 pb-2"></ul>
         </div>
@@ -46,15 +46,22 @@
             <ul id="lines" class="grid"></ul>
             <dl id="tot" class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"></dl>
             <div class="flex items-center justify-between gap-3 flex-wrap">
-                <fieldset class="flex gap-1.5"><legend class="sr-only">Paid by</legend>@foreach (\App\Models\StoreBill::PAY as $p)<label class="cursor-pointer"><input type="radio" name="pay" value="{{ $p }}" class="sr-only peer" @checked(old('pay', 'Cash') === $p)><span class="inline-flex items-center h-9 px-4 rounded-xl border border-line text-sm text-ink peer-checked:border-blue peer-checked:bg-blue peer-checked:text-blueink peer-focus-visible:outline-2 peer-focus-visible:outline-blue">{{ $p }}</span></label>@endforeach</fieldset>
+                <fieldset class="flex gap-1.5"><legend class="sr-only">Paid by</legend>@foreach (\App\Models\StoreBill::PAY as $p)<label class="cursor-pointer"><input type="radio" name="pay" value="{{ $p }}" class="sr-only peer" @checked(old('pay') === $p)><span class="inline-flex items-center h-9 px-4 rounded-xl border border-line text-sm text-ink peer-checked:border-blue peer-checked:bg-blue peer-checked:text-blueink peer-focus-visible:outline-2 peer-focus-visible:outline-blue">{{ $p }}</span></label>@endforeach</fieldset>
                 <label class="flex items-center gap-2 text-sm text-mute"><span>Discount %</span><input name="discount" id="disc" value="{{ old('discount') }}" type="number" min="0" max="100" step="0.5" inputmode="decimal" class="h-9 w-20 rounded-xl border border-line bg-lav/40 px-3 text-ink focus:border-blue focus:outline-none"></label>
             </div>
-            <button type="submit" id="saveBill" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper disabled:opacity-50" disabled>Save bill</button>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="saveDraft" class="btn border border-line bg-paper text-ink hover:border-blue disabled:opacity-50" disabled>Save draft</button>
+                <button type="submit" id="saveBill" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper disabled:opacity-50" disabled>Paid, save bill</button>
+            </div>
         </form>
     </div>
-    <script id="posData" type="application/json">@json(['items' => $items, 'cart' => (object) old('lines', [])], JSON_HEX_TAG | JSON_HEX_AMP)</script>
+    <script id="posData" type="application/json">{!! json_encode(['store' => $store->id, 'items' => $items, 'cart' => (object) old('lines', [])], JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
     @endif
 </div>
 @include('partials.scan-dialog')
+<x-modal id="draftModal" title="Drafts" :footer="false">
+    <p class="text-sm text-mute mb-2">Bills not paid yet. Kept in this browser until you open or remove them.</p>
+    <ul id="draftList" class="grid"></ul>
+</x-modal>
 @include('partials.bill-popup', ['open' => session('bill') ? route('store.bills.show', session('bill')) : null])
 @endsection

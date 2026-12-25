@@ -57,7 +57,7 @@ class StorePosController extends Controller
             'doctor' => ['nullable', 'string', 'max:80', new Plain('name')],
             'pay' => ['required', Rule::in(StoreBill::PAY)],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
-        ], ['lines.required' => 'Add a medicine to the bill first.', 'mobile.digits' => 'Enter a 10 digit mobile number.']);
+        ], ['lines.required' => 'Add a medicine to the bill first.', 'pay.required' => 'Choose how it was paid: Cash, UPI or Card. Not paid yet? Press Save draft.', 'mobile.digits' => 'Enter a 10 digit mobile number.']);
 
         $bill = DB::transaction(function () use ($s, $d) {
             Store::whereKey($s->id)->lockForUpdate()->first();   // one bill at a time per store, so numbers never repeat

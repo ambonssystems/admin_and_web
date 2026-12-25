@@ -3,7 +3,7 @@ export function initAmbonsPos() {
     const data = document.getElementById('posData');
     if (!data) return;
     const $ = (id) => document.getElementById(id);
-    const { items, cart } = JSON.parse(data.textContent);
+    const { store, items, cart } = JSON.parse(data.textContent);
     const byId = new Map(items.map((i) => [String(i.id), i]));
     const bill = new Map(Object.entries(cart).filter(([id]) => byId.has(id)).map(([id, q]) => [id, Number(q) || 1]));
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,7 +67,8 @@ export function initAmbonsPos() {
             + `<dt class="text-mute text-xs">GST included</dt><dd class="text-right text-xs">${money(r2(tax))}</dd>`
             + `<dt class="text-mute text-xs">Round off</dt><dd class="text-right text-xs">${total - sum >= 0 ? '+' : '−'}${money(r2(Math.abs(total - sum)))}</dd>`
             + `<dt class="font-semibold text-lg">Total</dt><dd class="text-right font-semibold text-lg">${money(total)}</dd>` : '';
-        $('saveBill').disabled = !bill.size;
+        $('saveDraft').disabled = !bill.size;
+        $('saveBill').disabled = !bill.size || !$('billForm').querySelector('input[name=pay]:checked');
     }
 
     document.addEventListener('click', (e) => {
@@ -93,5 +94,73 @@ export function initAmbonsPos() {
     });
     disc.addEventListener('input', draw);
     $('billForm').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
-    list(); draw();
+    // drafts: bills waiting for payment
+    // shortcut: kept in this browser only; move to the database when two counters must share them
+    const key = 'ambons-drafts-' + store;
+    const read = () => { try { const d = JSON.parse(localStorage.getItem(key)); return Array.isArray(d) ? d : []; } catch { return []; } };
+    const field = (n) => $('billForm').querySelector(`input[name=${n}]`);
+    const names = ['customer', 'mobile', 'doctor', 'discount'];
+    function keep(list) {
+        try { localStorage.setItem(key, JSON.stringify(list)); return true; } catch { say('This browser could not save the draft.'); return false; }
+    }
+    function drafts() {
+        const all = read();
+        $('draftOpen').textContent = `Drafts (${all.length})`;
+        $('draftList').innerHTML = all.map((d, n) => `<li class="flex items-center gap-3 border-t border-line py-2.5">
+            <button type="button" data-draft="${n}" class="min-w-0 flex-1 text-left cursor-pointer hover:text-bluetext"><span class="block text-sm text-ink">${esc(d.customer || 'Walk-in')}${d.mobile ? ' · ' + esc(d.mobile) : ''}</span>
+            <span class="block text-xs text-mute">${esc(d.at)} · ${d.lines.map(([id, q]) => esc(byId.get(id)?.n ?? 'Removed medicine') + ' × ' + Number(q)).join(', ')}</span></button>
+            <button type="button" data-drop="${n}" aria-label="Remove draft" title="Remove" class="${step} text-danger"><i class="hgi-stroke hgi-delete-02" aria-hidden="true"></i></button></li>`).join('')
+            || '<li class="text-sm text-mute">No drafts.</li>';
+    }
+    function empty() { bill.clear(); names.forEach((n) => { field(n).value = ''; }); $('billForm').querySelectorAll('input[name=pay]').forEach((r) => { r.checked = false; }); draw(); }
+    function park() {
+        const d = { at: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), lines: [...bill] };
+        names.forEach((n) => { d[n] = field(n).value; });
+        if (!keep([d, ...read()])) return false;
+        empty(); drafts();
+        return true;
+    }
+    $('saveDraft').addEventListener('click', () => { if (park()) say('Saved as a draft.'); });
+    $('billForm').addEventListener('change', (e) => { if (e.target.name === 'pay') draw(); });
+    $('draftList').addEventListener('click', (e) => {
+        const open = e.target.closest('[data-draft]'), drop = e.target.closest('[data-drop]');
+        if (drop) { const all = read(); all.splice(Number(drop.dataset.drop), 1); keep(all); drafts(); return; }
+        if (!open) return;
+        const d = read()[Number(open.dataset.draft)];
+        if (!d || (bill.size && !park())) return;   // the cart on screen becomes a draft, nothing is lost
+        const all = read(); all.splice(all.findIndex((x) => JSON.stringify(x) === JSON.stringify(d)), 1); keep(all);
+        empty();
+        d.lines.forEach(([id, n]) => { if (byId.has(id)) bill.set(id, n); });
+        names.forEach((n) => { field(n).value = d[n] || ''; });
+        draw(); drafts(); $('draftModal').close();
+    });
+
+    // barcode scanners type like a keyboard, very fast; catch that wherever the cursor is
+    let code = '', last = 0, wait, into, before;
+    function scanned() {
+        const text = code.trim(), item = items.find((i) => i.bc && i.bc.toLowerCase() === text.toLowerCase());
+        code = ''; clearTimeout(wait);
+        if (into && into.value !== undefined && into !== q) { into.value = before; into.dispatchEvent(new Event('input', { bubbles: true })); }
+        $('scanState').textContent = 'Scanner: working, last scan ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+        $('scanState').classList.add('text-success');
+        if (item) { q.value = ''; add(String(item.id)); } else { q.value = text; say(`No medicine has the barcode ${text}. Add it in My stock.`); }
+        list(); q.focus();
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.timeStamp - last > 60) code = '';
+        if (e.key === 'Enter' || e.key === 'Tab') {
+            if (code.length >= 4) { e.preventDefault(); e.stopPropagation(); scanned(); }
+            code = '';
+            return;
+        }
+        if (e.key.length !== 1) return;
+        last = e.timeStamp;
+        if (!code) { into = e.target; before = into.value; }
+        code += e.key;
+        clearTimeout(wait);
+        wait = setTimeout(() => { if (/^\d{8,}$/.test(code)) scanned(); }, 150);   // a scanner set to send no Enter
+    }, true);
+
+    drafts(); list(); draw();
 }
