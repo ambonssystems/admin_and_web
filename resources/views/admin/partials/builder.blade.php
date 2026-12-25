@@ -21,7 +21,7 @@
     <x-admin-card title="Who uses which theme">
         <div id="wbUsage" class="overflow-x-auto"></div>
     </x-admin-card>
-    <x-admin-card title="Free downloads" subtitle="Zip files of themes and code shown on the website. Visitors see the real count only.">
+    <x-admin-card title="Digital store" subtitle="Zip files of our projects, shown on the website. Visitors see the real download count only.">
         <form id="dlForm" class="grid sm:grid-cols-[1fr_1.4fr_120px_1fr_auto] gap-3 items-end" novalidate>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Title</span><input name="title" maxlength="120" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Short description</span><input name="description" maxlength="300" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>

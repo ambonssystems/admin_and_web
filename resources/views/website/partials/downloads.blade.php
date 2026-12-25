@@ -1,9 +1,9 @@
-{{-- Free themes and code, uploaded in Admin > Website Builder. Only the real download count is shown. --}}
+{{-- Our projects offered as Zip files (not the store designs), uploaded in Admin > Website Builder. Only the real download count is shown. --}}
 @php $files = \App\Models\Download::latest('id')->get(); @endphp
 @if ($files->isNotEmpty())
 <section id="downloads" class="border-t border-line py-14 md:py-20 mt-10">
   <div class="max-w-site mx-auto px-5 md:px-8">
-    <h2 class="font-display font-semibold text-[34px] md:text-[44px] leading-[1.05] tracking-[-0.02em]">Themes and code</h2>
+    <h2 class="font-display font-semibold text-[34px] md:text-[44px] leading-[1.05] tracking-[-0.02em]">Digital store</h2>
     <ul class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
       @foreach ($files as $file)
         <li class="rounded-[24px] border border-line bg-paper p-6 flex flex-col gap-3">
