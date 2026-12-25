@@ -31,6 +31,12 @@ Route::get('/robots.txt', [PublicMarketingController::class, 'robots']);
 Route::get('/llms.txt', [PublicMarketingController::class, 'llms']);
 Route::get('/sitemap.xml', [PublicMarketingController::class, 'sitemap']);
 Route::get('/blog', [PublicMarketingController::class, 'blogIndex'])->name('blog.index');
+Route::get('/products/{slug}', function (string $slug) {
+    $product = \App\Services\Products::all()->firstWhere('slug', $slug);
+    abort_unless($product, 404);
+
+    return view('website.product', ['product' => $product, 'site' => \Database\Seeders\AmbonsCmsSeeder::ensureSeeded(), 'marketing' => \App\Models\MarketingSetting::getMap()]);
+})->name('products.show');
 Route::get('/blog/{slug}', [PublicMarketingController::class, 'blogShow'])->name('blog.show');
 
 // Partner flow, step 1: public application form + status page
