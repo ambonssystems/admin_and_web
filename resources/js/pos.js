@@ -9,15 +9,18 @@ export function initAmbonsPos() {
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const money = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
     const r2 = (n) => Math.round(n * 100) / 100;
-    const q = $('bq'), msg = $('bMsg'), disc = $('disc');
+    const q = $('bq'), disc = $('disc'), toast = $('toast');
+    let timer;
+    const say = (text) => { clearTimeout(timer); $('toastText').textContent = text; toast.hidden = !text; toast.classList.add('text-danger'); if (text) timer = setTimeout(() => { toast.hidden = true; }, 6000); };
+    $('toastClose').addEventListener('click', () => { toast.hidden = true; });
     const max = (i) => (i.x || i.out ? 0 : i.q ?? 10000);
-    const small = 'btn !min-h-[36px] !px-3 border border-line bg-paper text-ink hover:border-blue text-sm';
+    const step = 'w-8 h-8 shrink-0 grid place-items-center rounded-lg border border-line bg-paper text-ink text-lg leading-none hover:border-blue cursor-pointer';
+    const rxChip = '<span class="ml-1.5 inline-block align-middle rounded-full bg-danger text-white text-[9px] font-medium leading-none px-1.5 py-0.5">Rx</span>';
 
     function add(id, n = 1) {
         const item = byId.get(id), now = bill.get(id) || 0, next = now + n;
-        msg.textContent = '';
         if (next <= 0) bill.delete(id);
-        else if (n > 0 && next > max(item)) msg.textContent = item.x ? `${item.n} has expired and cannot be sold.` : max(item) ? `Only ${max(item)} of ${item.n} left.` : `${item.n} is out of stock.`;
+        else if (n > 0 && next > max(item)) say(item.x ? `${item.n} has expired and cannot be sold.` : max(item) ? `Only ${max(item)} of ${item.n} left.` : `${item.n} is out of stock.`);
         else bill.set(id, next);
         draw();
     }
@@ -25,10 +28,11 @@ export function initAmbonsPos() {
     function list() {
         const s = q.value.trim().toLowerCase();
         const found = s ? items.filter((i) => `${i.n} ${i.g}`.toLowerCase().includes(s) || i.bc.toLowerCase() === s) : items;
+        $('resT').textContent = `${found.length} ${found.length === 1 ? 'medicine' : 'medicines'}`;
         $('res').innerHTML = found.slice(0, 120).map((i) => {
             const state = i.x ? 'Expired' : i.out || !max(i) ? 'Out of stock' : i.q === null ? '' : i.q + ' in stock';
             return `<li class="min-w-0 aspect-square rounded-2xl border border-line bg-paper p-1.5 flex flex-col gap-1" title="${esc([i.n, i.g, i.p, i.b && 'Batch ' + i.b, i.e && 'Exp ' + i.e].filter(Boolean).join(' · '))}">
-            <div class="relative flex-1 min-h-0 aspect-square self-center max-w-full rounded-xl bg-lav/60 grid place-items-center overflow-hidden">
+            <div class="relative flex-1 min-h-0 w-full rounded-xl bg-lav/60 grid place-items-center overflow-hidden">
                 ${i.ph ? `<img src="${esc(i.ph)}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover">` : '<i class="hgi-stroke hgi-medicine-02 text-[34px] leading-none text-bluetext" aria-hidden="true"></i>'}
                 ${i.r ? '<span class="absolute top-1 right-1 rounded-full bg-danger text-white text-[9px] font-medium leading-none px-1.5 py-0.5">Rx</span>' : ''}
                 ${state ? `<span class="absolute bottom-0 inset-x-0 bg-paper/85 text-center text-[9px] leading-[13px] ${max(i) ? 'text-mute' : 'text-danger'}">${state}</span>` : ''}
@@ -44,20 +48,24 @@ export function initAmbonsPos() {
 
     function draw() {
         const d = Math.min(100, Math.max(0, Number(disc.value) || 0));
-        let mrp = 0, sum = 0, rx = false;
+        let mrp = 0, sum = 0, tax = 0, units = 0, rx = false;
         $('lines').innerHTML = [...bill].map(([id, n]) => {
             const i = byId.get(id), amount = r2(r2(i.m * (1 - d / 100)) * n);
-            mrp += i.m * n; sum += amount; rx ||= i.r;
+            mrp += i.m * n; sum += amount; tax += amount - amount / (1 + i.gst / 100); units += n; rx ||= i.r;
             return `<li class="flex items-center gap-2 border-t border-line py-2.5"><input type="hidden" name="lines[${i.id}]" value="${n}">
-                <div class="min-w-0 flex-1"><p class="text-ink text-sm">${esc(i.n)}</p><p class="text-xs text-mute">${money(i.m)}${i.b ? ' · Batch ' + esc(i.b) : ''}</p></div>
-                <button type="button" class="${small}" data-add="${i.id}" data-n="-1" aria-label="One less">−</button><span class="w-7 text-center">${n}</span>
-                <button type="button" class="${small}" data-add="${i.id}" aria-label="One more">+</button>
+                <div class="min-w-0 flex-1"><p class="text-ink text-sm">${esc(i.n)}${i.r ? rxChip : ''}</p><p class="text-xs text-mute">${money(i.m)}${i.b ? ' · Batch ' + esc(i.b) : ''}</p></div>
+                <button type="button" class="${step}" data-add="${i.id}" data-n="-1" aria-label="One less of ${esc(i.n)}">−</button>
+                <input value="${n}" inputmode="numeric" maxlength="5" data-set="${i.id}" aria-label="Quantity of ${esc(i.n)}" class="h-8 w-11 shrink-0 rounded-lg border border-line bg-lav/40 text-center text-sm focus:border-blue focus:outline-none">
+                <button type="button" class="${step}" data-add="${i.id}" aria-label="One more of ${esc(i.n)}">+</button>
                 <span class="text-sm w-20 text-right">${money(amount)}</span></li>`;
         }).join('') || '<li class="text-sm text-mute">No medicines on this bill yet.</li>';
-        $('rxBox').hidden = !rx;
+        $('docNeed').textContent = rx ? '(required for Rx)' : '(optional)';
+        $('doc').required = rx;
         const total = Math.round(sum);
-        $('tot').innerHTML = bill.size ? `<dt class="text-mute">MRP total</dt><dd class="text-right">${money(r2(mrp))}</dd>`
+        $('tot').innerHTML = bill.size ? `<dt class="text-mute">Items</dt><dd class="text-right">${units}</dd><dt class="text-mute">MRP total</dt><dd class="text-right">${money(r2(mrp))}</dd>`
             + (d ? `<dt class="text-mute">Discount</dt><dd class="text-right">−${money(r2(mrp - sum))}</dd>` : '')
+            + `<dt class="text-mute text-xs">GST included</dt><dd class="text-right text-xs">${money(r2(tax))}</dd>`
+            + `<dt class="text-mute text-xs">Round off</dt><dd class="text-right text-xs">${total - sum >= 0 ? '+' : '−'}${money(r2(Math.abs(total - sum)))}</dd>`
             + `<dt class="font-semibold text-lg">Total</dt><dd class="text-right font-semibold text-lg">${money(total)}</dd>` : '';
         $('saveBill').disabled = !bill.size;
     }
@@ -67,11 +75,20 @@ export function initAmbonsPos() {
         if (b) add(b.dataset.add, Number(b.dataset.n || 1));
     });
     q.addEventListener('input', list);
+    $('lines').addEventListener('change', (e) => {
+        const box = e.target.closest('[data-set]');
+        if (!box) return;
+        const id = box.dataset.set, want = Math.max(0, parseInt(box.value, 10) || 0);
+        add(id, want - (bill.get(id) || 0));
+    });
+    $('clearBill').addEventListener('click', () => { bill.clear(); $('billForm').reset(); $('billForm').querySelectorAll('input[name=customer], input[name=mobile], #doc, #disc').forEach((f) => { f.value = ''; }); draw(); });
     q.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
         const s = q.value.trim().toLowerCase();
         const item = s && items.find((i) => i.bc.toLowerCase() === s);
+        // a scanner types a code and presses Enter; typed words with letters and spaces are not one
+        if (/^\d{6,}$/.test(s) || item) { $('scanState').textContent = 'Scanner: working, last scan ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); $('scanState').classList.add('text-success'); }
         if (item) { add(String(item.id)); q.value = ''; list(); }
     });
     disc.addEventListener('input', draw);

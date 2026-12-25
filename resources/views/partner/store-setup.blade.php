@@ -24,6 +24,7 @@
         </div>
     </div>
     @if (session('notice'))<div role="status" class="rounded-2xl bg-success/10 text-success text-sm px-4 py-3">{{ session('notice') }}</div>@endif
+    @if ($errors->any())<div role="alert" class="rounded-2xl bg-danger/10 text-danger text-sm px-4 py-3">{{ $errors->first() }}</div>@endif
     @if (session('error'))<div role="alert" class="rounded-2xl bg-danger/10 text-danger text-sm px-4 py-3">{{ session('error') }}</div>@endif
 
     <form id="setupForm" data-err-below class="grid gap-5" enctype="multipart/form-data" novalidate>
@@ -118,7 +119,10 @@
             <button type="submit" id="setupSave" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper">{{ $store->setup_done_at ? 'Save' : 'Save and continue' }}</button>
         </div>
     </form>
-    @if ($store->setup_done_at)@include('partner.store-licence-lists')@endif
+    @if ($store->setup_done_at)
+        @include('partner.store-licence-lists')
+        @include('partner.store-settings')
+    @endif
     <x-modal id="certModal" title="Certificate" :footer="false"><img id="certImg" alt="Certificate" class="w-full h-auto rounded-2xl"></x-modal>
 </div>
 

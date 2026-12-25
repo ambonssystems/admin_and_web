@@ -26,15 +26,17 @@ class StoreListController extends Controller
         ]), 'users' => $this->users($rows), 'plans' => \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->get(['id', 'name'])]);
     }
 
-    /** Every person with an account and which of our products they use. One line per email. */
+    /** People with an account and which of our products they use, one line per email. Partners have their own page. */
     private function users($stores): array
     {
-        $people = $stores->map(fn (Store $s) => ['name' => $s->owner_name ?: $s->store_name, 'email' => strtolower((string) $s->email), 'mobile' => $s->mobile, 'id' => $s->code,
-            'product' => 'Medical store' . ($s->plan ? ' · ' . $s->plan->name : ''), 'test' => str_ends_with((string) $s->email, '.test')])
-            ->concat(\App\Models\Partner::latest('id')->limit(500)->get()->map(fn ($p) => ['name' => $p->name, 'email' => strtolower((string) $p->email), 'mobile' => $p->mobile,
-                'id' => 'AP-' . (1000 + $p->id), 'product' => 'Partner program', 'test' => str_ends_with((string) $p->email, '.test')]));
+        // the person's name from sign-up, never the business name; later products add their own rows here
+        $people = $stores->map(fn (Store $s) => [
+            'name' => strcasecmp(trim((string) $s->owner_name), trim((string) $s->store_name)) === 0 ? '' : trim((string) $s->owner_name),
+            'email' => strtolower((string) $s->email), 'mobile' => $s->mobile, 'id' => $s->code,
+            'product' => 'Medical store' . ($s->plan ? ' · ' . $s->plan->name : ''), 'test' => str_ends_with((string) $s->email, '.test')]);
 
-        return $people->groupBy(fn ($u) => $u['email'] ?: $u['mobile'])->map(fn ($g) => ['id' => $g->pluck('id')->implode(', '), 'product' => $g->pluck('product')->unique()->implode(', ')] + $g->first())->values()->all();
+        return $people->groupBy(fn ($u) => $u['email'] ?: $u['mobile'])->map(fn ($g) => ['id' => $g->pluck('id')->implode(', '), 'product' => $g->pluck('product')->unique()->implode(', '),
+            'name' => $g->pluck('name')->filter()->first() ?? ''] + $g->first())->values()->all();
     }
 
     /** Add or edit a store by hand. A plan switches its website on; no plan leaves it not started. */

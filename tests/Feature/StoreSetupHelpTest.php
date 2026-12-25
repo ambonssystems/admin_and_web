@@ -156,8 +156,8 @@ class StoreSetupHelpTest extends TestCase
             $this->postJson('http://ambons.test/login/verify', ['token' => $token, 'code' => '123456'])->assertOk();
             $this->assertSame($sub, Store::find(session('store_id'))->subdomain);
         }
-        $this->withSession(['store_id' => Store::where('subdomain', 'basic')->value('id')])->get('http://ambons.test/store/dashboard')->assertOk()->assertSee('Basic')->assertDontSee('Own admin panel');
-        $this->withSession(['store_id' => Store::where('subdomain', 'gold')->value('id')])->get('http://ambons.test/store/dashboard')->assertOk()->assertSee('Own admin panel');
+        $this->withSession(['store_id' => Store::where('subdomain', 'basic')->value('id')])->get('http://ambons.test/store/setup')->assertOk()->assertSee('Basic')->assertDontSee('Own admin panel');
+        $this->withSession(['store_id' => Store::where('subdomain', 'gold')->value('id')])->get('http://ambons.test/store/setup')->assertOk()->assertSee('Own admin panel');
     }
 
     public function test_trial_or_plan_end_closes_only_the_public_site_and_keeps_the_data(): void

@@ -5,7 +5,7 @@ export function initAmbonsMarketing() {
     if (!window.__AMBONS_ADMIN__) return;
 
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    const SUB_TABS = ['analytics', 'seo_geo', 'search_console', 'ads_pixels', 'blogs', 'whatsapp', 'email', 'brands', 'reviews'];
+    const SUB_TABS = ['analytics', 'seo_geo', 'search_console', 'ads_pixels', 'blogs', 'whatsapp', 'email', 'reviews'];
     const st = { tab: 'analytics', blogs: [], brands: [], reviews: [], waPhone: '+918884560800' };
 
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -111,7 +111,6 @@ export function initAmbonsMarketing() {
         else if (sub === 'blogs') loadBlogs();
         else if (sub === 'whatsapp') loadWhatsapp();
         else if (sub === 'email') loadEmail();
-        else if (sub === 'brands') loadBrands();
         else if (sub === 'reviews') loadReviews();
     }
 
@@ -1498,6 +1497,24 @@ export function initAmbonsMarketing() {
     });
 
     document.getElementById('blClearBtn')?.addEventListener('click', resetBlogEditor);
+    const aiTopic = document.getElementById('blAiTopic');
+    const aiDraft = async () => {
+        const topic = aiTopic.value.trim(), btn = document.getElementById('blAiBtn');
+        if (!topic) { toast('Type what the blog should be about.'); aiTopic.focus(); return; }
+        if (blEditor?.textContent.trim() && !window.confirm('Replace what is in the editor with the AI draft?')) return;
+        btn.disabled = true; toast('Writing the draft, this takes up to a minute…');
+        try {
+            const d = await api('/api/admin/marketing/blogs/ai-draft', { method: 'POST', body: JSON.stringify({ topic }) });
+            document.getElementById('blTitle').value = d.title;
+            document.getElementById('blExcerpt').value = d.excerpt;
+            blEditor.innerHTML = d.content;   // cleaned on the server
+            document.getElementById('blStatus').value = 'draft';
+            toast('Draft ready. Read it before you publish.');
+        } catch (err) { toast(err.message); }
+        btn.disabled = false;
+    };
+    document.getElementById('blAiBtn')?.addEventListener('click', aiDraft);
+    aiTopic?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aiDraft(); } });
     document.getElementById('mkBlogForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         selectBlogFigure(null);

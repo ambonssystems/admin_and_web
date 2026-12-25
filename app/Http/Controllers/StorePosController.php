@@ -34,10 +34,12 @@ class StorePosController extends Controller
 
         return view('partner.store-billing', [
             'store' => $s, 'canBill' => Entitlements::can($s, 'stock_manual'),
+            // managed in Edit store; a new name typed at the counter joins it
+            'doctors' => $s->doctorList(),
             'next' => (new StoreBill(['fy' => StoreBill::year(), 'seq' => $last + 1]))->number(),
             // shortcut: the whole list goes to the page for instant search; page it over fetch when a store passes a few thousand medicines
             'items' => StoreProduct::where('store_id', $s->id)->orderBy('name')->get()->map(fn ($p) => [
-                'id' => $p->id, 'n' => $p->name, 'g' => (string) $p->salt, 'p' => (string) $p->pack, 'b' => (string) $p->batch, 'bc' => (string) $p->barcode,
+                'id' => $p->id, 'n' => $p->name, 'g' => (string) $p->salt, 'p' => (string) $p->pack, 'gst' => (float) $p->gst_rate, 'b' => (string) $p->batch, 'bc' => (string) $p->barcode,
                 'e' => $p->expiry?->format('M Y') ?? '', 'x' => $p->isExpired(), 'm' => $p->mrp, 'q' => $p->qty, 'out' => $p->status === 2, 'r' => $p->rx, 'ph' => $p->photo,
             ])->values(),
         ]);
@@ -55,7 +57,6 @@ class StorePosController extends Controller
             'doctor' => ['nullable', 'string', 'max:80', new Plain('name')],
             'pay' => ['required', Rule::in(StoreBill::PAY)],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'rx_ok' => ['nullable', 'boolean'],
         ], ['lines.required' => 'Add a medicine to the bill first.', 'mobile.digits' => 'Enter a 10 digit mobile number.']);
 
         $bill = DB::transaction(function () use ($s, $d) {
@@ -69,7 +70,7 @@ class StorePosController extends Controller
                 $qty = (int) $qty;
                 if ($p->isExpired()) $fail("{$p->name} has expired and cannot be sold.");
                 if ($p->qty === null ? $p->status === 2 : $qty > $p->qty) $fail($p->qty ? "Only {$p->qty} of {$p->name} left." : "{$p->name} is out of stock.");
-                if ($p->rx && empty($d['rx_ok'])) $fail('Confirm that you have checked the prescription.');
+                if ($p->rx && empty($d['doctor'])) $fail("Enter the doctor's name: {$p->name} is a prescription medicine.");
                 $rate = round($p->mrp * (1 - $discount / 100), 2);
                 $amount = round($rate * $qty, 2);
                 $lines[] = ['name' => $p->name, 'batch' => $p->batch, 'expiry' => $p->expiry?->format('m/y'), 'hsn' => $p->hsn, 'gst' => $p->gst_rate, 'mrp' => $p->mrp,
@@ -84,14 +85,29 @@ class StorePosController extends Controller
             ]);
         });
 
+        if (!empty($d['doctor'])) $s->addDoctor($d['doctor']);
+
         return redirect()->route('store.billing')->with('notice', 'Bill ' . $bill->number() . ' saved.')->with('bill', $bill->id);
+    }
+
+    /** Edit store: add or remove a name in the doctor list. */
+    public function doctors(Request $request): RedirectResponse
+    {
+        $s = $this->store($request);
+        abort_unless($s, 403);
+        $d = $request->validate(['add' => ['nullable', 'string', 'max:80', new Plain('name')], 'remove' => ['nullable', 'string', 'max:80']],
+            ['add.max' => 'Keep the name under 80 letters.']);
+        if (!empty($d['remove'])) $s->forceFill(['doctors' => $s->doctorList()->reject(fn ($n) => $n === $d['remove'])->values()->all()])->save();
+        if (!empty($d['add'])) $s->addDoctor($d['add']);
+
+        return redirect()->to(route('store.setup') . '#doctors')->with('notice', 'Doctor list saved.');
     }
 
     public function bills(Request $request): View|RedirectResponse
     {
         $s = $this->store($request);
         if (!$s) return redirect()->route('store.dashboard');
-        $today = StoreBill::where('store_id', $s->id)->where('created_at', '>=', today());
+        $today = StoreBill::where('store_id', $s->id)->where('created_at', '>=', self::indiaToday()->utc());
 
         return view('partner.store-bills', [
             'bills' => StoreBill::where('store_id', $s->id)->latest('id')->paginate(10),
@@ -134,15 +150,20 @@ class StorePosController extends Controller
         return $s && Entitlements::can($s, 'pos_app') ? view('partner.store-app') : redirect()->route('store.dashboard')->with('notice', 'The store app is not part of your plan.');
     }
 
+    private static function indiaToday(): \Illuminate\Support\Carbon
+    {
+        return today('Asia/Kolkata');
+    }
+
     /** The stock and sales cards on the dashboard. */
     public static function summary(Store $s): array
     {
         $mine = fn () => StoreProduct::where('store_id', $s->id);
-        $week = StoreBill::where('store_id', $s->id)->where('created_at', '>=', today()->subDays(6))->get(['total', 'created_at']);
+        $week = StoreBill::where('store_id', $s->id)->where('created_at', '>=', self::indiaToday()->subDays(6)->utc())->get(['total', 'created_at']);
         $days = [];
         for ($i = 6; $i >= 0; $i--) {
-            $day = today()->subDays($i);
-            $days[] = ['label' => $day->format('D'), 'sum' => (float) $week->filter(fn ($b) => $b->created_at->isSameDay($day))->sum('total')];
+            $day = self::indiaToday()->subDays($i);
+            $days[] = ['label' => $day->format('D'), 'sum' => (float) $week->filter(fn ($b) => $b->created_at->copy()->timezone('Asia/Kolkata')->isSameDay($day))->sum('total')];
         }
         $activity = StoreBill::where('store_id', $s->id)->latest('id')->limit(6)->get()
             ->map(fn ($b) => ['at' => $b->created_at, 'text' => 'Bill ' . $b->number() . ' saved, ' . count($b->lines) . ' ' . (count($b->lines) === 1 ? 'item' : 'items'), 'icon' => 'invoice-01'])
@@ -150,8 +171,8 @@ class StorePosController extends Controller
             ->sortByDesc('at')->take(6)->values();
 
         return [
-            'today' => (float) $week->filter(fn ($b) => $b->created_at->isToday())->sum('total'),
-            'billsToday' => $week->filter(fn ($b) => $b->created_at->isToday())->count(),
+            'today' => (float) $week->filter(fn ($b) => $b->created_at->copy()->timezone('Asia/Kolkata')->isSameDay(self::indiaToday()))->sum('total'),
+            'billsToday' => $week->filter(fn ($b) => $b->created_at->copy()->timezone('Asia/Kolkata')->isSameDay(self::indiaToday()))->count(),
             'value' => (float) $mine()->sum(DB::raw('mrp * COALESCE(qty, 0)')),
             'medicines' => $mine()->count(),
             'low' => $mine()->where('status', 1)->count(), 'out' => $mine()->where('status', 2)->count(),

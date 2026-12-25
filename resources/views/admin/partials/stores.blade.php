@@ -25,7 +25,7 @@
         </form>
         <div id="stRows" class="overflow-x-auto"></div>
     </x-admin-card>
-    <x-admin-card title="Users" subtitle="Everyone with an account and the product they use.">
+    <x-admin-card title="Users" subtitle="People with an account and the product they use. Partners are on the Partners page.">
         <input id="usSearch" type="search" maxlength="80" placeholder="ID, name, mobile, email or product" aria-label="Search users" class="h-[38px] rounded-full border border-line bg-paper px-4 text-xs text-ink w-[280px] max-w-full mb-3 focus:border-blue focus:outline-none">
         <div id="usRows" class="overflow-x-auto max-h-[480px]"></div>
     </x-admin-card>

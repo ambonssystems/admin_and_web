@@ -66,7 +66,10 @@ class StoreSampleSiteTest extends TestCase
     {
         $s = $this->store(); StoreLifecycle::assignSubdomain($s);
         $r = $this->withSession(['store_id' => $s->id])->get('http://ambons.test/store/dashboard')->assertOk();
-        $r->assertSee('Open website')->assertSee('Copy link')->assertSee('baba-store.ambons.com')->assertSee('How your website gets built')->assertSee('You are here');
+        $r->assertSee('How your website gets built')->assertSee('You are here');
+        $r->assertDontSee('preview only')->assertDontSee('The website builder will appear here');
+        $r = $this->get('http://ambons.test/store/setup')->assertOk();   // website and QR are under Edit store
+        $r->assertSee('Open website')->assertSee('Copy link')->assertSee('baba-store.ambons.com');
         $r->assertDontSee('preview only')->assertDontSee('The website builder will appear here');
     }
 

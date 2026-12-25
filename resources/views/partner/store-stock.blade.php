@@ -46,7 +46,7 @@
     @endif
 
     <div class="{{ $card }} grid gap-3">
-        <form method="get" class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px_200px_auto]">
+        <form method="get" class="grid gap-2 xl:grid-cols-[minmax(0,1fr)_200px_200px_auto]">
             @if ($cat !== '')<input type="hidden" name="cat" value="{{ $cat }}">@endif
             <input id="stockSearch" data-scan-submit name="q" type="search" value="{{ $q }}" maxlength="60" placeholder="Search name, salt, batch or scan a barcode" aria-label="Search your stock" class="{{ $field }}">
             <select name="show" data-cs aria-label="Show" class="{{ $field }}">@foreach (['all' => 'All stock', 'low' => 'Low stock', 'out' => 'Out of stock', 'expiry' => 'Expiring in 90 days', 'rx' => 'Prescription only', 'nobarcode' => 'No barcode'] as $k => $t)<option value="{{ $k }}" @selected($show === $k)>{{ $t }}</option>@endforeach</select>
@@ -70,9 +70,9 @@
                             <form method="post" action="{{ route('store.stock.quantity', $p->id) }}" class="flex items-center gap-1">
                                 @csrf
                                 <button type="submit" tabindex="-1" aria-hidden="true" class="sr-only">Set</button>
-                                <button type="submit" name="delta" value="-1" aria-label="One less of {{ $p->name }}" class="btn !min-h-[36px] !px-3 border border-line bg-paper text-ink hover:border-blue">−</button>
-                                <input name="set" value="{{ $p->qty }}" inputmode="numeric" maxlength="7" aria-label="Stock of {{ $p->name }}" class="h-9 w-16 rounded-xl border border-line bg-lav/40 text-center focus:border-blue focus:outline-none">
-                                <button type="submit" name="delta" value="1" aria-label="One more of {{ $p->name }}" class="btn !min-h-[36px] !px-3 border border-line bg-paper text-ink hover:border-blue">+</button>
+                                <button type="submit" name="delta" value="-1" aria-label="One less of {{ $p->name }}" class="w-8 h-8 shrink-0 grid place-items-center rounded-lg border border-line bg-paper text-ink text-lg leading-none hover:border-blue cursor-pointer">−</button>
+                                <input name="set" value="{{ $p->qty }}" placeholder="—" inputmode="numeric" maxlength="7" aria-label="Stock of {{ $p->name }}" class="h-8 w-14 rounded-lg border border-line bg-lav/40 text-center focus:border-blue focus:outline-none">
+                                <button type="submit" name="delta" value="1" aria-label="One more of {{ $p->name }}" class="w-8 h-8 shrink-0 grid place-items-center rounded-lg border border-line bg-paper text-ink text-lg leading-none hover:border-blue cursor-pointer">+</button>
                             </form>
                             @else
                                 {{ $p->qty ?? '—' }}

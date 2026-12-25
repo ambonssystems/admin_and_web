@@ -174,7 +174,7 @@ class StorePosTest extends TestCase
         $s = $this->store();
         \Illuminate\Support\Facades\DB::table('licence_views')->insert(['store_id' => $s->id, 'email' => 'visitor@example.com', 'what' => 'qr', 'created_at' => now(), 'updated_at' => now()]);
         $s->forceFill(['subdomain' => 's'])->save();
-        $this->as($s)->get('/store/dashboard')->assertOk()->assertSee('visitor@example.com')->assertSee('QR download');
+        $this->as($s)->get('/store/setup')->assertOk()->assertSee('visitor@example.com')->assertSee('QR download');
     }
 
     public function test_a_medicine_photo_is_optional_and_can_be_removed(): void
@@ -208,5 +208,20 @@ class StorePosTest extends TestCase
             ['name' => 'Pan 40', 'category' => 'Stomach', 'mrp' => 155, 'qty' => 25, 'expiry' => '2028-08', 'store_id' => 999],
             ['name' => '<b>x</b>', 'mrp' => 5],
         ]])->assertOk()->assertJsonFragment(['message' => 'Import done: 1 added, 1 updated, 1 skipped. Row 3: The name must be plain text: no < or > and no control characters.']);
+    }
+
+    public function test_an_rx_medicine_needs_the_doctors_name_and_the_name_is_remembered(): void
+    {
+        $s = \App\Models\Store::create(['store_name' => 'Rx Store', 'owner_name' => 'R', 'mobile' => '9999900044', 'email' => 'rx@ambons.test', 'city' => 'Lucknow']);
+        $s->forceFill(['plan_id' => \App\Models\Plan::where('name', 'Enterprise')->value('id'), 'status' => 'approved', 'plan_ends_at' => now()->addMonth()])->save();
+        $p = \App\Models\StoreProduct::create(['store_id' => $s->id, 'name' => 'Azee 500', 'category' => 'Antibiotic', 'mrp' => 100, 'qty' => 5, 'rx' => true]);
+        $this->withSession(['store_id' => $s->id]);
+        $this->post('/store/billing', ['lines' => [$p->id => 1], 'pay' => 'Cash'])->assertSessionHasErrors('lines');
+        $this->post('/store/billing', ['lines' => [$p->id => 1], 'pay' => 'Cash', 'doctor' => 'Dr Khan'])->assertSessionHasNoErrors();
+        $this->get('/store/billing')->assertOk()->assertSee('<option value="Dr Khan">', false);
+        // managed in Edit store: a removed name stays removed although old bills carry it
+        $this->post('/store/doctors', ['add' => 'Dr Rao'])->assertSessionHas('notice');
+        $this->post('/store/doctors', ['remove' => 'Dr Khan'])->assertSessionHas('notice');
+        $this->assertSame(['Dr Rao'], $s->fresh()->doctorList()->all());
     }
 }

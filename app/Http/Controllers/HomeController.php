@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BrandLogo;
 use App\Models\ChatLead;
 use App\Models\CustomPage;
 use App\Models\MarketingSetting;
@@ -27,7 +26,6 @@ class HomeController extends Controller
             'site' => $site,
             'marketing' => MarketingSetting::getMap(),
             'seoPage' => SeoPage::where('page_key', 'home')->first(),
-            'brandLogos' => BrandLogo::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(),
             'reviews' => Review::where('is_active', true)->orderByDesc('created_at')->get(),
             'footerPages' => CustomPage::where('is_active', true)->where('show_in_footer', true)->orderBy('sort_order')->orderBy('id')->get(),
         ]);

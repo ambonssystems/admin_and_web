@@ -97,7 +97,7 @@ class PlansTest extends TestCase
     public function test_store_owner_sees_only_his_plan_and_partner_sees_plans_without_commission(): void
     {
         $s = $this->store('Starter', ['setup_done_at' => now()]);
-        $r = $this->withSession(['store_id' => $s->id])->get('/store/dashboard')->assertOk();
+        $r = $this->withSession(['store_id' => $s->id])->get('/store/setup')->assertOk();   // the plan card is under Edit store
         $r->assertSee('Starter')->assertSee('Your plan')->assertSee('Themes')->assertDontSee('Play Store POS app')->assertDontSee('commission', false);
 
         $p = Partner::create(['public_token' => str_repeat('b', 40), 'name' => 'P', 'mobile' => '9899900077', 'email' => 'pp@example.com', 'state' => 'Karnataka', 'district' => 'Bengaluru Urban', 'km_range' => 10, 'id_type' => 'aadhaar', 'status' => 'approved']);

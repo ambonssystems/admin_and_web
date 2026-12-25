@@ -78,6 +78,7 @@ Route::get('/store/dashboard', [\App\Http\Controllers\StoreDashboardController::
 Route::get('/media/person/{kind}/{id}', [\App\Http\Controllers\PersonPhotoController::class, 'show'])->whereNumber('id')->whereIn('kind', ['pharmacist', 'review', 'admin'])->name('person.photo');
 Route::get('/store/themes', [\App\Http\Controllers\StoreThemeController::class, 'show'])->name('store.themes');
 Route::post('/store/pay', [\App\Http\Controllers\StorePaymentController::class, 'submit'])->middleware('throttle:10,10,store-pay')->name('store.pay');
+Route::post('/store/doctors', [\App\Http\Controllers\StorePosController::class, 'doctors'])->middleware('throttle:30,1,doctors')->name('store.doctors');
 Route::post('/store/site-extras', [\App\Http\Controllers\StoreDashboardController::class, 'siteExtras'])->middleware('throttle:20,1,site-extras')->name('store.site-extras');
 Route::post('/store/themes', [\App\Http\Controllers\StoreThemeController::class, 'apply'])->middleware('throttle:30,1')->name('store.themes.apply');
 Route::get('/store/themes/preview/{theme?}', [\App\Http\Controllers\DemoServeController::class, 'preview'])->whereNumber('theme')->name('store.themes.preview');
@@ -281,6 +282,7 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
 
         Route::get('/blogs', [MarketingApiController::class, 'blogs']);
         Route::post('/blogs', [MarketingApiController::class, 'saveBlog']);
+        Route::post('/blogs/ai-draft', [MarketingApiController::class, 'aiBlogDraft'])->middleware('throttle:10,1,blog-ai');
         Route::post('/blogs/upload-image', [MarketingApiController::class, 'uploadBlogImage']);
         Route::delete('/blogs/{blog}', [MarketingApiController::class, 'deleteBlog']);
 

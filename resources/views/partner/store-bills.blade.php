@@ -16,7 +16,7 @@
                 <thead><tr class="text-mute">@foreach (['Bill no.', 'Time', 'Customer', 'Items', 'Paid by', 'Amount', ''] as $h)<th class="font-medium py-2 pr-4">{{ $h }}</th>@endforeach</tr></thead>
                 <tbody>
                     @foreach ($bills as $b)
-                        <tr class="border-t border-line"><td class="py-3 pr-4 text-ink">{{ $b->number() }}</td><td class="pr-4">{{ $b->created_at->format('j M, g:i a') }}</td><td class="pr-4">{{ $b->customer ?: 'Walk-in' }}</td><td class="pr-4">{{ count($b->lines) }}</td><td class="pr-4">{{ $b->pay }}</td><td class="pr-4">₹{{ number_format($b->total) }}</td><td><a href="{{ route('store.bills.show', $b->id) }}" data-bill class="btn !min-h-[38px] text-sm border border-line bg-paper text-ink hover:border-blue">View</a></td></tr>
+                        <tr class="border-t border-line"><td class="py-3 pr-4 text-ink">{{ $b->number() }}</td><td class="pr-4">{{ $b->created_at->timezone('Asia/Kolkata')->format('j M, g:i a') }}</td><td class="pr-4">{{ $b->customer ?: 'Walk-in' }}</td><td class="pr-4">{{ count($b->lines) }}</td><td class="pr-4">{{ $b->pay }}</td><td class="pr-4">₹{{ number_format($b->total) }}</td><td><a href="{{ route('store.bills.show', $b->id) }}" data-bill class="btn !min-h-[38px] text-sm border border-line bg-paper text-ink hover:border-blue">View</a></td></tr>
                     @endforeach
                 </tbody>
             </table>

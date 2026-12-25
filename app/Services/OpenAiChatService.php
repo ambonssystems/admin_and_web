@@ -106,7 +106,7 @@ TXT;
      *
      * @param array<int, array{role: string, content: string}> $history
      */
-    public static function reply(string $userMessage, array $history = [], ?string $system = null): ?string
+    public static function reply(string $userMessage, array $history = [], ?string $system = null, int $maxTokens = 300, int $timeout = 18): ?string
     {
         self::ensureDefaultsSeeded();
         $rows = MarketingSetting::where('group', 'openai')->get()->keyBy('key');
@@ -143,11 +143,11 @@ TXT;
 
         try {
             $res = Http::withToken($apiKey)
-                ->timeout(18)
+                ->timeout($timeout)
                 ->post('https://api.openai.com/v1/chat/completions', [
                     'model' => $model,
                     'temperature' => $temp,
-                    'max_tokens' => 300,
+                    'max_tokens' => $maxTokens,
                     'messages' => $messages,
                 ]);
 

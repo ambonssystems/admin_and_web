@@ -29,7 +29,7 @@ class StoreAdminAddressTest extends TestCase
         }
         $this->postJson('http://mine.in/login/code', ['identifier' => $other->email])->assertForbidden();
         $this->postJson('http://mine.in/login/code', ['identifier' => $mine->email])->assertOk();
-        $this->withSession(['store_id' => $mine->id])->get('http://mine.in/store/dashboard')->assertOk()->assertSee('Your admin address');
+        $this->withSession(['store_id' => $mine->id])->get('http://mine.in/store/setup')->assertOk()->assertSee('Your admin address');
     }
 
     public function test_owner_can_rename_admin(): void

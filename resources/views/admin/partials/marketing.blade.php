@@ -34,9 +34,6 @@
         <button type="button" role="tab" data-mk-tab="email" aria-selected="false" class="mk-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer border border-line bg-paper text-ink">
             <x-icon name="notification-01" size="text-[17px]" /><span>Email Marketing</span>
         </button>
-        <button type="button" role="tab" data-mk-tab="brands" aria-selected="false" class="mk-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer border border-line bg-paper text-ink">
-            <x-icon name="building-02" size="text-[17px]" /><span>Brand Logos</span>
-        </button>
         <button type="button" role="tab" data-mk-tab="reviews" aria-selected="false" class="mk-pill shrink-0 inline-flex items-center gap-2 min-h-[42px] px-4 rounded-full text-sm font-display font-medium cursor-pointer border border-line bg-paper text-ink">
             <x-icon name="star" size="text-[17px]" /><span>Client Reviews</span>
         </button>
@@ -303,6 +300,12 @@
                         </div>
                     </div>
 
+                    {{-- AI draft: fills title, excerpt and body; nothing is saved until Publish / Save --}}
+                    <div class="px-6 py-3 flex items-center gap-2 flex-wrap">
+                        <input id="blAiTopic" maxlength="300" placeholder="What should the blog be about? e.g. Why a medical store needs a website" aria-label="Blog topic for AI" class="h-[40px] flex-1 min-w-[220px] rounded-xl border border-line bg-lav/30 px-3 text-sm text-ink">
+                        <x-admin-button id="blAiBtn" class="!min-h-[40px] !px-4 text-xs">Write with AI</x-admin-button>
+                    </div>
+
                     {{-- Featured Cover Image --}}
                     <div class="px-6 pt-5 pb-3">
                         <input type="file" id="blCoverFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -374,9 +377,9 @@
                         </div>
                     </div>
 
-                    {{-- Medium-Style Visual Writing Canvas (780px live blog width = exact WYSIWYG preview) --}}
+                    {{-- Medium-Style Visual Writing Canvas (full card width) --}}
                     <div class="px-6 py-6 bg-paper">
-                        <div class="max-w-[780px] mx-auto">
+                        <div>
                             <div
                                 id="blEditor"
                                 contenteditable="true"
@@ -844,35 +847,6 @@
         </dialog>
     </div>
 
-    {{-- H. BRAND / CLIENT LOGO MARQUEE CRUD --}}
-    <div id="mk-panel-brands" class="hidden space-y-5">
-        <div class="grid grid-cols-1 xl:grid-cols-[0.9fr_1.1fr] gap-5 items-start">
-            <x-admin-card title="Add / Upload Client Brand Logo" subtitle="Logos automatically scroll in the homepage marquee with grayscale-to-color hover">
-                <form id="mkBrandForm" class="grid gap-3.5">
-                    <label class="grid gap-1 text-xs font-semibold text-mute"><span>Brand / Client Name *</span><input id="brName" required placeholder="e.g. Sharma Medicos" class="h-[42px] rounded-xl border border-line bg-lav/30 px-3 text-sm font-semibold text-ink"></label>
-                    <label class="grid gap-1 text-xs font-semibold text-mute"><span>Website URL (optional)</span><input id="brUrl" placeholder="https://example.com" class="h-[42px] rounded-xl border border-line bg-lav/30 px-3 text-sm text-ink"></label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <label class="grid gap-1 text-xs font-semibold text-mute"><span>Sort Order</span><input id="brOrder" type="number" value="0" class="h-[42px] rounded-xl border border-line bg-lav/30 px-3 text-sm text-ink"></label>
-                        <label class="flex items-center gap-2 text-xs font-medium text-ink pt-5 cursor-pointer"><input id="brActive" type="checkbox" checked class="w-4 h-4 accent-blue">Active on website</label>
-                    </div>
-                    <label class="grid gap-1 text-xs font-semibold text-mute">
-                        <span>Logo Image (PNG, SVG, WebP — auto badge if empty)</span>
-                        <input id="brFile" type="file" accept="image/png,image/jpeg,image/webp" class="rounded-xl border border-dashed border-line bg-lav/20 p-2.5 text-xs text-ink">
-                    </label>
-                    <div class="flex justify-end"><x-admin-button type="submit" variant="primary" icon="upload-01">Save Brand Logo</x-admin-button></div>
-                </form>
-            </x-admin-card>
-
-            <x-admin-card title="Managed Brand Logos" subtitle="Toggle active, reorder with ↑ / ↓, or delete">
-                <x-slot:header>
-                    <x-toggle data-sec-toggle="brands" label="Show marquee on website" />
-                </x-slot:header>
-                <div id="mkBrandsList" class="divide-y divide-line"></div>
-            </x-admin-card>
-        </div>
-    </div>
-
-    {{-- I. CLIENT REVIEWS MARQUEE CRUD --}}
     <div id="mk-panel-reviews" class="hidden space-y-5">
         <div class="grid grid-cols-1 xl:grid-cols-[0.95fr_1.05fr] gap-5 items-start">
             <x-admin-card title="Add / Edit Client Review" subtitle="Active reviews power both the dual-row marquee and Google AggregateRating JSON-LD">

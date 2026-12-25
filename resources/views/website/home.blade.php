@@ -256,11 +256,6 @@
 </section>
 @endif
 
-<!-- Brand Logos Marquee -->
-@if (!empty($vis['brands']))
-<x-brand-marquee :brands="$brandLogos ?? collect()" />
-@endif
-
 <!-- What we build -->
 @if (!empty($vis['services']))
 <section id="services" class="pt-10 pb-16 md:pt-14 md:pb-24 lg:pt-16 lg:pb-28">

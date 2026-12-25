@@ -510,6 +510,24 @@ class MarketingApiController extends Controller
         return response()->json(['message' => 'Blog post saved', 'data' => $blog]);
     }
 
+    /** A first draft written by the model, with the same OpenAI key as the website bot. Nothing is saved. */
+    public function aiBlogDraft(Request $request): JsonResponse
+    {
+        if ($err = $this->requireAuth($request)) return $err;
+        $topic = $request->validate(['topic' => ['required', 'string', 'max:300', new \App\Rules\Plain('text')]])['topic'];
+        if (!OpenAiChatService::getConfigForAdmin()['has_api_key']) return response()->json(['message' => 'Add your OpenAI key in the AI bot settings first.'], 422);
+        $system = 'You write blog posts for Ambons Systems, a software company in Bengaluru, India. Write in simple English, about 500 words. '
+            . 'Never invent prices, statistics, customers or features. Reply with only a JSON object: {"title": "...", "excerpt": "one or two sentences", "content": "HTML using only h2, h3, p, ul, ol, li, strong, em"}.';
+        $reply = (string) OpenAiChatService::reply('Topic: ' . $topic, [], $system, 2000, 80);
+        $d = json_decode((string) preg_replace('/^\s*```(?:json)?|```\s*$/', '', $reply), true);
+        if (!is_array($d) || empty($d['title']) || empty($d['content'])) return response()->json(['message' => 'The AI did not send a draft. Please try again.'], 502);
+
+        return response()->json([
+            'title' => Str::limit(strip_tags((string) $d['title']), 200, ''), 'excerpt' => Str::limit(strip_tags((string) ($d['excerpt'] ?? '')), 300, ''),
+            'content' => \App\Services\HtmlSanitizer::clean((string) $d['content']),
+        ]);
+    }
+
     public function deleteBlog(Request $request, Blog $blog): JsonResponse
     {
         if ($err = $this->requireAuth($request)) return $err;

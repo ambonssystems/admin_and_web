@@ -48,7 +48,20 @@ class Store extends Model
         return 'AS-' . (2000 + $this->id);
     }
 
-    protected $casts = ['trial_started_at' => 'datetime', 'trial_ends_at' => 'datetime', 'paused_at' => 'datetime', 'data_delete_at' => 'datetime', 'data_deleted_at' => 'datetime', 'paid_at' => 'datetime', 'plan_ends_at' => 'datetime', 'licence_history' => 'array', 'more_pharmacists' => 'array'];
+    protected $casts = ['trial_started_at' => 'datetime', 'trial_ends_at' => 'datetime', 'paused_at' => 'datetime', 'data_delete_at' => 'datetime', 'data_deleted_at' => 'datetime', 'paid_at' => 'datetime', 'plan_ends_at' => 'datetime', 'licence_history' => 'array', 'more_pharmacists' => 'array', 'doctors' => 'array'];
+
+    /** Doctors to pick from at the counter. Until the list is first saved, it is the names used on earlier bills. */
+    public function doctorList(): \Illuminate\Support\Collection
+    {
+        return collect($this->doctors ?? \App\Models\StoreBill::where('store_id', $this->id)->whereNotNull('doctor')->distinct()->pluck('doctor'))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+    }
+
+    public function addDoctor(string $name): void
+    {
+        $list = $this->doctorList();
+        if (!$list->contains(fn ($n) => mb_strtolower($n) === mb_strtolower($name))) $this->forceFill(['doctors' => $list->push($name)->values()->all()])->save();
+    }
 
     /** The free trial or the paid period is over. */
     public function isDue(): bool

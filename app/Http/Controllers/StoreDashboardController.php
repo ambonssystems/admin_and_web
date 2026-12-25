@@ -45,7 +45,6 @@ class StoreDashboardController extends Controller
             'weeks' => $s ? StoreLifecycle::weeksLeft($s) : null,
             'pay' => StoreLifecycle::payInfo(),
             'trialPlan' => StoreLifecycle::trialPlan(),
-            'views' => $s ? \Illuminate\Support\Facades\DB::table('licence_views')->where('store_id', $s->id)->latest('id')->limit(50)->get() : collect(),
             'domain' => config('app.store_domain', 'ambons.com'),
         ] + self::plansForView());
     }

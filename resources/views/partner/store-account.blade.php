@@ -13,7 +13,7 @@
     <div class="grid lg:grid-cols-2 gap-5 items-start">
         <form method="post" action="{{ route('store.account.password') }}" class="{{ $card }}" novalidate>@csrf
             <h2 class="font-display font-medium text-[17px]">{{ $store->password ? 'Change password' : 'Set your password' }}</h2>
-            @if ($askCurrent)<label class="{{ $lbl }}"><span>Current password</span><input type="password" name="current" autocomplete="current-password" maxlength="100" class="{{ $field }}"><small class="font-normal">Forgot it? Log out and press "Forgot password".</small></label>@endif
+            @if ($askCurrent)<label class="{{ $lbl }}"><span>Current password</span><input type="password" name="current" autocomplete="new-password" maxlength="100" class="{{ $field }}"><small class="font-normal">Forgot it? Log out and press "Forgot password".</small></label>@endif
             <label class="{{ $lbl }}"><span>New password</span><input type="password" name="password" autocomplete="new-password" maxlength="100" class="{{ $field }}"><small class="font-normal">8 or more, with letters and numbers.</small></label>
             <label class="{{ $lbl }}"><span>New password again</span><input type="password" name="password_confirmation" autocomplete="new-password" maxlength="100" class="{{ $field }}"></label>
             <button type="submit" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper justify-self-start">Save password</button>

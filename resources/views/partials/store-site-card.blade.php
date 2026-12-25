@@ -15,7 +15,7 @@
             @if ($siteUrl)
                 <p class="text-sm text-mute">Your web address</p>
                 <p class="text-ink font-medium break-all">{{ preg_replace('#^https?://#', '', \App\Services\Tenancy::url($store)) }}</p>
-                <div class="flex gap-2 flex-wrap">
+                <div class="{{ empty($stack) ? 'flex gap-2 flex-wrap' : 'grid gap-2 justify-items-stretch w-[180px]' }}">
                     <a href="{{ $siteUrl }}" target="_blank" rel="noopener" class="btn btn-sm bg-blue text-blueink hover:bg-ink hover:text-paper">Open website</a>
                     <button type="button" data-copy="{{ $siteUrl }}" class="{{ $ghost }}">Copy link</button>
                     @if ($qr)<a data-qr-download download="store-qr.gif" class="{{ $ghost }}" hidden>Download QR</a>@endif
