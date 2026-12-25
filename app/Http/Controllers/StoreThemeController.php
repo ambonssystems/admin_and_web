@@ -37,7 +37,7 @@ class StoreThemeController extends Controller
         $id = $request->validate(['theme_id' => ['nullable', 'integer']])['theme_id'] ?? null;
         $t = $id ? (self::themes()->firstWhere('id', (int) $id) ?? abort(404)) : null;   // null = the Ambons design, open to all
         // unlocked only by an admin-approved payment (the demo store has every theme)
-        if ($t && !DemoStore::is($s) && !in_array($t->id, StorePayment::unlockedThemes($s), true)) return back()->with('error', 'This theme is locked. Buy it first.');
+        if ($t && !$t->is_free && !DemoStore::is($s) && !in_array($t->id, StorePayment::unlockedThemes($s), true)) return back()->with('error', 'This theme is locked. Buy it first.');
         $s->update(['theme_id' => $t?->id]);
 
         return back()->with('notice', 'Design applied to your website.');

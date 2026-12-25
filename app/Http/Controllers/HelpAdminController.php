@@ -37,7 +37,7 @@ class HelpAdminController extends Controller
 
         return response()->json(['tickets' => $tickets, 'message' => $message, 'me' => [
             'admin' => $admin, 'terminal' => $admin || $staff?->type === 'technical',
-            'commands' => collect(Support::COMMANDS)->map(fn ($c) => $c[0]),
+            'commands' => Support::COMMANDS,
         ]]);
     }
 
@@ -68,8 +68,21 @@ class HelpAdminController extends Controller
     public function close(HelpTicket $ticket): JsonResponse
     {
         $ticket->update(['status' => 'closed', 'needs_reply' => false]);
+        Support::revoke($ticket->store_id);   // permission never outlives its chat
 
         return $this->overview('Chat closed.');
+    }
+
+    /** Ask the store, inside the chat, to let support in. */
+    public function ask(Request $request, HelpTicket $ticket): JsonResponse
+    {
+        if ($ticket->status !== 'open') return response()->json(['message' => 'This chat is closed.'], 422);
+        if ($ticket->messages()->where('sender', 'ask')->whereNull('answered_at')->exists()) return response()->json(['message' => 'Already asked. Waiting for the store.'], 422);
+        $ticket->messages()->create(['sender' => 'ask', 'body' => Support::CONSENT]);
+        $ticket->update(['needs_reply' => false, 'replied_at' => now()]);
+        if ($ticket->store) Support::log($ticket->store, Support::who($request), 'Asked for permission');
+
+        return $this->overview('Permission asked in the chat.');
     }
 
     public function flag(Request $request, HelpTicket $ticket): JsonResponse
@@ -87,16 +100,15 @@ class HelpAdminController extends Controller
         foreach ($ticket->messages as $m) if ($m->file_path) \Illuminate\Support\Facades\Storage::disk('local')->delete($m->file_path);
         $ticket->messages()->delete();
         $ticket->delete();
+        Support::revoke($ticket->store_id);
 
         return $this->overview('Chat deleted.');
     }
 
     public function run(Request $request, Store $store): JsonResponse
     {
-        if (!Support::isAdmin($request)) {
-            abort_unless(Support::staff($request)?->type === 'technical', 403, 'Only technical support can run commands.');
-            abort_unless(Support::allowedUntil($store), 403, 'The store has not allowed support access.');
-        }
+        abort_unless(Support::isAdmin($request) || Support::staff($request)?->type === 'technical', 403, 'Only technical support can run commands.');
+        abort_unless(Support::allowedUntil($store), 403, 'The store has not allowed support access.');
         $command = $request->validate(['command' => ['required', 'string']])['command'];
 
         return response()->json(['output' => Support::run($store, $command, Support::who($request))]);

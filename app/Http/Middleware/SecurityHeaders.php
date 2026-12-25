@@ -31,7 +31,7 @@ class SecurityHeaders
                 "font-src 'self' data:",
                 "connect-src 'self' https:" . $dev,
                 "media-src 'self' blob: https:",
-                "frame-src 'self' https://www.googletagmanager.com",
+                "frame-src 'self' https://www.googletagmanager.com https://www.google.com",
                 "object-src 'none'",
                 "base-uri 'self'",
                 "form-action 'self'",

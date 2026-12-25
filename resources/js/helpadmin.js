@@ -34,18 +34,21 @@ export function initHelpAdmin() {
         if (!st) { box.innerHTML = '<p class="text-sm text-mute">Pick a chat to see the store.</p>'; return; }
         const scan = st.qr || st.site;
         const rows = [['Store ID', st.code], ['Owner', st.owner_name], ['Mobile', st.mobile], ['Email', st.email], ['City', st.city], ['Plan', st.plan || 'No plan'], ['Status', STATUS[st.status]], ['Drug licence', st.licence]];
-        const until = st.allowed_until ? 'Allowed until ' + new Date(st.allowed_until.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Store has not allowed access';
-        const canRun = me.terminal && (me.admin || st.allowed_until);
+        const until = st.allowed_until ? 'Allowed until ' + new Date(st.allowed_until.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'No permission yet. Ask for it in the chat when you need to work on this store.';
+        const canRun = me.terminal && st.allowed_until;
         box.innerHTML = `${scan ? '<div data-hqr class="w-[150px] h-[150px] rounded-2xl bg-white p-2 justify-self-center" role="img" aria-label="QR of this store"></div>' : ''}
             <p class="text-base text-ink font-medium">${esc(st.store_name)}</p>
             <p class="text-sm">${site(t)}</p>
             <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">${rows.filter((r) => r[1]).map((r) => `<dt class="text-mute">${r[0]}</dt><dd class="text-ink break-all">${esc(r[1])}</dd>`).join('')}</dl>
             <div class="border-t border-line pt-3 grid gap-2"><p class="text-xs text-mute">${until}</p>
-                ${st.allowed_until ? `<button type="button" data-side="open" class="${btn}">Open store panel</button>` : ''}
-                ${me.admin ? `<button type="button" data-side="terminal" class="${btn}">${st.terminal_on ? 'Hide terminal from store' : 'Show terminal to store'}</button>` : ''}</div>
+                ${st.allowed_until ? `<button type="button" data-side="open" class="${btn}">Open store panel</button>` : t.open ? `<button type="button" data-side="ask" class="${btn}">Ask permission in chat</button>` : ''}
+            </div>
+            ${me.admin ? `<div class="border-t border-line pt-3 flex items-center justify-between gap-3">
+                <span class="text-sm text-ink">Terminal for this store<span class="block text-xs text-mute">${st.terminal_on ? 'The store can use it.' : 'The store cannot use it.'}</span></span>
+                <button type="button" data-side="terminal" role="switch" aria-checked="${!!st.terminal_on}" class="shrink-0 min-h-[34px] px-4 rounded-full text-xs font-medium cursor-pointer border ${st.terminal_on ? 'bg-blue text-blueink border-blue' : 'bg-paper text-ink border-line'}">${st.terminal_on ? 'ON' : 'OFF'}</button></div>` : ''}
             ${canRun ? `<div class="border-t border-line pt-3 grid gap-2"><p class="text-sm text-ink font-medium">Terminal</p>
-                <div class="flex flex-wrap gap-1.5">${Object.entries(me.commands).map(([k, label]) => `<button type="button" data-run="${esc(k)}" class="${btn}">${esc(label)}</button>`).join('')}</div>
-                <pre class="text-xs whitespace-pre-wrap break-words rounded-xl bg-night text-footerink p-3 min-h-[60px]">${esc(outputs[st.id] || 'Click a command to run it.')}</pre></div>` : ''}`;
+                <div class="grid rounded-xl border border-line overflow-hidden">${Object.entries(me.commands).map(([k, [label, what]]) => `<button type="button" data-run="${esc(k)}" class="text-left px-3 py-2 border-t border-line first:border-t-0 hover:bg-lav cursor-pointer"><span class="block text-xs text-ink font-medium">${esc(label)}</span><span class="block text-[11px] text-mute">${esc(what)}</span></button>`).join('')}</div>
+                <pre aria-live="polite" class="text-xs font-mono whitespace-pre-wrap break-words rounded-xl bg-night text-footerink p-3 min-h-[120px] max-h-[260px] overflow-y-auto">${esc(outputs[st.id] || '> Click a command to run it.')}</pre></div>` : ''}`;
         const hq = box.querySelector('[data-hqr]'); if (hq) drawQrImage(hq, scan);
     }
 
@@ -56,7 +59,7 @@ export function initHelpAdmin() {
         const kept = box.querySelector('input[type=file]');   // a chosen file must survive the refresh
         const keep = kept && box.dataset.ticket === String(t.id) && kept.files.length ? kept : null;
         box.dataset.ticket = t.id;
-        const who = { user: t.store?.owner_name || 'Store', admin: 'Ambons team', bot: 'Assistant' };
+        const who = { user: t.store?.owner_name || 'Store', admin: 'Ambons team', bot: 'Assistant', ask: 'Permission request' };
         box.innerHTML = `<div class="flex items-center gap-2 flex-wrap border-b border-line pb-3">
                 <p class="text-base text-ink font-medium min-w-0 flex-1 truncate">${esc(t.store?.store_name || 'Deleted store')} <span class="text-mute font-normal text-sm">${esc(t.token)}</span></p>
                 ${t.flag ? `<span class="px-2.5 py-0.5 rounded-full border border-danger/40 text-danger text-[11px]">${esc(t.flag)}</span>` : ''}${state(t)}</div>
@@ -126,6 +129,7 @@ export function initHelpAdmin() {
         const st = all.find((x) => x.id === picked)?.store; if (!st) return;
         try {
             if (b.dataset.run) { const d = await api(`/stores/${st.id}/run`, 'POST', { command: b.dataset.run }); outputs[st.id] = d.output; drawSide(); }
+            if (b.dataset.side === 'ask') { shown = ''; $('helpChat').dataset.ticket = ''; set(await api(`/tickets/${picked}/ask`, 'POST', {})); }
             if (b.dataset.side === 'open') window.location = (await api(`/stores/${st.id}/open`, 'POST', {})).redirect;
             if (b.dataset.side === 'terminal') { shown = ''; set(await api(`/stores/${st.id}/terminal`, 'PUT', { on: !st.terminal_on })); }
         } catch (x) { toast(x.message); }

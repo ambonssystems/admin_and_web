@@ -9,6 +9,14 @@
     <div class="flex flex-col gap-3 flex-1 min-h-0">
         <p id="helpState" class="rounded-2xl bg-lav text-bluetext text-sm px-4 py-3" aria-live="polite">Loading...</p>
         <div id="helpThread" class="flex-1 min-h-0 overflow-y-auto overscroll-contain grid content-start gap-2" role="log" aria-live="polite"></div>
+        <div id="helpPerm" class="hidden shrink-0 rounded-2xl border border-line px-4 py-3 gap-2" aria-live="polite">
+            <p class="text-sm text-ink"></p>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" data-perm="no" class="btn !min-h-[40px] border border-line bg-paper text-ink">Do not allow</button>
+                <button type="button" data-perm="allow" class="btn !min-h-[40px] bg-blue text-blueink">Allow</button>
+                <button type="button" data-perm="stop" class="btn !min-h-[40px] border border-danger/40 bg-paper text-danger">Stop now</button>
+            </div>
+        </div>
         <form id="helpForm" class="grid gap-2 shrink-0" novalidate>
             <p id="helpPicked" class="hidden items-center gap-2 text-sm text-ink"><span class="min-w-0 truncate"></span>
                 <button type="button" id="helpDrop" aria-label="Remove file" class="w-8 h-8 shrink-0 rounded-full grid place-items-center hover:text-bluetext cursor-pointer"><x-icon name="cancel-01" size="text-[16px]" /></button></p>
@@ -30,6 +38,7 @@
       : !t.open ? 'Chat ' + t.token + ' is closed. Send a new message to get a new token.'
       : t.position ? 'Your help token is ' + t.token + '. You are number ' + t.position + ' in the queue. Our team may be busy; the reply will show here.'
       : 'Help token ' + t.token + '. Our team has replied.';
+    permission(t);
     var list = t ? t.messages : [];
     if (list.length === count) return;
     count = list.length; thread.textContent = '';
@@ -48,13 +57,29 @@
     });
     if (thread.lastChild) thread.lastChild.scrollIntoView({ block: 'nearest' });
   }
-  function call(body) {
-    return fetch('/store/help', body ? { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: body } : { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+  var perm = document.getElementById('helpPerm'), opener = document.getElementById('helpOpen');
+  function permission(t) {
+    var asked = !!(t && t.asked), on = !!(t && t.allowed_until);
+    perm.classList.toggle('hidden', !asked && !on); perm.classList.toggle('grid', asked || on);
+    perm.querySelector('p').textContent = asked ? 'Ambons support is asking for your permission. Read the request above.'
+      : on ? 'Support may open your panel until ' + new Date(t.allowed_until.replace(' ', 'T') + 'Z').toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + ' or until this chat is closed.' : '';
+    perm.querySelector('[data-perm=allow]').hidden = perm.querySelector('[data-perm=no]').hidden = !asked;
+    perm.querySelector('[data-perm=stop]').hidden = asked || !on;
+    opener.textContent = asked ? 'Support needs your permission' : 'Ask for help';
+  }
+  perm.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-perm]'); if (!b) return;
+    var data = new FormData(); data.append('answer', b.dataset.perm); b.disabled = true;
+    call(data, '/store/help/permission').catch(function (x) { state.textContent = x.message; }).then(function () { b.disabled = false; });
+  });
+  function call(body, url) {
+    return fetch(url || '/store/help', body ? { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, body: body } : { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j.errors && Object.values(j.errors)[0][0]) || j.message || 'Could not send. Try again.'); paint(j.ticket); }); });
   }
   function load() { call().catch(function () { state.textContent = 'Could not load the chat. Please try again.'; }); }
   document.getElementById('helpOpen').addEventListener('click', function () { clearInterval(timer); load(); timer = setInterval(function () { if (!modal.open) return clearInterval(timer); if (!document.hidden) load(); }, 5000); });
   modal.addEventListener('close', function () { clearInterval(timer); });
+  call().catch(function () {});   // a waiting request shows on the button
   var file = form.elements.file, picked = document.getElementById('helpPicked');
   function showFile() {
     var f = file.files[0];

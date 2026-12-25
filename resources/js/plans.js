@@ -50,6 +50,13 @@ export function initAmbonsPlans() {
                 ${(closed.includes(g) ? [] : list).map((f) => `<tr class="border-t border-line" data-ft="${f.id}"><td class="sticky left-0 bg-paper py-1.5 pr-3"><span class="flex items-center justify-between gap-2"><span class="text-ink" title="${esc(f.description || f.key)}">${esc(f.name)}${f.unit ? ` <span class="text-xs text-mute">(${esc(f.unit)})</span>` : ''}</span><button type="button" data-fd title="Delete feature" aria-label="Delete ${esc(f.name)}" class="shrink-0 w-7 h-7 rounded-full grid place-items-center text-mute hover:text-danger cursor-pointer"><i class="hgi-stroke hgi-delete-02"></i></button></span></td>${plans.map((p) => cell(p, f)).join('')}</tr>`).join('')}</tbody>`).join('')}</table>` : '<p class="text-sm text-mute">No features yet.</p>';
     };
 
+    const showFields = () => {
+        const f = $('plForm'), trial = f.elements.is_trial.checked;
+        f.querySelectorAll('[data-pl-trial]').forEach((el) => { el.hidden = !trial; });
+        f.querySelectorAll('[data-pl-paid]').forEach((el) => { el.hidden = trial || f.elements.contact_only.checked; });
+    };
+    $('plForm').addEventListener('change', showFields);
+
     const openPlan = (p) => {
         editing = p ? p.id : null;
         const f = $('plForm'); $('plErr').classList.add('hidden');
@@ -59,6 +66,7 @@ export function initAmbonsPlans() {
         f.elements.notice_d.value = Math.floor((d.notice_hours || 0) / 24); f.elements.notice_h.value = (d.notice_hours || 0) % 24;
         f.elements.is_trial.checked = !!d.is_trial; f.elements.contact_only.checked = !!d.contact_only; f.elements.is_active.checked = !!d.is_active;
         $('plMore').hidden = !p;
+        f.querySelector('details').open = false; showFields();
         $('plModal').showModal();
     };
 

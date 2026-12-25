@@ -1,5 +1,6 @@
 @extends($store->setup_done_at ? 'partner.panel' : 'partner.layout')
 @section('title', $store->setup_done_at ? 'Edit profile' : 'First Time Setup')
+@section('main_class', 'bg-lav/50 py-6 md:py-10')
 @section('content')
 @php
     $field = 'h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none w-full';
@@ -7,7 +8,7 @@
     $v = fn ($k) => old($k, $store->$k);
     $until = $store->licence_valid_upto ? \Illuminate\Support\Carbon::parse($store->licence_valid_upto)->format('d/m/Y') : '';
 @endphp
-<div class="w-full grid gap-5 {{ $store->setup_done_at ? '' : 'px-4 py-4' }}">
+<div class="w-full grid gap-5 {{ $store->setup_done_at ? '' : 'max-w-site mx-auto px-4 md:px-8' }}">
     <div class="flex items-start justify-between gap-3 flex-wrap">
         <div>
             <h1 class="font-display font-semibold text-[28px] leading-tight">{{ $store->setup_done_at ? 'Edit profile' : 'First Time Setup' }}</h1>
@@ -30,7 +31,7 @@
         @php $day = fn ($k) => old($k, $store->$k ? \Illuminate\Support\Carbon::parse($store->$k)->format('d/m/Y') : ''); $doc = fn ($k, $kind) => $store->$k ? route('store.licences.picture', $kind) : null; @endphp
         <p class="text-[13px] text-mute">Pictures: JPG, PNG or WebP, up to 2 MB each. Licence pictures are optional; visitors see them only after verifying their email, with your store name printed across.</p>
         @unless ($store->setup_done_at)<p id="stepNow" class="text-sm text-bluetext font-medium" aria-live="polite"></p>@endunless
-        <div class="{{ $store->setup_done_at ? 'grid lg:grid-cols-2 2xl:grid-cols-3 gap-5 items-stretch' : 'grid gap-5 w-full max-w-[760px] justify-self-center' }}" id="setupSteps">
+        <div class="{{ $store->setup_done_at ? 'grid lg:grid-cols-2 2xl:grid-cols-3 gap-5 items-stretch' : 'grid gap-5 w-full' }}" id="setupSteps">
             <div class="rounded-[24px] bg-paper p-5 sm:p-6 shadow-sm grid gap-4 content-start">
                 <h2 class="font-display font-medium text-[17px]">Store details</h2>
                 <div class="grid sm:grid-cols-3 gap-4">
@@ -43,8 +44,8 @@
                     <label class="{{ $lbl }} sm:col-span-3"><span>Store address</span><input name="store_address" value="{{ $v('store_address') }}" maxlength="300" placeholder="Shop no., street, area, city" autocomplete="street-address" class="{{ $field }}"></label>
                 </div>
                 <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-end gap-4 max-w-[380px] w-full justify-self-center">
-                    <x-file-field square ratio="aspect-[2/1]" name="logo" label="Store logo (horizontal)" :preview="$store->logo" />
-                    <x-file-field square name="favicon" label="Store icon (1:1)" :preview="$store->favicon" />
+                    <x-file-field square ratio="aspect-[2/1]" name="logo" label="Store logo (horizontal, optional)" :preview="$store->logo" />
+                    <x-file-field square name="favicon" label="Store icon (1:1, optional)" :preview="$store->favicon" />
                 </div>
                 <div class="w-full max-w-[290px] justify-self-center">
                     <x-file-field square compact ratio="aspect-[3/2]" fit="object-cover" name="store_photo" label="Store photo (optional)" :preview="$store->store_photo" />
@@ -127,8 +128,8 @@
   });
   var F = document.getElementById('setupForm'), csrf = document.querySelector('meta[name="csrf-token"]').content;
   var need = { city: 'Select your city.', store_name: 'Business name is required.', drug_licence_no: 'Drug licence number is required.', licence_valid_upto: 'Licence validity date is required.', licence_holder: 'Licence holder name is required.', licence_address: 'Licence holder address is required.', store_address: 'Store address is required.', pincode: 'Pincode is required.', pharmacist_name: 'Pharmacist name is required.', store_type: 'Select the store type.', state: 'Select your state.' };
-  var have = { pharmacist_photo: {{ $store->pharmacist_photo ? 'true' : 'false' }}, logo: {{ $store->logo ? 'true' : 'false' }} };
-  var needFile = { pharmacist_photo: 'Pharmacist photo is required.', logo: 'Store logo is required.' };
+  var have = { pharmacist_photo: {{ $store->pharmacist_photo ? 'true' : 'false' }} };
+  var needFile = { pharmacist_photo: 'Pharmacist photo is required.' };
   function post(url, body, json) {
     return fetch(url, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ Accept: 'application/json', 'X-CSRF-TOKEN': csrf }, json ? { 'Content-Type': 'application/json' } : {}), body: json ? JSON.stringify(body) : body })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); });

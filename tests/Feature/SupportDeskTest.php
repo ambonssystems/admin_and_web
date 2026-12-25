@@ -51,8 +51,18 @@ class SupportDeskTest extends TestCase
         $this->withSession($plain)->postJson("/api/support/help/stores/{$s->id}/open")->assertForbidden();
         $this->withSession($tech)->postJson("/api/support/help/stores/{$s->id}/run", ['command' => 'status'])->assertForbidden();   // no consent yet
         $this->flushSession();
-        $this->withSession(['store_id' => $s->id])->post('/store/support/allow', [])->assertSessionHasErrors('agree');
-        $this->withSession(['store_id' => $s->id])->post('/store/support/allow', ['agree' => 1])->assertSessionHasNoErrors();
+        $this->withSession(['ambons_admin_logged_in' => true])->postJson("/api/admin/help/stores/{$s->id}/run", ['command' => 'status'])->assertForbidden();   // the admin asks too
+        $this->flushSession();
+        $owner = ['store_id' => $s->id];
+        $this->withSession($owner)->postJson('/store/help', ['message' => 'Help'])->assertOk();
+        $t = HelpTicket::sole();
+        $this->withSession($owner)->postJson('/store/help/permission', ['answer' => 'allow'])->assertStatus(422);   // nobody asked
+        $this->flushSession();
+        $this->withSession($plain)->postJson("/api/support/help/tickets/{$t->id}/ask")->assertOk();
+        $this->withSession($plain)->postJson("/api/support/help/tickets/{$t->id}/ask")->assertStatus(422);
+        $this->flushSession();
+        $this->withSession($owner)->getJson('/store/help')->assertJsonPath('ticket.asked', true)->assertJsonPath('ticket.allowed_until', null);
+        $this->withSession($owner)->postJson('/store/help/permission', ['answer' => 'allow'])->assertOk()->assertJsonPath('ticket.asked', false);
         $this->flushSession();
         $this->withSession($plain)->postJson("/api/support/help/stores/{$s->id}/run", ['command' => 'status'])->assertForbidden();
         foreach (array_keys(Support::COMMANDS) as $c) $this->withSession($tech)->postJson("/api/support/help/stores/{$s->id}/run", ['command' => $c])->assertOk();
@@ -60,9 +70,12 @@ class SupportDeskTest extends TestCase
         $this->withSession($plain)->postJson("/api/support/help/stores/{$s->id}/open")->assertOk();
         $this->get('/store/dashboard')->assertOk()->assertSee('Support session');
         $this->post('/store/admin-address', ['admin_slug' => 'mine'])->assertForbidden();
-        $this->post('/store/support/allow', ['agree' => 1])->assertForbidden();
-        DB::table('support_grants')->update(['revoked_at' => now()]);
-        $this->get('/store/dashboard')->assertRedirect(route('partner.login'));
+        $this->postJson('/store/help/permission', ['answer' => 'stop'])->assertForbidden();   // only the owner answers
+        $this->flushSession();
+        $this->withSession($plain)->postJson("/api/support/help/tickets/{$t->id}/close")->assertOk();
+        $this->assertNull(Support::allowedUntil($s));   // closing the chat ends it
+        $this->flushSession();
+        $this->withSession($plain + ['store_id' => $s->id, 'support_store' => $s->id])->get('/store/dashboard')->assertRedirect(route('partner.login'));
     }
 
     public function test_the_store_sees_commands_only_when_the_admin_turns_them_on(): void

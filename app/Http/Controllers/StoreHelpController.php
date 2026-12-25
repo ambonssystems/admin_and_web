@@ -6,6 +6,7 @@ use App\Models\HelpMessage;
 use App\Models\HelpTicket;
 use App\Models\Store;
 use App\Services\HelpFile;
+use App\Services\Support;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,38 @@ class StoreHelpController extends Controller
     {
         $t = HelpTicket::where('store_id', $s->id)->where('status', 'open')->latest('id')->first();   // a closed chat is gone for the store; the admin keeps it
 
-        return response()->json(['ticket' => $t ? ['token' => $t->token, 'open' => $t->status === 'open', 'position' => $t->queuePosition(), 'messages' => $t->thread()] : null]);
+        return response()->json(['ticket' => $t ? ['token' => $t->token, 'open' => $t->status === 'open', 'position' => $t->queuePosition(), 'messages' => $t->thread(),
+            'allowed_until' => Support::allowedUntil($s), 'asked' => self::asked($t)] : null]);
+    }
+
+    /** Support asked in this chat and the owner has not answered yet. */
+    private static function asked(HelpTicket $t): bool
+    {
+        return $t->messages()->where('sender', 'ask')->whereNull('answered_at')->exists();
+    }
+
+    /** The owner answers in the chat: allow (for this chat only), refuse, or stop again. */
+    public function permission(Request $request): JsonResponse
+    {
+        $s = $this->store($request);
+        $answer = $request->validate(['answer' => ['required', 'in:allow,no,stop']])['answer'];
+        $t = HelpTicket::where('store_id', $s->id)->where('status', 'open')->latest('id')->firstOrFail();
+        if ($answer === 'stop') {
+            Support::revoke($s->id);
+            $text = 'I stopped the permission.';
+        } else {
+            abort_unless(self::asked($t), 422, 'There is no request to answer.');
+            $t->messages()->where('sender', 'ask')->update(['answered_at' => now()]);
+            if ($answer === 'allow') {
+                DB::table('support_grants')->insert(['store_id' => $s->id, 'consent' => Support::CONSENT, 'expires_at' => now()->addHours(Support::HOURS), 'created_at' => now(), 'updated_at' => now()]);
+            }
+            $text = $answer === 'allow' ? 'Yes, I allow it.' : 'No, I do not allow it.';
+        }
+        Support::log($s, 'Store owner', $text);
+        $t->messages()->create(['sender' => 'user', 'body' => $text]);
+        $t->update(['needs_reply' => true]);
+
+        return $this->state($s);
     }
 
     public function show(Request $request): JsonResponse

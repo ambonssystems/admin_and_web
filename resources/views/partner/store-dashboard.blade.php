@@ -43,6 +43,30 @@
     </form>
     @endif
 
+    @if ($store && $store->subdomain)
+    <div class="grid lg:grid-cols-2 gap-5 items-stretch">
+        <form method="POST" action="{{ route('store.site-extras') }}" class="{{ $card }} grid gap-3 content-start">@csrf
+            <h2 class="font-display font-semibold text-[20px]">Stock and inspection chip</h2>
+            <p class="text-mute text-[15px]">A moving line beside "Get directions" on your website: last stock update, then last inspection. Shown with the Ambons design.</p>
+            <label class="flex items-center gap-2.5 text-sm text-ink cursor-pointer"><input type="checkbox" name="site_chip" value="1" class="w-4 h-4 accent-blue" @checked(old('site_chip', $store->site_chip))>Show it on my website</label>
+            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Last inspection date</span><input type="date" name="inspected_on" max="{{ now()->toDateString() }}" value="{{ old('inspected_on', substr((string) $store->inspected_on, 0, 10)) }}" class="{{ $field }}"></label>
+            <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Inspected by</span><input name="inspected_by" maxlength="120" value="{{ old('inspected_by', $store->inspected_by) }}" class="{{ $field }}"></label>
+            <button type="submit" class="{{ $btn }} justify-self-start">Save</button>
+        </form>
+        <div class="{{ $card }} grid gap-2 content-start">
+            <h2 class="font-display font-semibold text-[20px]">Who checked your certificates</h2>
+            <p class="text-mute text-[15px]">Emails verified on your website to see a certificate or download your QR.</p>
+            <div class="max-h-[320px] overflow-y-auto">
+                @forelse ($views as $view)
+                    <p class="text-sm text-ink border-t border-line py-2 break-all">{{ $view->email }}<span class="block text-xs text-mute">{{ match (true) { $view->what === 'drug' => 'Drug licence', $view->what === 'qr' => 'QR download', $view->what === 'certificate' => 'Certificate', default => 'Pharmacist certificate' } }} · {{ \Illuminate\Support\Carbon::parse($view->created_at)->timezone('Asia/Kolkata')->format('j M Y, g:i A') }}</span></p>
+                @empty
+                    <p class="text-sm text-mute">Nobody yet.</p>
+                @endforelse
+            </div>
+        </div>
+    </div>
+    @endif
+
     @if ($isTest)
         @if ($testPlan)
         @include('partials.my-plan', ['myPlan' => $testPlan])

@@ -49,8 +49,6 @@ Route::post('/signup/store/verify', [\App\Http\Controllers\StoreSignupController
 Route::post('/signup/store', [\App\Http\Controllers\StoreSignupController::class, 'store'])->middleware('throttle:10,1');
 Route::controller(\App\Http\Controllers\StoreSupportController::class)->group(function () {
     Route::get('/store/support', 'show')->name('store.support');
-    Route::post('/store/support/allow', 'allow')->middleware('throttle:10,1,support-allow')->name('store.support.allow');
-    Route::post('/store/support/stop', 'stop')->name('store.support.stop');
     Route::post('/store/support/run', 'run')->middleware('throttle:30,1,support-run')->name('store.support.run');
 });
 Route::get('/support', [\App\Http\Controllers\SupportController::class, 'page']);
@@ -63,6 +61,7 @@ Route::prefix('api/support/help')->middleware(\App\Http\Middleware\RequireStaff:
     Route::get('/file/{message}', 'file')->whereNumber('message');
     Route::post('/tickets/{ticket}/reply', 'reply')->whereNumber('ticket');
     Route::post('/tickets/{ticket}/close', 'close')->whereNumber('ticket');
+    Route::post('/tickets/{ticket}/ask', 'ask')->whereNumber('ticket');
     Route::post('/tickets/{ticket}/flag', 'flag')->whereNumber('ticket');
     Route::post('/stores/{store}/run', 'run')->whereNumber('store')->middleware('throttle:30,1,desk-run');
     Route::post('/stores/{store}/open', 'open')->whereNumber('store');
@@ -73,6 +72,7 @@ Route::get('/store/dashboard', [\App\Http\Controllers\StoreDashboardController::
 Route::get('/media/person/{kind}/{id}', [\App\Http\Controllers\PersonPhotoController::class, 'show'])->whereNumber('id')->whereIn('kind', ['pharmacist', 'review', 'admin'])->name('person.photo');
 Route::get('/store/themes', [\App\Http\Controllers\StoreThemeController::class, 'show'])->name('store.themes');
 Route::post('/store/pay', [\App\Http\Controllers\StorePaymentController::class, 'submit'])->middleware('throttle:10,10,store-pay')->name('store.pay');
+Route::post('/store/site-extras', [\App\Http\Controllers\StoreDashboardController::class, 'siteExtras'])->middleware('throttle:20,1,site-extras')->name('store.site-extras');
 Route::post('/store/themes', [\App\Http\Controllers\StoreThemeController::class, 'apply'])->middleware('throttle:30,1')->name('store.themes.apply');
 Route::get('/store/themes/preview/{theme?}', [\App\Http\Controllers\DemoServeController::class, 'preview'])->whereNumber('theme')->name('store.themes.preview');
 Route::get('/store/stock/export', [\App\Http\Controllers\StoreStockController::class, 'export'])->name('store.stock.export');
@@ -101,6 +101,7 @@ Route::get('/store/setup', [\App\Http\Controllers\StoreSetupController::class, '
 Route::post('/store/setup', [\App\Http\Controllers\StoreSetupController::class, 'save'])->middleware('throttle:20,1');
 Route::get('/store/help', [\App\Http\Controllers\StoreHelpController::class, 'show'])->middleware('throttle:60,1,help-read');
 Route::post('/store/help', [\App\Http\Controllers\StoreHelpController::class, 'send'])->middleware('throttle:20,1,help-send');
+Route::post('/store/help/permission', [\App\Http\Controllers\StoreHelpController::class, 'permission'])->middleware('throttle:20,1,help-permission');
 Route::get('/store/help/file/{message}', [\App\Http\Controllers\StoreHelpController::class, 'file'])->whereNumber('message')->middleware('throttle:60,1,help-file');
 Route::post('/store/trial', [\App\Http\Controllers\StoreDashboardController::class, 'startTrial'])->name('store.trial');
 Route::post('/store/plan', [\App\Http\Controllers\StoreDashboardController::class, 'choosePlan'])->name('store.plan');
@@ -156,6 +157,7 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::get('/help/file/{message}', [\App\Http\Controllers\HelpAdminController::class, 'file'])->whereNumber('message');
     Route::post('/help/tickets/{ticket}/reply', [\App\Http\Controllers\HelpAdminController::class, 'reply'])->whereNumber('ticket');
     Route::post('/help/tickets/{ticket}/close', [\App\Http\Controllers\HelpAdminController::class, 'close'])->whereNumber('ticket');
+    Route::post('/help/tickets/{ticket}/ask', [\App\Http\Controllers\HelpAdminController::class, 'ask'])->whereNumber('ticket');
     Route::post('/help/tickets/{ticket}/flag', [\App\Http\Controllers\HelpAdminController::class, 'flag'])->whereNumber('ticket');
     Route::delete('/help/tickets/{ticket}', [\App\Http\Controllers\HelpAdminController::class, 'destroy'])->whereNumber('ticket');
     Route::post('/help/stores/{store}/run', [\App\Http\Controllers\HelpAdminController::class, 'run'])->whereNumber('store');

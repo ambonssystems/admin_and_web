@@ -104,7 +104,7 @@ class StorePosTest extends TestCase
         $this->as($s)->get('/store/themes')->assertSee('This theme is applied');   // the Ambons design
     }
 
-    public function test_the_site_shows_each_certificate_qr_and_a_verified_tick_and_the_logo_is_its_icon(): void
+    public function test_the_site_shows_each_certificate_qr_and_a_verified_tick_and_a_letter_icon_until_one_is_uploaded(): void
     {
         $s = $this->store();
         \Illuminate\Support\Facades\Storage::fake('local');
@@ -113,7 +113,9 @@ class StorePosTest extends TestCase
         $html = \App\Services\StoreSiteData::apply('<head></head><body></body>', $s->fresh());
         $this->assertStringContainsString('data-certqr="pharmacy"', $html);
         $this->assertStringContainsString('aria-label="Verified"', $html);
-        $this->assertStringContainsString('<link rel="icon" href="/uploads/logo.png">', $html);
+        $this->assertStringContainsString('<link rel="icon" href="data:image/svg+xml;base64,', $html);
+        $s->update(['favicon' => '/uploads/icon.png']);
+        $this->assertStringContainsString('<link rel="icon" href="/uploads/icon.png">', \App\Services\StoreSiteData::apply('<head></head><body></body>', $s->fresh()));
     }
 
     public function test_an_uploaded_theme_keeps_its_scripts_and_gets_the_licence_section_from_the_server(): void
@@ -125,6 +127,54 @@ class StorePosTest extends TestCase
         $this->assertStringContainsString($script, $html);
         $this->assertStringContainsString('"dl21b":"RLF21UP2030000002"', $html);
         $this->assertGreaterThan(strpos($html, $script), strpos($html, '>RLF21UP2030000002</td>'));
+    }
+
+    public function test_a_theme_gets_the_logo_and_a_shopfront_with_the_store_name(): void
+    {
+        $s = $this->store();
+        $s->update(['logo' => '/uploads/logo.png', 'store_photo' => null]);
+        $html = \App\Services\StoreSiteData::theme('<html><head></head><body><div id="app"></div></body></html>', $s->fresh());
+        $this->assertStringContainsString('"photo":"data:image/svg+xml;base64,', $html);
+        $this->assertStringContainsString('"logo":"/uploads/logo.png"', $html);
+        preg_match('#"photo":"data:image/svg\+xml;base64,([^"]+)"#', $html, $m);
+        $this->assertStringContainsString('>' . e($s->store_name) . '</text>', base64_decode($m[1]));
+    }
+
+    public function test_a_free_theme_opens_for_every_store(): void
+    {
+        $s = $this->store();
+        $t = \App\Models\DemoTheme::create(['demo_product_id' => \App\Models\DemoProduct::firstOrCreate(['slug' => 'medical-store'], ['name' => 'Medical store'])->id,
+            'slug' => 'free-one', 'name' => 'Free one', 'source' => 'upload', 'folder' => 'free-one', 'preview_url' => '/x/', 'is_enabled' => true]);
+        $this->as($s)->post('/store/themes', ['theme_id' => $t->id])->assertSessionHas('error');
+        $t->update(['is_free' => true]);
+        $this->as($s)->post('/store/themes', ['theme_id' => $t->id])->assertSessionHas('notice');
+        $this->assertSame($t->id, $s->fresh()->theme_id);
+    }
+
+    public function test_the_site_has_the_map_the_qr_download_and_the_chip_only_when_switched_on(): void
+    {
+        $s = $this->store();
+        $this->med($s);
+        $page = '<head></head><body><a class="btn" href="#visit" data-i="b2">Get directions</a><section id="qr"><ol class="steps"><li>x</li></ol></section><div class="visit"><div><h3>A</h3><p></p></div></div></body>';
+        $html = \App\Services\StoreSiteData::apply($page, $s->fresh());
+        $this->assertStringContainsString('class="vmap"', $html);
+        $this->assertStringContainsString('data-lic="qr"', $html);
+        $this->assertStringContainsString('id="licView"', $html);
+        $this->assertStringNotContainsString('class="schip"', $html);
+        $this->as($s)->post('/store/site-extras', ['site_chip' => 1, 'inspected_on' => '2026-01-05', 'inspected_by' => 'A Singh'])->assertSessionHas('notice');
+        $html = \App\Services\StoreSiteData::apply($page, $s->fresh());
+        $this->assertStringContainsString('1 added, 0 removed, 0 expired', $html);
+        $this->assertStringContainsString('Last inspection 5 Jan 2026 by A Singh', $html);
+        $this->as($s)->delete('/store/stock/' . \App\Models\StoreProduct::where('store_id', $s->id)->value('id'));
+        $this->assertSame(1, (int) $s->fresh()->stock_removed);
+    }
+
+    public function test_the_owner_sees_who_verified_an_email_to_open_a_certificate(): void
+    {
+        $s = $this->store();
+        \Illuminate\Support\Facades\DB::table('licence_views')->insert(['store_id' => $s->id, 'email' => 'visitor@example.com', 'what' => 'qr', 'created_at' => now(), 'updated_at' => now()]);
+        $s->forceFill(['subdomain' => 's'])->save();
+        $this->as($s)->get('/store/dashboard')->assertOk()->assertSee('visitor@example.com')->assertSee('QR download');
     }
 
     public function test_quantity_buttons_and_import_update_the_stock(): void

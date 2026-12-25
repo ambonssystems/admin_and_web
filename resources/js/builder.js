@@ -17,13 +17,16 @@ export function initAmbonsBuilder() {
 
     const load = async () => {
         try {
-            product = (await api('')).products.find((p) => p.slug === 'medical-store') || null;
+            const d = await api('');
+            product = d.products.find((p) => p.slug === 'medical-store') || null;
+            $('wbUsage').innerHTML = d.usage.length ? `<table class="w-full text-sm"><thead><tr class="text-left text-xs text-mute"><th class="py-2 pr-3 font-medium">Store</th><th class="pr-3 font-medium">Store ID</th><th class="pr-3 font-medium">Website</th><th class="font-medium">Theme</th></tr></thead><tbody>${d.usage.map((u) => `<tr class="border-t border-line"><td class="py-2 pr-3 text-ink">${esc(u.store)}</td><td class="pr-3 text-mute">${esc(u.code)}</td><td class="pr-3">${u.site ? `<a href="${esc(u.site)}" target="_blank" rel="noopener" class="text-bluetext hover:underline">${esc(u.site.replace(/^https?:\/\//, ''))}</a>` : '<span class="text-mute">No website yet</span>'}</td><td class="text-ink">${esc(u.theme)}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm text-mute">No stores yet.</p>';
         } catch (e) { return; }
         const themes = (product?.themes || []).filter((t) => t.source === 'upload');
         $('wbList').innerHTML = themes.length ? themes.map((t) => `<div class="rounded-2xl border border-line p-3 grid gap-2 content-start ${t.is_enabled ? '' : 'opacity-60'}" data-theme="${t.id}">
             ${t.thumbnail ? `<img src="${esc(t.thumbnail)}" alt="" class="w-full aspect-video object-cover rounded-xl">` : '<div class="w-full aspect-video rounded-xl bg-lav grid place-items-center text-xs text-mute">No picture</div>'}
             <p class="text-sm text-ink font-medium truncate">${esc(t.name)}</p>
-            <label class="flex items-center gap-2 text-xs text-mute">Price (₹)<input type="number" min="0" step="0.01" data-price value="${Number(t.price)}" aria-label="Price of ${esc(t.name)}" class="w-24 h-8 rounded-lg border border-line bg-paper px-2 text-xs text-ink focus:border-blue focus:outline-none"><span>${t.price > 0 ? 'On sale' : 'Not on sale'}</span></label>
+            <label class="flex items-center gap-2 text-xs text-mute cursor-pointer"><input type="checkbox" role="switch" data-free ${t.is_free ? 'checked' : ''} class="w-4 h-4 accent-blue">Free for all stores</label>
+            ${t.is_free ? '' : `<label class="flex items-center gap-2 text-xs text-mute">Price (₹)<input type="number" min="0" step="0.01" data-price value="${Number(t.price)}" aria-label="Price of ${esc(t.name)}" class="w-24 h-8 rounded-lg border border-line bg-paper px-2 text-xs text-ink focus:border-blue focus:outline-none"><span>${t.price > 0 ? 'On sale' : 'Not on sale'}</span></label>`}
             <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label class="flex items-center gap-2 text-xs text-mute cursor-pointer"><input type="checkbox" data-on ${t.is_enabled ? 'checked' : ''} class="w-4 h-4 accent-blue">On</label>
                 <a href="${esc(t.preview_url)}" target="_blank" rel="noopener" class="text-xs text-bluetext hover:underline">Preview</a>
@@ -36,13 +39,14 @@ export function initAmbonsBuilder() {
         e.preventDefault();
         const f = $('wbForm'), err = $('wbErr'); err.classList.add('hidden');
         if (!product || !f.elements.name.value.trim() || !f.elements.zip.files[0]) { err.textContent = 'Give a name and choose a zip file.'; err.classList.remove('hidden'); return; }
-        try { await api(`/products/${product.id}/themes`, 'POST', new FormData(f)); f.reset(); toast('Theme uploaded.'); load(); }
+        try { await api(`/products/${product.id}/themes`, 'POST', new FormData(f)); f.reset(); f.querySelector('[data-price-box]').hidden = false; toast('Theme uploaded.'); load(); }
         catch (x) { err.textContent = x.message; err.classList.remove('hidden'); }
     });
     $('wbForm').addEventListener('submit', (e) => e.preventDefault());
+    $('wbForm').elements.is_free.addEventListener('change', (e) => { $('wbForm').querySelector('[data-price-box]').hidden = e.target.checked; });
     $('wbList').addEventListener('change', (e) => {
         const card = e.target.closest('[data-theme]'); if (!card) return;
-        const body = e.target.matches('[data-price]') ? { price: Number(e.target.value || 0) } : { is_enabled: e.target.checked };
+        const body = e.target.matches('[data-price]') ? { price: Number(e.target.value || 0) } : e.target.matches('[data-free]') ? { is_free: e.target.checked } : { is_enabled: e.target.checked };
         act(async () => { await api('/themes/' + card.dataset.theme, 'PUT', body); toast('Saved'); });
     });
     $('wbList').addEventListener('click', (e) => {

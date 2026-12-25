@@ -14,8 +14,8 @@
         ['store.app', 'Store app', 'smart-phone-01'],
         ['store.themes', 'Design', 'paint-board'],
         ['store.setup', 'Edit store', 'store-01'],
-        ['store.support', 'Support', 'customer-support'],
     ];
+    if ($ps?->terminal_on) $menu[] = ['store.support', 'Terminal', 'customer-support'];
     // only what the plan switches on in Ambons admin
     $needs = ['store.billing' => 'stock_manual', 'store.stock' => 'stock_manual', 'store.alerts' => 'stock_manual', 'store.bills' => 'stock_manual', 'store.app' => 'pos_app', 'store.themes' => 'website_builder'];
     $alerts = $ps?->id ? \App\Models\StoreProduct::where('store_id', $ps->id)->alerting()->count() : 0;

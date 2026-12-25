@@ -56,6 +56,6 @@ class StorePaymentController extends Controller
         }
         $t = DemoTheme::where('is_enabled', true)->where('source', 'upload')->find($item);
 
-        return $t && $t->price > 0 ? ['amount' => (float) $t->price, 'ref' => 'AMBT' . $s->id . '-' . $t->id] : null;
+        return $t && !$t->is_free && $t->price > 0 ? ['amount' => (float) $t->price, 'ref' => 'AMBT' . $s->id . '-' . $t->id] : null;
     }
 }

@@ -2,12 +2,13 @@
 <div id="mainTab-builder" class="hidden space-y-5">
     <div>
         <h1 class="font-display font-semibold text-[26px] sm:text-[32px] leading-tight text-ink">Website Builder</h1>
-        <p class="text-sm text-mute mt-0.5">Designs stores can use. Price 0 means free.</p>
+        <p class="text-sm text-mute mt-0.5">Designs stores can use. Turn on Free to give a design to every store.</p>
     </div>
     <x-admin-card title="Upload a theme" subtitle="A zip with index.html at its root. A thumbnail.jpg in it is shown as the picture.">
-        <form id="wbForm" class="grid sm:grid-cols-[minmax(0,1fr)_160px_minmax(0,1fr)_auto] gap-3 items-end" novalidate>
+        <form id="wbForm" class="grid sm:grid-cols-[minmax(0,1fr)_auto_160px_minmax(0,1fr)_auto] gap-3 items-end" novalidate>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Name</span><input name="name" maxlength="80" required class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
-            <label class="grid gap-1 text-xs font-medium text-mute"><span>Price (₹)</span><input name="price" type="number" min="0" step="0.01" value="0" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
+            <label class="flex items-center gap-2 min-h-[42px] text-sm text-ink cursor-pointer"><input name="is_free" type="checkbox" value="1" role="switch" class="w-4 h-4 accent-blue">Free</label>
+            <label data-price-box class="grid gap-1 text-xs font-medium text-mute"><span>Price (₹)</span><input name="price" type="number" min="0" step="0.01" value="0" class="h-[42px] rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-blue focus:outline-none w-full"></label>
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Zip file</span><input name="zip" type="file" accept=".zip" required class="h-[42px] rounded-xl border border-line bg-paper px-3 pt-2 text-xs text-ink w-full"></label>
             <x-admin-button id="wbUpload" variant="primary" class="!min-h-[42px] !px-4 text-sm">Upload</x-admin-button>
         </form>
@@ -16,5 +17,8 @@
     </x-admin-card>
     <x-admin-card title="Themes">
         <div id="wbList" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+    </x-admin-card>
+    <x-admin-card title="Who uses which theme">
+        <div id="wbUsage" class="overflow-x-auto"></div>
     </x-admin-card>
 </div>

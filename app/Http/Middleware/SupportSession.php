@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 /** A support visit to a store panel lasts only while the owner's permission runs, and never touches money or the owner's own switches. */
 class SupportSession
 {
-    private const OWNER_ONLY = ['store/pay', 'store/plan', 'store/trial', 'store/admin-address', 'store/support/*'];
+    private const OWNER_ONLY = ['store/pay', 'store/plan', 'store/trial', 'store/admin-address', 'store/support/*', 'store/help/permission'];
 
     public function handle(Request $request, Closure $next)
     {

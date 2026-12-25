@@ -24,7 +24,7 @@ class DemoAdminController extends Controller
     {
         return [
             'id' => $t->id, 'slug' => $t->slug, 'name' => $t->name, 'source' => $t->source, 'preview_url' => $t->preview_url, 'thumbnail' => $t->thumbnail ?: (is_file(public_path("theme-thumbs/{$t->slug}.webp")) ? "/theme-thumbs/{$t->slug}.webp" : null),
-            'is_enabled' => $t->is_enabled, 'price' => (float) $t->price, 'is_default' => $t->is_default, 'palette' => $t->palette, 'palette_override' => $t->palette_override,
+            'is_enabled' => $t->is_enabled, 'price' => (float) $t->price, 'is_free' => (bool) $t->is_free, 'is_default' => $t->is_default, 'palette' => $t->palette, 'palette_override' => $t->palette_override,
             'effective' => $t->effectivePalette(),
         ];
     }
@@ -35,7 +35,17 @@ class DemoAdminController extends Controller
 
         return response()->json(['products' => DemoProduct::where('is_active', true)->orderBy('position')->orderBy('id')->with('themes')->get()->map(fn ($p) => [
             'id' => $p->id, 'slug' => $p->slug, 'name' => $p->name, 'themes' => $p->themes->map(fn ($t) => $this->themeRow($t))->values(),
-        ])->values()]);
+        ])->values(), 'usage' => self::usage()]);
+    }
+
+    /** Which design each store's website uses. */
+    private static function usage(): array
+    {
+        $names = DemoTheme::pluck('name', 'id');
+
+        return \App\Models\Store::orderBy('store_name')->get()->map(fn ($s) => [
+            'store' => $s->store_name, 'code' => $s->code, 'site' => $s->subdomain ? \App\Services\Tenancy::url($s) : null, 'theme' => $names[$s->theme_id] ?? 'Ambons design',
+        ])->all();
     }
 
     public function addProduct(Request $request): JsonResponse
@@ -66,7 +76,7 @@ class DemoAdminController extends Controller
             'name' => ['required', 'string', 'max:80', new \App\Rules\Plain('title')],
             'preview_url' => ['nullable', 'string', 'max:300', 'regex:#^(/[A-Za-z0-9._~/%-]*|https://[^\s]+)$#'],
             'zip' => ['nullable', 'file', 'mimes:zip', 'max:30720'],
-            'price' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'price' => ['nullable', 'numeric', 'min:0', 'max:1000000'], 'is_free' => ['sometimes', 'boolean'],
         ], ['preview_url.regex' => 'Preview URL must start with / or https://.']);
         if (!$request->hasFile('zip') && empty($d['preview_url'])) return response()->json(['message' => 'Upload a zip or enter a preview URL.', 'errors' => ['zip' => ['Upload a zip or enter a preview URL.']]], 422);
 
@@ -97,7 +107,7 @@ class DemoAdminController extends Controller
         $base = $product->themes()->where('is_default', true)->first() ?: $product->themes()->first();
         $t = DemoTheme::create([
             'demo_product_id' => $product->id, 'slug' => $slug, 'name' => trim($d['name']), 'source' => $source, 'folder' => $folder,
-            'preview_url' => $url, 'thumbnail' => $thumb, 'price' => $d['price'] ?? 0, 'palette' => $base?->palette, 'is_default' => $first, 'position' => (int) $product->themes()->max('position') + 1,
+            'preview_url' => $url, 'thumbnail' => $thumb, 'price' => $d['price'] ?? 0, 'is_free' => !empty($d['is_free']), 'palette' => $base?->palette, 'is_default' => $first, 'position' => (int) $product->themes()->max('position') + 1,
         ]);
 
         return response()->json(['theme' => $this->themeRow($t)], 201);
@@ -147,7 +157,7 @@ class DemoAdminController extends Controller
     public function updateTheme(Request $request, DemoTheme $theme): JsonResponse
     {
         if ($r = $this->unauth($request)) return $r;
-        $d = $request->validate(['name' => ['sometimes', 'required', 'string', 'max:80'], 'is_enabled' => ['sometimes', 'boolean'], 'is_default' => ['sometimes', 'boolean'], 'price' => ['sometimes', 'required', 'numeric', 'min:0', 'max:1000000']]);
+        $d = $request->validate(['name' => ['sometimes', 'required', 'string', 'max:80'], 'is_enabled' => ['sometimes', 'boolean'], 'is_default' => ['sometimes', 'boolean'], 'price' => ['sometimes', 'required', 'numeric', 'min:0', 'max:1000000'], 'is_free' => ['sometimes', 'boolean']]);
         if (array_key_exists('is_enabled', $d) && !$d['is_enabled'] && $theme->is_default) {
             return response()->json(['message' => 'The default theme cannot be disabled. Set another theme as default first.'], 422);
         }

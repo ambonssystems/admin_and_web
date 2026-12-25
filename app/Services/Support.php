@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 /** Who is supporting, whether the store has allowed it, and the fixed list of one-click fixes. */
 class Support
 {
-    public const HOURS = 24;
+    public const HOURS = 2;   // and never past the chat: closing it ends the permission
 
-    public const CONSENT = 'I allow the Ambons support team to open my store admin panel to find and fix problems, for 24 hours. They can see and change my store details, stock and bills. They cannot pay, change my plan or change my admin address. I can turn this off at any time.';
+    public const CONSENT = 'Our team asks to open your store panel and run fixes, to solve this problem. They can see and change your store details, stock and bills. They cannot pay, change your plan or change your admin address. It ends when this chat is closed, or after 2 hours.';
 
     /** One click each. They touch one store only; "views" clears the site's page cache. No shell, no free text. */
     public const COMMANDS = [
@@ -50,6 +50,11 @@ class Support
         return DB::table('support_grants')->where('store_id', $s->id)->whereNull('revoked_at')->where('expires_at', '>', now())->max('expires_at');
     }
 
+    public static function revoke(int $storeId): void
+    {
+        DB::table('support_grants')->where('store_id', $storeId)->whereNull('revoked_at')->update(['revoked_at' => now(), 'updated_at' => now()]);
+    }
+
     public static function log(Store $s, string $who, string $action): void
     {
         DB::table('support_logs')->insert(['store_id' => $s->id, 'who' => $who, 'action' => $action, 'created_at' => now(), 'updated_at' => now()]);
@@ -81,7 +86,7 @@ class Support
     {
         $bad = [];
         if (!$s->setup_done_at) $bad[] = 'First time setup is not finished.';
-        foreach (['drug_licence_no' => 'Drug licence number', 'licence_holder' => 'Licence holder', 'store_address' => 'Store address', 'pharmacist_name' => 'Pharmacist name', 'logo' => 'Logo'] as $k => $label) {
+        foreach (['drug_licence_no' => 'Drug licence number', 'licence_holder' => 'Licence holder', 'store_address' => 'Store address', 'pharmacist_name' => 'Pharmacist name'] as $k => $label) {
             if (!$s->getRawOriginal($k)) $bad[] = "$label is missing.";
         }
         if ($s->licence_valid_upto && substr((string) $s->licence_valid_upto, 0, 10) < now()->toDateString()) $bad[] = 'The drug licence has expired.';

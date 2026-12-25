@@ -15,7 +15,7 @@
         @foreach (collect([null])->concat($themes) as $t)
             @php
                 $current = (int) $store->theme_id === (int) $t?->id; $price = (float) ($t?->price ?? 0);
-                $locked = $t && !$allOpen && !in_array($t->id, $owned, true); $name = $t?->name ?? 'Ambons design';
+                $locked = $t && !$t->is_free && !$allOpen && !in_array($t->id, $owned, true); $name = $t?->name ?? 'Ambons design';
             @endphp
             <div class="{{ $card }}">
                 {{-- the design itself with this store's details, drawn large and shown at a quarter --}}
@@ -24,7 +24,7 @@
                 </div>
                 <div>
                     <h2 class="font-display font-medium text-[17px]">{{ $name }}</h2>
-                    <p class="text-sm text-mute">@if ($locked){{ $price > 0 ? '₹' . number_format($price, 2) : 'Price to be announced' }} · Locked @else{{ $t ? 'Unlocked' : 'Free' }}@endif</p>
+                    <p class="text-sm text-mute">@if ($locked){{ $price > 0 ? '₹' . number_format($price, 2) : 'Price to be announced' }} · Locked @else{{ $t && !$t->is_free ? 'Unlocked' : 'Free' }}@endif</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" class="btn border border-line bg-paper text-ink hover:border-blue !min-h-[40px] !px-3.5 text-sm whitespace-nowrap" data-modal-open="previewModal" data-preview-url="{{ route('store.themes.preview', $t?->id) }}" data-preview-name="{{ $name }}">Open full preview</button>
@@ -44,7 +44,7 @@
         {{-- sandboxed: theme code never gets the session --}}
         <iframe id="previewFrame" title="Full preview" sandbox="allow-scripts allow-popups" class="block w-full h-full border-0"></iframe>
     </x-modal>
-    @foreach ($themes->filter(fn ($t) => $t->price > 0 && !$allOpen && !in_array($t->id, $owned, true)) as $t)
+    @foreach ($themes->filter(fn ($t) => $t->price > 0 && !$t->is_free && !$allOpen && !in_array($t->id, $owned, true)) as $t)
         <x-modal id="pay{{ $t->id }}" title="Unlock {{ $t->name }}" :footer="false">
             <div class="grid gap-4">@include('partials.upi-pay', ['kind' => 'theme', 'itemId' => $t->id, 'amount' => (float) $t->price, 'ref' => 'AMBT' . $store->id . '-' . $t->id])</div>
         </x-modal>

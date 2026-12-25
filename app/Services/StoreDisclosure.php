@@ -13,6 +13,8 @@ class StoreDisclosure
         $section = self::section($s);
         $html = preg_replace('#<section id="pharmacist"[^>]*>.*?</section>#s', '', $html, 1);
         $html = preg_replace_callback('#<section id="licence"[^>]*>.*?</section>#s', fn () => $section, $html, 1, $found);
+        // the QR download uses the same email popup, which a store without certificate pictures would not otherwise have
+        if (str_contains($html, 'data-lic="qr"') && !str_contains($section, 'id="licView"')) $section .= self::viewer() . self::qrScript();
         if ($found || $section === '') return $html;
 
         return preg_match('#</body>#i', $html) ? preg_replace_callback('#</body>#i', fn () => $section . '</body>', $html, 1) : $html . $section;
@@ -67,10 +69,20 @@ class StoreDisclosure
     form.style.display = 'grid'; input.value = '';
     input.type = code ? 'text' : 'email'; input.inputMode = code ? 'numeric' : 'email'; input.autocomplete = code ? 'one-time-code' : 'email';
     input.placeholder = code ? '6-digit code' : 'Your email address';
-    $('licHelp').textContent = code ? 'Enter the code sent to your email.' : 'To see this certificate, verify your email address.';
+    $('licHelp').textContent = code ? 'Enter the code sent to your email.' : (want === 'qr' ? 'To download the QR code, verify your email address.' : 'To see this certificate, verify your email address.') + ' The store can see the email you verify.';
     $('licGo').textContent = code ? 'Verify and open' : 'Send code';
   }
+  function download() {
+    var q = qrcode(0, 'M'); q.addData(location.origin + location.pathname); q.make();
+    var n = q.getModuleCount(), cell = 20, edge = 4 * cell;
+    c.width = c.height = n * cell + edge * 2;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(edge + x * cell, edge + y * cell, cell, cell);
+    var a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'store-qr.png'; d.appendChild(a); a.click(); a.remove();
+    form.style.display = 'none'; msg.textContent = 'QR downloaded.';
+  }
   function show() {
+    if (want === 'qr' && items) return download();
     var it = items && items[want];
     if (!it) { msg.textContent = 'This picture is not available.'; return; }
     form.style.display = 'none'; msg.textContent = 'Opening...';
@@ -87,7 +99,7 @@ class StoreDisclosure
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault(); msg.textContent = ''; var go = $('licGo'); go.disabled = true;
-    (token ? post('/licence/verify', { token: token, code: input.value }).then(function (j) { items = j.items; token = ''; show(); })
+    (token ? post('/licence/verify', { token: token, code: input.value, want: want }).then(function (j) { items = j.items; token = ''; show(); })
            : post('/licence/code', { email: input.value }).then(function (j) { token = j.token; step(true); }))
       .catch(function (x) { msg.textContent = x.message; }).then(function () { go.disabled = false; });
   });
@@ -125,12 +137,17 @@ JS
     {
         $photo = $p['photo'] ? '<img src="' . $p['photo'] . '" alt="' . e($p['name']) . '" width="88" height="104" style="width:88px;height:104px;object-fit:cover;border-radius:16px;flex:none">' : '';
 
-        $qr = LicencePicture::path($s, $kind) ? '<figure style="margin:0;flex:none;text-align:center;font-size:12px;opacity:.9"><div data-certqr="' . $kind . '" style="width:112px;height:112px;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box"></div><figcaption>Scan for certificate</figcaption></figure>' : '';
+        $qr = self::qr($s, $kind);
 
         return '<div class="card" style="min-width:0;' . $extra . '">' . self::head('Registered pharmacist', self::picture($s, $kind, 'certificate'), ';font-size:19px') . '<div style="display:flex;gap:14px;align-items:center;margin:14px 0">' . $photo
             . '<div style="min-width:0"><h3 style="margin:0">' . e($p['name']) . '</h3><div style="font-size:14px;opacity:.75">' . e((string) ($p['qualification'] ?? '')) . '</div>' . self::badge($p['valid_upto'] ?? null, true) . '</div></div><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px"><div style="display:grid;gap:10px;min-width:0">'
             . self::pairs(['Registration no.' => $p['reg_no'] ?? '', 'Registered on' => self::day($p['reg_date'] ?? null), 'Valid until' => self::day($p['valid_upto'] ?? null)])
             . '</div>' . $qr . '</div></div>';
+    }
+
+    private static function qr(Store $s, string $kind): string
+    {
+        return LicencePicture::path($s, $kind) ? '<figure style="margin:0;flex:none;justify-self:start;text-align:center;font-size:12px;opacity:.9"><div data-certqr="' . $kind . '" style="width:112px;height:112px;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box"></div><figcaption>Scan for certificate</figcaption></figure>' : '';
     }
 
     /** Card title with the certificate button at its top right. */
@@ -165,7 +182,7 @@ JS
             $head = implode('', array_map(fn ($h) => '<th style="text-align:left;padding:0 10px 8px 0;font-weight:600;font-size:13px;opacity:.65">' . $h . '</th>', ['Form 20 number', 'Form 21 number', 'Status', 'Valid from', 'Valid until', 'Licence holder']));
             $licence = '<div class="card" style="min-width:0">' . self::head('Drug licence', self::picture($s, 'drug', 'drug licence')) . '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0">'
                 . self::pairs(['Firm name' => $s->store_name, 'Licensed premises' => trim(($s->store_address ?: $s->city) . ($s->pincode ? ' ' . $s->pincode : '')), 'Constitution' => $s->constitution, 'Holder address' => $s->licence_address, 'Phone' => '+91 ' . $s->mobile])
-                . '</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap"><tr>' . $head . '</tr>' . $rows . '</table></div></div>';
+                . self::qr($s, 'drug') . '</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap"><tr>' . $head . '</tr>' . $rows . '</table></div></div>';
         }
 
         $people = [];

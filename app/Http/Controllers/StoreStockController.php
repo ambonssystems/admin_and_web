@@ -183,6 +183,9 @@ class StoreStockController extends Controller
         $s = $this->store($request);
         abort_unless($s && !$s->isClosed(), 403);
         StoreProduct::where('store_id', $s->id)->findOrFail($product)->delete();
+        // counted per day for the website's stock chip
+        $today = now()->toDateString();
+        $s->forceFill(['stock_removed' => substr((string) $s->stock_removed_on, 0, 10) === $today ? $s->stock_removed + 1 : 1, 'stock_removed_on' => $today])->save();
 
         return redirect()->route('store.stock')->with('notice', 'Removed.');
     }

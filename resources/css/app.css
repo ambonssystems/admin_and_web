@@ -428,7 +428,6 @@ dialog::backdrop { background: color-mix(in srgb, var(--night) 50%, transparent)
     --lift: color-mix(in srgb, var(--blue) 9%, rgb(255 255 255 / .07)); --lift2: color-mix(in srgb, var(--blue) 12%, rgb(255 255 255 / .12)); --field: color-mix(in srgb, var(--paper) 70%, transparent);
   }
 }
-[class~="border"][class~="border-line"]:not(.border-dashed) { border-color: transparent; }
 [class~="border"][class~="border-line"]:not(.border-dashed, input, select, textarea, [type="checkbox"], [type="radio"], hr, table, td, th, tr, [data-field]) {
   box-shadow: var(--elev); background-image: linear-gradient(var(--lift), var(--lift)); transition: box-shadow .2s ease, background-color .2s;
 }
@@ -496,3 +495,6 @@ dialog, [role="dialog"], .shadow-xl, .shadow-2xl { background-image: linear-grad
 
 /* password eye wrapper: field fills the box so the eye sits inside its right edge */
 input[data-eye] { display: block; width: 100%; }
+
+/* No shadows anywhere. The two ids in :not() out-rank the older !important rules; focus rings stay. */
+*:not(#a#b):not(:focus-visible), *:not(#a#b)::before, *:not(#a#b)::after { box-shadow: none !important; }

@@ -37,6 +37,9 @@ class LicenceGate
         $r = PartnerOtp::verify($token, 'licence', (string) $request->input('code'), 'store');
         if (!$r['ok']) return $no($r['error']);
         DB::table('partner_otps')->where('token', $token)->update(['consumed_at' => now()]);
+        $want = (string) $request->input('want');
+        DB::table('licence_views')->insert(['store_id' => $s->id, 'email' => (string) DB::table('partner_otps')->where('token', $token)->value('email'),
+            'what' => preg_match('/^(drug|pharmacy|qr|p-[a-z0-9]{1,20})$/', $want) ? $want : 'certificate', 'created_at' => now(), 'updated_at' => now()]);
 
         $items = [];
         foreach (['drug', 'pharmacy', ...array_map(fn ($p) => 'p-' . $p['id'], $s->more_pharmacists ?? [])] as $kind) {

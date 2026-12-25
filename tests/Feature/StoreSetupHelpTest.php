@@ -42,7 +42,7 @@ class StoreSetupHelpTest extends TestCase
         $s = $this->store();
         $data = ['store_type' => 'retail', 'state' => 'Maharashtra', 'city' => 'Pune', 'store_name' => 'Care Pharmacy', 'drug_licence_no' => 'KA/BLR/12345', 'licence_holder' => 'A Kumar', 'licence_address' => 'MG Road', 'licence_valid_upto' => now()->addYear()->format('d/m/Y'),
             'store_address' => 'Shop 4, MG Road, Camp, Pune', 'pincode' => '411001', 'pharmacist_name' => 'R Sharma', 'pharmacist_reg_no' => 'PH123'];
-        $this->withSession(['store_id' => $s->id])->postJson('/store/setup', $data)->assertStatus(422)->assertJsonValidationErrors(['pharmacist_photo', 'logo']);
+        $this->withSession(['store_id' => $s->id])->postJson('/store/setup', $data)->assertStatus(422)->assertJsonValidationErrors('pharmacist_photo')->assertJsonMissingValidationErrors(['logo', 'favicon']);
         $r = $this->withSession(['store_id' => $s->id])->postJson('/store/setup', $data + [
             'pharmacist_photo' => UploadedFile::fake()->image('p.jpg'), 'logo' => UploadedFile::fake()->image('l.png', 600, 200), 'store_photo' => UploadedFile::fake()->image('s.jpg', 800, 600)]);
         $r->assertOk()->assertJsonPath('redirect', route('store.dashboard'));

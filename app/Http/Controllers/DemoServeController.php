@@ -202,7 +202,7 @@ class DemoServeController extends Controller
         $file = $t ? $this->uploadRoot($t) . '/index.html' : $this->legacyRoot() . '/demo-store/index.html';
         abort_unless(is_file($file), 404);
         $html = file_get_contents($file);
-        $html = $t ? \App\Services\StoreSiteData::theme($html, $s) : \App\Services\StoreSiteData::apply($this->injectProfile($html, $s), $s);
+        $html = $t ? \App\Services\StoreSiteData::theme($html, $s, $t->preview_url) : \App\Services\StoreSiteData::apply($this->injectProfile($html, $s), $s);
         // as visitors see it: no sample banner; the frame cannot ask for private files, so the photo travels inside the page
         $html = preg_replace('#<div class="demo" id="notice"[^>]*>.*?</div>#s', '<div id="notice" hidden></div>', $html, 1);
         // the frame cannot send the email code, so say where these open

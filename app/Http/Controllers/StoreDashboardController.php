@@ -45,6 +45,7 @@ class StoreDashboardController extends Controller
             'weeks' => $s ? StoreLifecycle::weeksLeft($s) : null,
             'pay' => StoreLifecycle::payInfo(),
             'trialPlan' => StoreLifecycle::trialPlan(),
+            'views' => $s ? \Illuminate\Support\Facades\DB::table('licence_views')->where('store_id', $s->id)->latest('id')->limit(50)->get() : collect(),
             'domain' => config('app.store_domain', 'ambons.com'),
         ] + self::plansForView());
     }
@@ -58,6 +59,19 @@ class StoreDashboardController extends Controller
         $e = StoreLifecycle::startTrial($s, $d['drug_licence_no'], $d['subdomain']);
 
         return back()->with($e ? 'error' : 'notice', $e ?: 'Your free trial has started.')->withInput();
+    }
+
+    /** What the website's chip says, and whether it shows at all. */
+    public function siteExtras(Request $request): RedirectResponse
+    {
+        $s = $this->store($request);
+        abort_unless($s, 403);
+        $d = $request->validate(['site_chip' => ['nullable', 'boolean'], 'inspected_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'inspected_by' => ['nullable', 'string', 'max:120', new \App\Rules\Plain('text')]],
+            ['inspected_on.before_or_equal' => 'The inspection date cannot be in the future.']);
+        $s->forceFill(['site_chip' => !empty($d['site_chip']), 'inspected_on' => $d['inspected_on'] ?? null, 'inspected_by' => $d['inspected_by'] ?? null])->save();
+
+        return back()->with('notice', 'Website details saved.');
     }
 
     /** The owner's own word in place of "admin" in <store address>/admin. */

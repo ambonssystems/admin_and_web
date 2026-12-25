@@ -55,7 +55,7 @@ class StoreSetupController extends Controller
             'pharmacist_reg_date' => ['nullable', 'date_format:d/m/Y', 'before_or_equal:today'],
             'pharmacist_valid_upto' => ['nullable', 'date_format:d/m/Y'],
             'pharmacist_photo' => [$s->pharmacist_photo ? 'nullable' : 'required', ...$img],
-            'logo' => [$s->logo ? 'nullable' : 'required', ...$img, 'dimensions:min_ratio=3/2'],
+            'logo' => ['nullable', ...$img, 'dimensions:min_ratio=3/2'],
             'favicon' => ['nullable', ...$img, 'dimensions:ratio=1/1'],
             'store_photo' => ['nullable', ...$img],
             'drug_licence_doc' => ['nullable', ...$img], 'pharmacy_licence_doc' => ['nullable', ...$img],
