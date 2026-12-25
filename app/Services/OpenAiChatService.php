@@ -106,12 +106,13 @@ TXT;
      *
      * @param array<int, array{role: string, content: string}> $history
      */
-    public static function reply(string $userMessage, array $history = []): ?string
+    public static function reply(string $userMessage, array $history = [], ?string $system = null): ?string
     {
         self::ensureDefaultsSeeded();
         $rows = MarketingSetting::where('group', 'openai')->get()->keyBy('key');
 
-        $enabled = ($rows->get('openai_enabled')?->value ?? '0') === '1';
+        // $system: another bot (store help) with its own switch and notes, using the same key and model
+        $enabled = $system !== null || ($rows->get('openai_enabled')?->value ?? '0') === '1';
         $apiKey = trim((string) ($rows->get('openai_api_key')?->value ?? ''));
         if (!$enabled || $apiKey === '') {
             return null;
@@ -128,7 +129,7 @@ TXT;
             . "=== VERIFIED COMPANY KNOWLEDGE & CONTROL FILE ===\n{$knowledge}";
 
         $messages = [
-            ['role' => 'system', 'content' => $systemPrompt],
+            ['role' => 'system', 'content' => $system ?? $systemPrompt],
         ];
 
         foreach (array_slice($history, -8) as $turn) {

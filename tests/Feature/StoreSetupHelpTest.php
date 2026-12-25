@@ -44,7 +44,7 @@ class StoreSetupHelpTest extends TestCase
             'store_address' => 'Shop 4, MG Road, Camp, Pune', 'pincode' => '411001', 'pharmacist_name' => 'R Sharma', 'pharmacist_reg_no' => 'PH123'];
         $this->withSession(['store_id' => $s->id])->postJson('/store/setup', $data)->assertStatus(422)->assertJsonValidationErrors(['pharmacist_photo', 'logo']);
         $r = $this->withSession(['store_id' => $s->id])->postJson('/store/setup', $data + [
-            'pharmacist_photo' => UploadedFile::fake()->image('p.jpg'), 'logo' => UploadedFile::fake()->image('l.png'), 'store_photo' => UploadedFile::fake()->image('s.jpg', 800, 600)]);
+            'pharmacist_photo' => UploadedFile::fake()->image('p.jpg'), 'logo' => UploadedFile::fake()->image('l.png', 600, 200), 'store_photo' => UploadedFile::fake()->image('s.jpg', 800, 600)]);
         $r->assertOk()->assertJsonPath('redirect', route('store.dashboard'));
         $s->refresh();
         $this->assertNotNull($s->setup_done_at);
@@ -63,7 +63,7 @@ class StoreSetupHelpTest extends TestCase
         $s = $this->store();
         $bad = fn (array $d) => $this->withSession(['store_id' => $s->id])->postJson('/store/setup', $d)->assertStatus(422)->assertJsonValidationErrors(array_keys($d));
         $bad(['drug_licence_no' => 'ABCDEF', 'pharmacist_reg_no' => '12', 'pincode' => '999999', 'store_address' => 'MG Road', 'licence_valid_upto' => '31/02/2030']);
-        $bad(['drug_licence_no' => 'UP--1234', 'pincode' => '290001', 'licence_valid_upto' => '01/01/2020', 'logo' => UploadedFile::fake()->image('l.png')->size(2049)]);
+        $bad(['drug_licence_no' => 'UP--1234', 'pincode' => '290001', 'licence_valid_upto' => '01/01/2020', 'logo' => UploadedFile::fake()->image('l.png', 600, 200)->size(2049)]);
         $this->withSession(['store_id' => $s->id])->postJson('/store/setup', ['drug_licence_no' => 'up 3220b/001234', 'pharmacist_reg_no' => 'Reg/2456/1234', 'pincode' => '226001'])
             ->assertJsonMissingValidationErrors(['drug_licence_no', 'pharmacist_reg_no', 'pincode']);
     }
@@ -228,5 +228,12 @@ class StoreSetupHelpTest extends TestCase
         foreach (['REG/010125/0100000', 'R/000000', '123456'] as $reg) $post(['pharmacist_reg_no' => $reg])->assertJsonMissingValidationErrors('pharmacist_reg_no');
         $this->postJson('/signup/store/code', ['state' => 'Maharashtra', 'city' => 'Lucknow'])->assertJsonValidationErrors('city');
         $this->postJson('/signup/store/code', ['state' => 'Maharashtra', 'city' => 'Pune'])->assertJsonMissingValidationErrors(['city', 'state']);
+    }
+
+    public function test_the_logo_must_be_horizontal(): void
+    {
+        $s = $this->store();
+        $this->withSession(['store_id' => $s->id])->postJson('/store/setup', ['logo' => UploadedFile::fake()->image('l.png', 300, 300)])->assertJsonValidationErrors('logo');
+        $this->withSession(['store_id' => $s->id])->postJson('/store/setup', ['logo' => UploadedFile::fake()->image('l.png', 600, 200)])->assertJsonMissingValidationErrors('logo');
     }
 }

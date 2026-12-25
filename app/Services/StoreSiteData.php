@@ -34,7 +34,7 @@ class StoreSiteData
         }, $html, 1) ?? $html;
 
         if (!$demo) $html = self::strip($html, $s);
-        if ($icon = $s->favicon ?: $s->logo) {   // the store's own icon (else its square logo) is its site's tab icon
+        if ($icon = $s->favicon ?: $s->logo) {   // the store's own icon (else its logo) is its site's tab icon
             $html = preg_replace('#<link\b[^<>]*\brel="(?:shortcut )?icon"[^<>]*>#i', '', $html);
             $html = preg_replace_callback('#</head>#i', fn () => '<link rel="icon" href="' . e($icon) . '"></head>', $html, 1);
         }

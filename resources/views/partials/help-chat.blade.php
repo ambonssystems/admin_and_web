@@ -37,7 +37,7 @@
       var d = document.createElement('div'), p = document.createElement('p'), s = document.createElement('p');
       d.className = 'rounded-2xl px-3 py-2 max-w-[85%] ' + (m.from === 'user' ? 'justify-self-end bg-lav text-bluetext' : 'justify-self-start border border-line text-ink');
       p.className = 'whitespace-pre-wrap break-words text-[15px]'; p.textContent = m.text;
-      s.className = 'text-xs text-mute'; s.textContent = (m.from === 'user' ? 'You' : 'Ambons team') + ' · ' + m.at;
+      s.className = 'text-xs text-mute'; s.textContent = (m.from === 'user' ? 'You' : m.from === 'bot' ? 'Assistant (automatic)' : 'Ambons team') + ' · ' + m.at;
       d.appendChild(p);
       if (m.file) {
         var a = document.createElement('a');
@@ -70,6 +70,7 @@
   });
   function grow() { box.style.height = 'auto'; if (box.value) box.style.height = Math.min(box.scrollHeight + 2, 140) + 'px'; }
   box.addEventListener('input', grow);
+  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   form.addEventListener('submit', function (e) {
     e.preventDefault(); FieldErr.begin(form);
     if (!box.value.trim() && !file.files[0]) return FieldErr.set(box, 'Write your message or attach a file.');

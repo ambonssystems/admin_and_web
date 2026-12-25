@@ -460,9 +460,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .is-ok::after { content: '\2713'; font-size: 1.1em; } .is-fail::after { content: '\2715'; font-size: 1em; }
 .is-fail { animation: shake .3s; }
 @keyframes shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
-/* hold to confirm */
-[data-hold-confirm]::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .22; transform: scaleX(0); transform-origin: left; pointer-events: none; transition: transform .15s ease-out; }
-[data-hold-confirm].is-holding::before { transform: scaleX(1); transition: transform var(--hold-ms, 700ms) linear; }
 /* inputs: focus glow, error shake, valid glow */
 input, select, textarea { transition: box-shadow .2s ease, background-color .2s ease; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent); }
@@ -486,7 +483,7 @@ input:user-valid:not(:placeholder-shown):not(:focus-visible) { box-shadow: 0 0 0
 .bulk-stack i { position: absolute; inset: 0; border-radius: 8px; background: var(--paper); opacity: calc(1 - var(--i) * .3); transform: translate(calc(var(--i) * 4px), calc(var(--i) * -4px)); box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .25s; }
 @media (prefers-reduced-motion: reduce) {
   .fade-in, .empty-in, [data-empty], .is-fail, .fe-invalid { animation: none; }
-  .bulk-bar, [data-hold-confirm]::before, .skel-out { transition: none; } .skel { animation: none; }
+  .bulk-bar, .skel-out { transition: none; } .skel { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 

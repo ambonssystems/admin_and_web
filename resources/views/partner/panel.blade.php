@@ -14,6 +14,7 @@
         ['store.app', 'Store app', 'smart-phone-01'],
         ['store.themes', 'Design', 'paint-board'],
         ['store.setup', 'Edit store', 'store-01'],
+        ['store.support', 'Support', 'customer-support'],
     ];
     // only what the plan switches on in Ambons admin
     $needs = ['store.billing' => 'stock_manual', 'store.stock' => 'stock_manual', 'store.alerts' => 'stock_manual', 'store.bills' => 'stock_manual', 'store.app' => 'pos_app', 'store.themes' => 'website_builder'];
@@ -64,6 +65,10 @@
                 </details>
             </div>
         </header>
+        @if (session('support_store'))
+        <div role="status" class="print:!hidden flex items-center gap-3 flex-wrap rounded-2xl bg-danger/10 text-danger text-sm px-4 py-3"><span class="flex-1">Support session. The owner allowed this. Your actions are on their record.</span>
+            <form method="post" action="{{ route('partner.logout') }}">@csrf<button class="btn btn-sm border border-danger/40 bg-paper text-danger">End session</button></form></div>
+        @endif
         <main class="min-w-0">@yield('content')</main>
     </div>
 </div>

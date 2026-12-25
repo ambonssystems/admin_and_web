@@ -15,10 +15,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class HelpFile
 {
     /** @return array{file_path:string,file_name:string} */
-    public static function store(UploadedFile $file): array
+    public static function store(UploadedFile $file, bool $team = false): array
     {
         $bytes = (string) file_get_contents($file->getRealPath());
-        if (str_starts_with($bytes, '%PDF-')) {
+        $type = strtolower($file->getClientOriginalExtension());
+        // our team may also send documents and sheets; they are only ever downloaded, never shown in a page
+        if ($team && (in_array($type, ['txt', 'csv'], true) && !str_contains($bytes, "\0") || in_array($type, ['xlsx', 'docx'], true) && str_starts_with($bytes, "PK\x03\x04"))) {
+            [$out, $ext] = [$bytes, $type];
+        } elseif (str_starts_with($bytes, '%PDF-')) {
             // shortcut: a script packed inside a compressed object stream is not seen here; the download-only reply keeps it out of our pages. Use a PDF parser if staff need more.
             $plain = preg_replace_callback('/#([0-9a-fA-F]{2})/', fn ($m) => chr(hexdec($m[1])), $bytes);   // /J#53 means /JS
             if (preg_match('#/(JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA)\b#', $plain)) self::refuse('This PDF has a script or another file inside it, so it cannot be sent.');

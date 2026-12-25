@@ -16,8 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(\App\Http\Middleware\TenantSubdomain::class);
         $middleware->prepend(\App\Http\Middleware\GuardRequests::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
-        $middleware->web(append: [\App\Http\Middleware\SeoHead::class, \App\Http\Middleware\EnsurePartnerConsent::class]);
+        $middleware->web(append: [\App\Http\Middleware\SeoHead::class, \App\Http\Middleware\EnsurePartnerConsent::class, \App\Http\Middleware\SupportSession::class]);
         $middleware->prependToPriorityList(before: \Illuminate\Routing\Middleware\SubstituteBindings::class, prepend: \App\Http\Middleware\RequireAdmin::class);
+        $middleware->prependToPriorityList(before: \Illuminate\Routing\Middleware\SubstituteBindings::class, prepend: \App\Http\Middleware\RequireStaff::class);
         $middleware->validateCsrfTokens(except: [
             'api/track',
             'api/webhook/whatsapp',

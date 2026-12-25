@@ -24,7 +24,7 @@ class StoreHelpController extends Controller
 
     private function state(Store $s): JsonResponse
     {
-        $t = HelpTicket::where('store_id', $s->id)->latest('id')->first();
+        $t = HelpTicket::where('store_id', $s->id)->where('status', 'open')->latest('id')->first();   // a closed chat is gone for the store; the admin keeps it
 
         return response()->json(['ticket' => $t ? ['token' => $t->token, 'open' => $t->status === 'open', 'position' => $t->queuePosition(), 'messages' => $t->thread()] : null]);
     }
@@ -39,7 +39,7 @@ class StoreHelpController extends Controller
     {
         $s = $this->store($request);
 
-        return HelpFile::download(HelpMessage::whereIn('ticket_id', HelpTicket::where('store_id', $s->id)->select('id'))->findOrFail($message));
+        return HelpFile::download(HelpMessage::whereIn('ticket_id', HelpTicket::where('store_id', $s->id)->where('status', 'open')->select('id'))->findOrFail($message));
     }
 
     /** The first message opens a ticket (the help token); later ones go into the same open ticket. */
@@ -51,12 +51,19 @@ class StoreHelpController extends Controller
             'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048'],
         ], ['message.required_without' => 'Write your message or attach a file.', 'file.mimes' => 'Send a JPG, PNG, WebP or PDF file.', 'file.max' => 'The file must be 2 MB or smaller.', 'file.uploaded' => 'The file must be 2 MB or smaller.']);
         $file = $request->hasFile('file') ? HelpFile::store($request->file('file')) : [];
-        DB::transaction(function () use ($s, $d, $file) {
+        $ticket = DB::transaction(function () use ($s, $d, $file) {
             Store::whereKey($s->id)->lockForUpdate()->first();   // two tabs cannot open two tickets
             $t = HelpTicket::where('store_id', $s->id)->where('status', 'open')->first() ?? HelpTicket::create(['store_id' => $s->id]);
             $t->messages()->create(['sender' => 'user', 'body' => trim((string) ($d['message'] ?? ''))] + $file);
             $t->update(['needs_reply' => true]);
+
+            return $t;
         });
+        // the bot answers until a person has replied; the chat still waits for the team
+        $text = trim((string) ($d['message'] ?? ''));
+        if ($text !== '' && !$ticket->replied_at && \App\Models\MarketingSetting::getVal('helpbot_enabled') === '1' && ($a = \App\Services\HelpBot::answer($text))) {
+            $ticket->messages()->create(['sender' => 'bot', 'body' => $a]);
+        }
 
         return $this->state($s);
     }

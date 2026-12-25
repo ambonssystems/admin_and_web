@@ -1,5 +1,5 @@
 @extends($store->setup_done_at ? 'partner.panel' : 'partner.layout')
-@section('title', $store->setup_done_at ? 'Edit profile' : 'Set up your medical store')
+@section('title', $store->setup_done_at ? 'Edit profile' : 'First Time Setup')
 @section('content')
 @php
     $field = 'h-[46px] rounded-2xl border border-line bg-lav/40 px-4 text-base text-ink focus:border-blue focus:bg-paper focus:outline-none w-full';
@@ -10,7 +10,7 @@
 <div class="w-full grid gap-5 {{ $store->setup_done_at ? '' : 'px-4 py-4' }}">
     <div class="flex items-start justify-between gap-3 flex-wrap">
         <div>
-            <h1 class="font-display font-semibold text-[28px] leading-tight">{{ $store->setup_done_at ? 'Edit profile' : 'Set up your medical store' }}</h1>
+            <h1 class="font-display font-semibold text-[28px] leading-tight">{{ $store->setup_done_at ? 'Edit profile' : 'First Time Setup' }}</h1>
             <p class="text-mute mt-1 text-[15px]">These details are checked with FSDA before your website goes live.</p>
         </div>
         <div class="flex items-center gap-3 flex-wrap">
@@ -19,6 +19,7 @@
                 <button type="button" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper" data-modal-open="addPharmacistModal">Add pharmacist</button>
             @endif
             @include('partials.help-chat')
+            @unless ($store->setup_done_at)<a href="{{ route('store.dashboard', ['skip' => 1]) }}" class="btn !min-h-[42px] border border-line bg-paper text-ink">Skip</a>@endunless
         </div>
     </div>
     @if (session('notice'))<div role="status" class="rounded-2xl bg-success/10 text-success text-sm px-4 py-3">{{ session('notice') }}</div>@endif
@@ -28,7 +29,8 @@
         @csrf
         @php $day = fn ($k) => old($k, $store->$k ? \Illuminate\Support\Carbon::parse($store->$k)->format('d/m/Y') : ''); $doc = fn ($k, $kind) => $store->$k ? route('store.licences.picture', $kind) : null; @endphp
         <p class="text-[13px] text-mute">Pictures: JPG, PNG or WebP, up to 2 MB each. Licence pictures are optional; visitors see them only after verifying their email, with your store name printed across.</p>
-        <div class="grid lg:grid-cols-2 2xl:grid-cols-3 gap-5 items-stretch">
+        @unless ($store->setup_done_at)<p id="stepNow" class="text-sm text-bluetext font-medium" aria-live="polite"></p>@endunless
+        <div class="{{ $store->setup_done_at ? 'grid lg:grid-cols-2 2xl:grid-cols-3 gap-5 items-stretch' : 'grid gap-5 w-full max-w-[760px] justify-self-center' }}" id="setupSteps">
             <div class="rounded-[24px] bg-paper p-5 sm:p-6 shadow-sm grid gap-4 content-start">
                 <h2 class="font-display font-medium text-[17px]">Store details</h2>
                 <div class="grid sm:grid-cols-3 gap-4">
@@ -40,8 +42,8 @@
                     <label class="{{ $lbl }}"><span>Pincode</span><input name="pincode" value="{{ $v('pincode') }}" inputmode="numeric" maxlength="6" class="{{ $field }}"></label>
                     <label class="{{ $lbl }} sm:col-span-3"><span>Store address</span><input name="store_address" value="{{ $v('store_address') }}" maxlength="300" placeholder="Shop no., street, area, city" autocomplete="street-address" class="{{ $field }}"></label>
                 </div>
-                <div class="grid grid-cols-2 gap-4 max-w-[244px] w-full justify-self-center">
-                    <x-file-field square name="logo" label="Store logo (1:1)" :preview="$store->logo" />
+                <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-end gap-4 max-w-[380px] w-full justify-self-center">
+                    <x-file-field square ratio="aspect-[2/1]" name="logo" label="Store logo (horizontal)" :preview="$store->logo" />
                     <x-file-field square name="favicon" label="Store icon (1:1)" :preview="$store->favicon" />
                 </div>
                 <div class="w-full max-w-[290px] justify-self-center">
@@ -103,6 +105,10 @@
         </div>
 
         <div class="flex gap-3 flex-wrap justify-end">
+            @unless ($store->setup_done_at)
+                <button type="button" id="stepBack" data-no-busy hidden class="btn border border-line bg-paper text-ink">Back</button>
+                <button type="button" id="stepNext" data-no-busy class="btn bg-blue text-blueink">Next</button>
+            @endunless
             <button type="submit" id="setupSave" class="btn bg-blue text-blueink hover:bg-ink hover:text-paper">{{ $store->setup_done_at ? 'Save' : 'Save and continue' }}</button>
         </div>
     </form>
@@ -194,14 +200,32 @@
     });
   });
 
+  /* ---- first time: one form at a time ---- */
+  var steps = document.getElementById('stepNext') ? Array.prototype.slice.call(document.getElementById('setupSteps').children) : [], step = 0, checking = null;
+  function go(n) {
+    step = Math.max(0, Math.min(steps.length - 1, n));
+    steps.forEach(function (s, i) { s.hidden = i !== step; });
+    document.getElementById('stepNow').textContent = 'Step ' + (step + 1) + ' of ' + steps.length + ': ' + steps[step].querySelector('h2').textContent;
+    document.getElementById('stepBack').hidden = step === 0;
+    document.getElementById('stepNext').hidden = step === steps.length - 1;
+    document.getElementById('setupSave').hidden = step !== steps.length - 1;
+  }
+  function next() { checking = steps[step]; save(); checking = null; }
+  if (steps.length) {
+    go(0);
+    document.getElementById('stepBack').addEventListener('click', function () { go(step - 1); window.scrollTo(0, 0); });
+    document.getElementById('stepNext').addEventListener('click', function () { Promise.all(Object.values(busy)).then(next); });
+  }
+
   F.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (steps.length && step < steps.length - 1) return document.getElementById('stepNext').click();
     var b = document.getElementById('setupSave'); if (b.disabled) return; b.disabled = true;
     Promise.all(Object.values(busy)).then(save);
   });
   function save() {
     var b = document.getElementById('setupSave'); b.disabled = false; FieldErr.begin(F);
-    var el = F.elements, bad = function (n, m) { FieldErr.set(el[n], m); };
+    var el = F.elements, bad = function (n, m) { if (!checking || checking.contains(el[n])) FieldErr.set(el[n], m); };   // Next checks only its own step
     Object.keys(need).forEach(function (n) { if (!el[n].value.trim()) bad(n, need[n]); });
     if (el.store_type.value === 'retail' && !el.pharmacist_reg_no.value.trim()) bad('pharmacist_reg_no', 'A retail store needs the pharmacist registration number.');
     var val = function (n) { return el[n].value.trim(); };
@@ -219,12 +243,13 @@
     });
     ['favicon', 'store_photo', 'drug_licence_doc', 'pharmacy_licence_doc'].forEach(function (n) { if (el[n].files[0] && el[n].files[0].size > MAX) bad(n, 'The file must be under 2 MB.'); });
     if (FieldErr.reveal(F)) return;
+    if (checking) { go(step + 1); window.scrollTo(0, 0); return; }
     b.disabled = true;
     post('/store/setup', new FormData(F), false).then(function (x) {
       if (x.ok && x.j.redirect) { window.location = x.j.redirect; return; }
       var sent = x.status === 413 && ['pharmacist_photo', 'logo', 'favicon', 'store_photo'].filter(function (n) { return el[n].files[0]; })[0];
       if (sent) { FieldErr.set(el[sent], 'The photos are too large to send. Choose smaller ones.'); FieldErr.reveal(F); }
-      else if (x.j.errors) FieldErr.apply(F, x.j.errors); else FieldErr.notify(x.j.message || 'Could not save. Please try again.');
+      else if (x.j.errors) { var first = F.elements[Object.keys(x.j.errors)[0]]; steps.forEach(function (s, i) { if (first && s.contains(first)) go(i); }); FieldErr.apply(F, x.j.errors); } else FieldErr.notify(x.j.message || 'Could not save. Please try again.');
     }).catch(function () { FieldErr.notify('Network error. Please try again.'); }).then(function () { b.disabled = false; });
   }
 })();

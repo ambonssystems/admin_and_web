@@ -16,7 +16,7 @@ use Illuminate\View\View;
 /** The single login: email, mobile or ID (AP-1023 partner, AS-2045 store) + emailed OTP. The account type is detected here. Test users use the fixed Test OTP code. */
 class PartnerAuthController extends Controller
 {
-    private const SESSION = ['partner_id', 'store_id', 'test_user_id'];
+    private const SESSION = ['partner_id', 'store_id', 'test_user_id', 'support_store', 'setup_skipped'];
 
     private function home(Request $request): ?string
     {
@@ -178,7 +178,9 @@ class PartnerAuthController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         $store = Store::find($request->session()->get('store_id'));
+        $support = $request->session()->has('support_store');
         $request->session()->forget(self::SESSION);
+        if ($support) return redirect(\App\Services\Support::isAdmin($request) ? '/admin' : '/support');
 
         // a store owner goes back to their own admin address
         return $store?->subdomain ? redirect()->away($store->adminUrl()) : redirect()->route('partner.login');

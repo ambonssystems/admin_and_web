@@ -33,7 +33,8 @@ class StoreDashboardController extends Controller
         $tu = TestUser::where('is_enabled', true)->where('type', 'store')->find($request->session()->get('test_user_id'));
         $s = $this->store($request);
         if (!$tu && !$s) return redirect()->route('partner.login');
-        if (!$tu && !$s->setup_done_at) return redirect()->route('store.setup');   // every login lands here until the store is set up
+        if ($request->boolean('skip')) $request->session()->put('setup_skipped', true);   // Skip on First Time Setup: asked again at the next login
+        if (!$tu && !$s->setup_done_at && !$request->session()->get('setup_skipped')) return redirect()->route('store.setup');   // every login lands here until the store is set up
         if ($s) StoreLifecycle::expire($s);
         $p = $s ? $s->load(['plan', 'selectedPlan']) : null;
 

@@ -47,6 +47,26 @@ Route::get('/signup/store', [\App\Http\Controllers\StoreSignupController::class,
 Route::post('/signup/store/code', [\App\Http\Controllers\StoreSignupController::class, 'requestOtp'])->middleware('throttle:partner-otp');
 Route::post('/signup/store/verify', [\App\Http\Controllers\StoreSignupController::class, 'verifyOtp'])->middleware('throttle:30,60');
 Route::post('/signup/store', [\App\Http\Controllers\StoreSignupController::class, 'store'])->middleware('throttle:10,1');
+Route::controller(\App\Http\Controllers\StoreSupportController::class)->group(function () {
+    Route::get('/store/support', 'show')->name('store.support');
+    Route::post('/store/support/allow', 'allow')->middleware('throttle:10,1,support-allow')->name('store.support.allow');
+    Route::post('/store/support/stop', 'stop')->name('store.support.stop');
+    Route::post('/store/support/run', 'run')->middleware('throttle:30,1,support-run')->name('store.support.run');
+});
+Route::get('/support', [\App\Http\Controllers\SupportController::class, 'page']);
+Route::post('/support/login/code', [\App\Http\Controllers\SupportController::class, 'code'])->middleware('throttle:partner-otp');
+Route::post('/support/login/verify', [\App\Http\Controllers\SupportController::class, 'verify'])->middleware('throttle:30,60');
+Route::post('/support/logout', [\App\Http\Controllers\SupportController::class, 'logout']);
+// the help desk for support staff: the same controller as the admin's, without delete, bot or staff settings
+Route::prefix('api/support/help')->middleware(\App\Http\Middleware\RequireStaff::class)->controller(\App\Http\Controllers\HelpAdminController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/file/{message}', 'file')->whereNumber('message');
+    Route::post('/tickets/{ticket}/reply', 'reply')->whereNumber('ticket');
+    Route::post('/tickets/{ticket}/close', 'close')->whereNumber('ticket');
+    Route::post('/tickets/{ticket}/flag', 'flag')->whereNumber('ticket');
+    Route::post('/stores/{store}/run', 'run')->whereNumber('store')->middleware('throttle:30,1,desk-run');
+    Route::post('/stores/{store}/open', 'open')->whereNumber('store');
+});
 Route::get('/store/owner-login', [\App\Http\Controllers\PartnerAuthController::class, 'storeLogin']);
 Route::post('/store/admin-address', [\App\Http\Controllers\StoreDashboardController::class, 'adminAddress'])->middleware('throttle:10,1,admin-address')->name('store.admin-address');
 Route::get('/store/dashboard', [\App\Http\Controllers\StoreDashboardController::class, 'show'])->name('store.dashboard');
@@ -121,6 +141,9 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::delete('/partners/test-applications', [PartnerAdminController::class, 'cleanTestApplications']);
     Route::delete('/marketing/visitors', [\App\Http\Controllers\MarketingApiController::class, 'visitorsClean']);
     Route::get('/stores-list', [\App\Http\Controllers\StoreListController::class, 'index']);
+    Route::post('/stores-list', [\App\Http\Controllers\StoreListController::class, 'save']);
+    Route::put('/stores-list/{store}', [\App\Http\Controllers\StoreListController::class, 'save'])->whereNumber('store');
+    Route::delete('/stores-list/{store}', [\App\Http\Controllers\StoreListController::class, 'destroy'])->whereNumber('store');
     Route::put('/stores-list/{store}/domain', [\App\Http\Controllers\StoreListController::class, 'domain'])->whereNumber('store');
     Route::get('/partners/terms', [\App\Http\Controllers\PartnerTermsController::class, 'adminShow']);
     Route::put('/partners/terms', [\App\Http\Controllers\PartnerTermsController::class, 'adminSave']);
@@ -133,6 +156,18 @@ Route::prefix('api/admin')->middleware(\App\Http\Middleware\RequireAdmin::class)
     Route::get('/help/file/{message}', [\App\Http\Controllers\HelpAdminController::class, 'file'])->whereNumber('message');
     Route::post('/help/tickets/{ticket}/reply', [\App\Http\Controllers\HelpAdminController::class, 'reply'])->whereNumber('ticket');
     Route::post('/help/tickets/{ticket}/close', [\App\Http\Controllers\HelpAdminController::class, 'close'])->whereNumber('ticket');
+    Route::post('/help/tickets/{ticket}/flag', [\App\Http\Controllers\HelpAdminController::class, 'flag'])->whereNumber('ticket');
+    Route::delete('/help/tickets/{ticket}', [\App\Http\Controllers\HelpAdminController::class, 'destroy'])->whereNumber('ticket');
+    Route::post('/help/stores/{store}/run', [\App\Http\Controllers\HelpAdminController::class, 'run'])->whereNumber('store');
+    Route::post('/help/stores/{store}/open', [\App\Http\Controllers\HelpAdminController::class, 'open'])->whereNumber('store');
+    Route::put('/help/stores/{store}/terminal', [\App\Http\Controllers\HelpAdminController::class, 'terminalSwitch'])->whereNumber('store');
+    Route::get('/help/bot', [\App\Http\Controllers\HelpAdminController::class, 'botShow']);
+    Route::put('/help/bot', [\App\Http\Controllers\HelpAdminController::class, 'botSave']);
+    Route::post('/help/bot/test', [\App\Http\Controllers\HelpAdminController::class, 'botTest'])->middleware('throttle:20,1,bot-test');
+    Route::get('/support-staff', [\App\Http\Controllers\SupportController::class, 'index']);
+    Route::post('/support-staff', [\App\Http\Controllers\SupportController::class, 'save']);
+    Route::put('/support-staff/{staff}', [\App\Http\Controllers\SupportController::class, 'save'])->whereNumber('staff');
+    Route::delete('/support-staff/{staff}', [\App\Http\Controllers\SupportController::class, 'destroy'])->whereNumber('staff');
     Route::get('/security', [\App\Http\Controllers\SecurityAdminController::class, 'index']);
     Route::get('/security/summary', [\App\Http\Controllers\SecurityAdminController::class, 'summary']);
     Route::post('/security/block', [\App\Http\Controllers\SecurityAdminController::class, 'block']);

@@ -17,10 +17,11 @@ export function themeReveal(origin, apply) {
 export function busy(btn, promise) {
     if (!btn || btn.classList.contains('is-busy')) return promise;
     btn.style.setProperty('--bc', getComputedStyle(btn).color);
-    btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true'); btn.dataset.wasDisabled = btn.disabled ? '1' : ''; btn.disabled = true;
+    btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true');
+    const mine = !btn.disabled; if (mine) btn.disabled = true;   // a button its own code already disabled is left to that code, or it stays stuck
     const done = (ok) => {
         btn.classList.remove('is-busy'); btn.classList.add(ok ? 'is-ok' : 'is-fail'); btn.removeAttribute('aria-busy');
-        setTimeout(() => { btn.classList.remove('is-ok', 'is-fail'); btn.disabled = btn.dataset.wasDisabled === '1'; }, reduce() ? 0 : 900);
+        setTimeout(() => { btn.classList.remove('is-ok', 'is-fail'); if (mine) btn.disabled = false; }, reduce() ? 0 : 900);
     };
     Promise.resolve(promise).then((r) => done(!(r && r.ok === false)), () => done(false));
     return promise;
@@ -40,26 +41,6 @@ function initBusy() {
     document.addEventListener('submit', (e) => {
         setTimeout(() => { if (!e.defaultPrevented && e.submitter && !e.submitter.hasAttribute('data-no-busy')) { e.submitter.style.setProperty('--bc', getComputedStyle(e.submitter).color); e.submitter.classList.add('is-busy'); } }, 0);
     });
-}
-
-// 6. Hold to confirm: [data-hold-confirm] fills while pressed; the click only passes once it is full.
-function initHold() {
-    const MS = 700;
-    document.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-hold-confirm]');
-        if (b && !b.dataset.held) { e.preventDefault(); e.stopImmediatePropagation(); }
-    }, true);
-    let t = null, el = null;
-    const stop = () => { clearTimeout(t); if (el) { el.classList.remove('is-holding'); el = null; } };
-    const start = (e) => {
-        const b = e.target.closest?.('[data-hold-confirm]');
-        if (!b || b.disabled || (e.type === 'keydown' && (e.repeat || (e.key !== 'Enter' && e.key !== ' ')))) return;
-        el = b; b.style.setProperty('--hold-ms', MS + 'ms'); b.classList.add('is-holding');
-        t = setTimeout(() => { b.classList.remove('is-holding'); b.dataset.held = '1'; navigator.vibrate?.(20); b.click(); delete b.dataset.held; el = null; }, reduce() ? 250 : MS);
-    };
-    document.addEventListener('pointerdown', start);
-    document.addEventListener('keydown', start);
-    ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur'].forEach((n) => document.addEventListener(n, stop, true));
 }
 
 // 8. Haptics: a short pulse on key taps (phones that support it).
@@ -134,6 +115,6 @@ export function skeletonSwap(el, html) {
 }
 
 export function initAmbonsMotion() {
-    initBusy(); initHold(); initHaptics(); initTouch(); initBulk(); initFade();
+    initBusy();initHaptics(); initTouch(); initBulk(); initFade();
     window.ambonsMotion = { themeReveal, busy, skeletonSwap };
 }

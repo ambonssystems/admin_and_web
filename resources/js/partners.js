@@ -236,7 +236,7 @@ export function initAmbonsPartners() {
         openModal(`
             <h2 class="font-display font-semibold text-[19px] text-ink">Delete ${esc(p.name)}?</h2>
             <p class="text-sm text-mute mt-2">This permanently removes the application and all private files (Aadhaar, Driving Licence, selfie). This cannot be undone.</p>
-            <div class="flex gap-2 mt-5"><button type="button" data-pt-delete-confirm="${p.id}" data-hold-confirm title="Press and hold to delete" class="${btnBase} bg-danger text-blueink hover:bg-ink">${icon('delete-02')}Delete</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>`, false);
+            <div class="flex gap-2 mt-5"><button type="button" data-pt-delete-confirm="${p.id}" class="${btnBase} bg-danger text-blueink hover:bg-ink">${icon('delete-02')}Delete</button><button type="button" data-pt-close class="${btnBase} border border-line bg-paper text-ink hover:border-blue">Cancel</button></div>`, false);
     }
 
     /* ---- quick lock from the list ---- */
