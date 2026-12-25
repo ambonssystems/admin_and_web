@@ -97,7 +97,7 @@ function (own) {
     }
   }
   var css = document.createElement('style');   // a theme that crops the picture keeps the signboard in view
-  css.textContent = 'img[src^="data:image/svg+xml"]{object-position:center top!important}';
+  css.textContent = 'img[src^="data:image/svg+xml"]{object-position:center top!important}@media(max-width:700px){img[src^="data:image/svg+xml"]{object-position:82% top!important}}';
   document.head.appendChild(css);
   new MutationObserver(fix).observe(app, { childList: true, subtree: true });
   fix();
@@ -118,11 +118,11 @@ JS;
         if (!is_file($file)) $file = dirname(base_path()) . '/store-demo/demo-store/assets/storefront-photo.webp';
         if (!is_file($file)) return $base . 'assets/storefront-photo.webp';
         $name = htmlspecialchars((string) $s->store_name, ENT_XML1);
-        $size = min(90, (int) (1700 / max(1, mb_strlen((string) $s->store_name))));
+        $size = min(80, (int) (1400 / max(1, mb_strlen((string) $s->store_name))));
 
         // shortcut: the photo travels inside each page (about 250 KB); give it its own cached address if pages feel slow
         return 'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024"><image width="1536" height="1024" href="data:image/webp;base64,'
-            . base64_encode(file_get_contents($file)) . '"/><text x="768" y="' . (146 + (int) ($size / 3)) . '" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="' . $size . '" fill="#fff">' . $name . '</text></svg>');
+            . base64_encode(file_get_contents($file)) . '"/><text x="1370" y="' . (146 + (int) ($size / 3)) . '" text-anchor="end" font-family="sans-serif" font-weight="600" font-size="' . $size . '" fill="#fff">' . $name . '</text></svg>');
     }
 
     private const EXTRA_CSS = '.vgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:stretch;margin-top:20px}.vcard{border:1px solid var(--line,#ddd);border-radius:24px;padding:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-content:center}.vcard:has(.vtime p:empty){grid-template-columns:minmax(0,1fr)}.vtime:has(p:empty){display:none}.vcol{display:grid;gap:20px;align-content:start}@media(max-width:560px){.vcard{grid-template-columns:minmax(0,1fr)}}.vcard h3{margin:0 0 4px}.vcard p{margin:0;overflow-wrap:anywhere}.vmap{border:1px solid var(--line,#ddd);border-radius:24px;width:100%;height:100%;min-height:300px}'
@@ -214,19 +214,33 @@ function (h) {
     return (day !== off && now >= from) || (prev !== off && now < to);   // runs past midnight
   }
   function mins(t) { var p = t.split(':'); return p[0] * 60 + +p[1]; }
+  function box() {
+    var art = document.querySelector('.art'); if (art) return art;
+    var img = Array.prototype.find.call(document.querySelectorAll('img'), function (i) { var src = i.getAttribute('src') || ''; return !i.hasAttribute('data-logo') && (src.indexOf('data:image/svg+xml') === 0 || (h.photo && src === h.photo)); });
+    return img && img.parentElement;
+  }
+  function add(to, cls, after) { var d = document.createElement('div'); d.className = cls; if (after) after.after(d); else to.appendChild(d); return d; }
   function draw() {
     var ist = new Date(Date.now() + 19800000), open = isOpen(ist.getUTCDay(), ist.getUTCHours() * 60 + ist.getUTCMinutes());
-    var art = document.querySelector('.art'); if (!art) return;
+    var art = box(); if (!art) return;
+    if (!art.querySelector(':scope > .oboard')) {
+      if (getComputedStyle(art).position === 'static') art.style.position = 'relative';
+      art.classList.add('shopbox');
+      var img = art.querySelector(':scope > img');
+      var shut = add(art, 'shut' + (h.photo ? '' : ' drawn'), img); shut.setAttribute('aria-hidden', 'true');
+      var board = add(art, 'oboard'); board.setAttribute('role', 'status'); board.appendChild(document.createElement('b'));
+    }
     art.classList.toggle('closed', !open);
-    art.querySelector('.oboard b').textContent = open ? 'Open' : 'Closed';
-    art.querySelector('.oboard').hidden = false;
+    var word = art.querySelector(':scope > .oboard b'), now = open ? 'Open' : 'Closed';
+    if (word.textContent !== now) word.textContent = now;
   }
   draw(); setInterval(draw, 30000);
+  new MutationObserver(draw).observe(document.body, { childList: true, subtree: true });
 }
 JS;
 
-    private const BOARD_CSS = '.art .shut{display:none;position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(20,24,28,.62) 0 9px,rgba(120,128,136,.5) 9px 11px,rgba(20,24,28,.62) 11px 18px)}.art .shut.drawn{top:24%}.art.closed .shut{display:block}'
-        . '.art .oboard{position:absolute;right:4%;bottom:5%;z-index:2;background:#fff;color:#12603f;border:3px solid currentColor;border-radius:10px;padding:6px 14px;text-align:center;font-size:clamp(13px,2vw,20px);line-height:1.2}.art .oboard::after{content:"";position:absolute;left:18%;right:18%;top:100%;height:12px;margin-top:3px;border-left:3px solid currentColor;border-right:3px solid currentColor}.art .oboard b{text-transform:uppercase;letter-spacing:.06em}.art.closed .oboard{color:#a3241b}';
+    private const BOARD_CSS = '.shopbox .shut{display:none;position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(20,24,28,.62) 0 9px,rgba(120,128,136,.5) 9px 11px,rgba(20,24,28,.62) 11px 18px)}.shopbox .shut.drawn{top:24%}.shopbox.closed .shut{display:block}'
+        . '.shopbox .oboard{position:absolute;right:4%;bottom:5%;z-index:2;background:#fff;color:#12603f;border:3px solid currentColor;border-radius:10px;padding:6px 14px;text-align:center;font-size:clamp(13px,2vw,20px);line-height:1.2}.shopbox .oboard::after{content:"";position:absolute;left:18%;right:18%;top:100%;height:12px;margin-top:3px;border-left:3px solid currentColor;border-right:3px solid currentColor}.shopbox .oboard b{text-transform:uppercase;letter-spacing:.06em}.shopbox.closed .oboard{color:#a3241b}';
 
     /** The sample text, photo and links written into the template itself. */
     private static function strip(string $html, Store $s): string
@@ -254,8 +268,7 @@ JS;
         // the name sits at the right end of the signboard
         $html = preg_replace('#(<text id="sign") x="870" y="158" text-anchor="middle"#', '$1 x="1420" y="158" text-anchor="end"', $html, 1);
         $timed = $s->opens_at && $s->closes_at;
-        if ($timed) $html = preg_replace_callback('#<div class="art">#', fn ($m) => $m[0] . '<div class="shut' . ($s->store_photo ? '' : ' drawn') . '" aria-hidden="true"></div><div class="oboard" role="status" hidden><b></b></div>', $html, 1);
-        $js = self::NO_HASH_JS . ($timed ? '(' . self::BOARD_JS . ')(' . json_encode(['from' => $s->opens_at, 'to' => $s->closes_at, 'off' => $s->closed_day === null ? -1 : (int) $s->closed_day], JSON_HEX_TAG) . ')' : '');
+        $js = self::NO_HASH_JS . ($timed ? '(' . self::BOARD_JS . ')(' . json_encode(['from' => $s->opens_at, 'to' => $s->closes_at, 'off' => $s->closed_day === null ? -1 : (int) $s->closed_day, 'photo' => (string) $s->store_photo], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ')' : '');
         $html = preg_replace_callback('#</body>(?![\s\S]*</body>)#i', fn () => '<script>' . $js . '</script></body>', $html, 1);
         $html = preg_replace('#(<text id="signsub") x="1250"#', '$1 x="1420"', $html, 1);
         // address, timings and phone in one card, with the map beside it

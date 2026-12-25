@@ -17,12 +17,11 @@ class StoreSiteTimingsTest extends TestCase
     {
         $s = Store::create(['store_name' => 'Timed Store', 'owner_name' => 'T', 'mobile' => '9999900022', 'email' => 'timed@ambons.test', 'city' => 'Lucknow']);
         $html = StoreSiteData::apply(self::PAGE, $s->fresh());
-        $this->assertStringNotContainsString('<div class="oboard"', $html);
+        $this->assertStringNotContainsString('"from":', $html);
 
         $s->update(['opens_at' => '09:00', 'closes_at' => '22:30', 'closed_day' => 0]);
         $html = StoreSiteData::apply(self::PAGE, $s->fresh());
-        $this->assertStringContainsString('<div class="oboard"', $html);
-        $this->assertStringContainsString('{"from":"09:00","to":"22:30","off":0}', $html);
+        $this->assertStringContainsString('{"from":"09:00","to":"22:30","off":0,"photo":""}', $html);
         $this->assertStringContainsString('"timings":"9:00 AM to 10:30 PM. Closed on Sunday."', $html);
     }
 }
