@@ -22,7 +22,7 @@
             {{-- a barcode scanner types the code and presses Enter, which adds that medicine --}}
             <div class="flex gap-2"><input id="bq" type="search" maxlength="60" autocomplete="off" autofocus placeholder="Search medicine, salt or barcode" aria-label="Search medicine, salt or barcode" class="{{ $field }} min-w-0">@if ($store->can('stock_qr_scan'))<button type="button" data-scan="#bq" class="btn !min-h-[46px] border border-line bg-paper text-ink hover:border-blue">Scan</button>@endif</div>
             <p id="bMsg" role="status" class="text-sm text-danger empty:hidden"></p>
-            <ul id="res" class="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2 max-h-[640px] overflow-y-auto content-start p-1 pb-2"></ul>
+            <ul id="res" class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2 max-h-[640px] overflow-y-auto content-start p-1 pb-2"></ul>
         </div>
 
         <form id="billForm" method="post" action="{{ route('store.billing.save') }}" class="{{ $card }} grid gap-4 content-start" novalidate>

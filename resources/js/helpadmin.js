@@ -69,7 +69,7 @@ export function initHelpAdmin() {
             <div class="flex flex-wrap justify-end gap-2">
                 ${Object.entries({ delete_request: 'Request delete', dispute: 'Raise dispute', unsolved: 'Query not solved' }).map(([k, label]) => `<button type="button" data-hr="flag" data-flag="${k}" class="${btn}">${label}</button>`).join('')}
                 ${me.admin && t.flag ? `<button type="button" data-hr="flag" data-flag="" class="${btn}">Clear flag</button>` : ''}
-                ${me.admin ? '<button type="button" data-hr="delete" class="px-3 min-h-[34px] rounded-full border border-danger/40 text-danger text-xs cursor-pointer">Delete chat</button>' : ''}
+                ${me.admin ? '<button type="button" data-hr="delete" title="Delete chat" aria-label="Delete chat" class="w-9 h-9 shrink-0 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button>' : ''}
                 ${t.open ? `<button type="button" data-hr="close" class="${btn}">Close chat</button><button type="button" data-hr="reply" class="px-3 min-h-[34px] rounded-full bg-blue text-blueink text-xs font-medium cursor-pointer">Send reply</button>` : ''}</div>`;
         if (keep) box.querySelector('[data-file]')?.replaceChildren(keep);
         const area = box.querySelector('textarea');
@@ -163,7 +163,7 @@ function initStaff(api, toast, esc, $) {
     const draw = (d) => {
         rows = d.staff;
         $('staffList').innerHTML = rows.length ? rows.map((s) => `<div class="rounded-2xl border border-line p-3 text-xs grid gap-1.5"><p class="text-sm text-ink">${esc(s.name)} <span class="text-mute">${s.type === 'technical' ? 'Technical support' : 'Support'}${s.is_active ? '' : ' · Off'}</span></p><p class="text-mute break-all">${esc(s.email)}</p>
-            <div class="flex gap-1.5"><button type="button" data-staff="edit" data-id="${s.id}" data-no-busy class="px-3 min-h-[30px] rounded-full border border-line cursor-pointer">Edit</button><button type="button" data-staff="remove" data-id="${s.id}" class="px-3 min-h-[30px] rounded-full border border-danger/40 text-danger cursor-pointer">Remove</button></div></div>`).join('') : '<p class="text-sm text-mute">No support staff yet.</p>';
+            <div class="flex gap-1.5"><button type="button" data-staff="edit" data-id="${s.id}" data-no-busy title="Edit" aria-label="Edit" class="w-9 h-9 shrink-0 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-line text-ink hover:border-blue hover:text-bluetext"><i class="hgi-stroke hgi-pencil-edit-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button><button type="button" data-staff="remove" data-id="${s.id}" title="Remove" aria-label="Remove" class="w-9 h-9 shrink-0 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button></div></div>`).join('') : '<p class="text-sm text-mute">No support staff yet.</p>';
     };
     const reset = () => { form.reset(); form.dataset.id = ''; };
     form.addEventListener('submit', async (e) => {

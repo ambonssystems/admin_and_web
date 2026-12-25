@@ -42,9 +42,11 @@ class DemoAdminController extends Controller
     private static function usage(): array
     {
         $names = DemoTheme::pluck('name', 'id');
+        $bought = \App\Models\StorePayment::where(['kind' => 'theme', 'status' => 'approved'])->get(['store_id', 'item_id'])->groupBy('store_id');
 
         return \App\Models\Store::orderBy('store_name')->get()->map(fn ($s) => [
             'store' => $s->store_name, 'code' => $s->code, 'site' => $s->subdomain ? \App\Services\Tenancy::url($s) : null, 'theme' => $names[$s->theme_id] ?? 'Ambons design',
+            'bought' => ($bought[$s->id] ?? collect())->map(fn ($b) => $names[$b->item_id] ?? null)->filter()->unique()->implode(', '),
         ])->all();
     }
 

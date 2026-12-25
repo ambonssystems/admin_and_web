@@ -11,8 +11,15 @@
 
     <form id="lgStep1" class="grid gap-4" novalidate>
         <input id="lgId" autocomplete="username" required placeholder="Email, mobile number or ID" aria-label="Email, mobile number or ID" class="{{ $field }}">
-        <button type="submit" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-blue text-blueink font-display font-medium text-base cursor-pointer hover:bg-ink hover:text-paper transition-colors">Send code</button>
+        <button type="submit" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-blue text-blueink font-display font-medium text-base cursor-pointer hover:bg-ink hover:text-paper transition-colors">Continue</button>
         @unless (isset($store))<p class="text-sm text-mute">New here? <a class="text-bluetext hover:underline" href="{{ route('signup') }}">Sign up</a></p>@endunless
+    </form>
+
+    <form id="lgPw" class="hidden grid gap-4" novalidate>
+        <label class="grid gap-1.5 text-sm font-medium text-mute"><span>Password</span>
+            <input id="lgPass" type="password" autocomplete="current-password" maxlength="100" class="{{ $field }}"></label>
+        <button type="submit" class="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-blue text-blueink font-display font-medium text-base cursor-pointer hover:bg-ink hover:text-paper transition-colors">Log in</button>
+        <button type="button" id="lgForgot" class="text-sm text-bluetext hover:underline justify-self-start cursor-pointer">Forgot password</button>
     </form>
 
     <form id="lgStep2" class="hidden grid gap-4" novalidate>
@@ -37,15 +44,31 @@
     (function tick() { btn.textContent = sec > 0 ? 'Resend code in ' + sec + 's' : 'Resend code'; if (sec <= 0) { btn.disabled = false; clearInterval(timer); } sec--; })();
     timer = setInterval(function () { btn.textContent = sec > 0 ? 'Resend code in ' + sec + 's' : 'Resend code'; if (sec <= 0) { btn.disabled = false; clearInterval(timer); } sec--; }, 1000);
   }
+  var forgot = false;
+  function show(id) { ['lgStep1', 'lgPw', 'lgStep2'].forEach(function (f) { $(f).classList.toggle('hidden', f !== id); }); }
+  function codeSent(j) {
+    token = j.token; show('lgStep2');
+    $('lgSent').textContent = j.test ? 'Enter your verification code.' : 'We have sent a verification code to ' + j.email_masked + '.';
+    cooldown(j.resend_seconds); $('lgCode').focus();
+  }
   function send() {
     FieldErr.begin($('lgStep1'));
-    return post('/login/code', { identifier: $('lgId').value }).then(function (x) {
+    return post('/login/code', { identifier: $('lgId').value, forgot: forgot }).then(function (x) {
       if (!x.ok) { err(x.j.message || 'Could not send the code.', $('lgId')); if (x.j.retry_after) cooldown(x.j.retry_after); return; }
-      token = x.j.token; $('lgStep1').classList.add('hidden'); $('lgStep2').classList.remove('hidden');
-      $('lgSent').textContent = x.j.test ? 'Enter your verification code.' : 'We have sent a verification code to ' + x.j.email_masked + '.';
-      cooldown(x.j.resend_seconds); $('lgCode').focus();
+      if (x.j.password) { show('lgPw'); $('lgPass').focus(); return; }
+      codeSent(x.j);
     });
   }
+  $('lgForgot').addEventListener('click', function () { forgot = true; send(); });
+  $('lgPw').addEventListener('submit', function (e) {
+    e.preventDefault(); FieldErr.begin($('lgPw'));
+    if (!$('lgPass').value) return FieldErr.set($('lgPass'), 'Enter your password.');
+    post('/login/password', { identifier: $('lgId').value, password: $('lgPass').value }).then(function (x) {
+      if (x.ok && x.j.redirect) window.location = x.j.redirect;
+      else if (x.ok && x.j.token) codeSent(x.j);
+      else err(x.j.message || 'Could not log in.', $('lgPass'));
+    });
+  });
   $('lgStep1').addEventListener('submit', function (e) { e.preventDefault(); FieldErr.begin($('lgStep1')); if (!$('lgId').value.trim()) return FieldErr.set($('lgId'), 'Enter your email, mobile number or ID.'); send(); });
   $('lgResend').addEventListener('click', send);
   $('lgStep2').addEventListener('submit', function (e) {

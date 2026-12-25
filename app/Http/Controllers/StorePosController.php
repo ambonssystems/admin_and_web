@@ -38,7 +38,7 @@ class StorePosController extends Controller
             // shortcut: the whole list goes to the page for instant search; page it over fetch when a store passes a few thousand medicines
             'items' => StoreProduct::where('store_id', $s->id)->orderBy('name')->get()->map(fn ($p) => [
                 'id' => $p->id, 'n' => $p->name, 'g' => (string) $p->salt, 'p' => (string) $p->pack, 'b' => (string) $p->batch, 'bc' => (string) $p->barcode,
-                'e' => $p->expiry?->format('M Y') ?? '', 'x' => $p->isExpired(), 'm' => $p->mrp, 'q' => $p->qty, 'out' => $p->status === 2, 'r' => $p->rx,
+                'e' => $p->expiry?->format('M Y') ?? '', 'x' => $p->isExpired(), 'm' => $p->mrp, 'q' => $p->qty, 'out' => $p->status === 2, 'r' => $p->rx, 'ph' => $p->photo,
             ])->values(),
         ]);
     }

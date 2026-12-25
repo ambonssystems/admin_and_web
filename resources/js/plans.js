@@ -28,7 +28,7 @@ export function initAmbonsPlans() {
             <p class="text-xs text-mute">${p.stores} ${p.stores === 1 ? 'store' : 'stores'}</p></div>
         <div class="flex items-center justify-between gap-1 flex-wrap">
             <label class="flex items-center gap-2 text-xs text-mute cursor-pointer"><input type="checkbox" data-a="toggle" ${p.is_active ? 'checked' : ''} class="w-4 h-4 accent-blue" aria-label="${esc(p.name)} on or off"><span>${p.is_active ? 'On' : 'Off'}</span></label>
-            <button type="button" data-a="edit" class="min-h-[32px] px-3 rounded-full border border-line bg-paper text-xs font-medium text-ink hover:border-blue cursor-pointer">Edit</button>
+            <button type="button" data-a="edit" title="Edit ${esc(p.name)}" aria-label="Edit ${esc(p.name)}" class="w-9 h-9 shrink-0 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-line text-ink hover:border-blue hover:text-bluetext"><i class="hgi-stroke hgi-pencil-edit-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button>
         </div></div>`;
 
     // Groups can be closed; the choice is remembered on this browser.

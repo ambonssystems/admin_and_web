@@ -42,6 +42,12 @@ Route::get('/login', [\App\Http\Controllers\PartnerAuthController::class, 'login
 Route::redirect('/partner/login', '/login', 301);
 Route::post('/login/code', [\App\Http\Controllers\PartnerAuthController::class, 'sendCode'])->middleware('throttle:partner-otp');
 Route::post('/login/verify', [\App\Http\Controllers\PartnerAuthController::class, 'verify'])->middleware('throttle:30,60');
+Route::post('/login/password', [\App\Http\Controllers\PartnerAuthController::class, 'password'])->middleware('throttle:20,10,store-password');
+Route::controller(\App\Http\Controllers\StoreAccountController::class)->group(function () {
+    Route::get('/store/account', 'show')->name('store.account');
+    Route::post('/store/account/password', 'password')->middleware('throttle:10,10,store-account')->name('store.account.password');
+    Route::post('/store/account/two-factor', 'twoFactor')->middleware('throttle:10,10,store-2fa')->name('store.account.two-factor');
+});
 Route::redirect('/signup', '/signup/store')->name('signup');   // partners sign up via /become-a-partner only
 Route::get('/signup/store', [\App\Http\Controllers\StoreSignupController::class, 'create'])->name('store.signup');
 Route::post('/signup/store/code', [\App\Http\Controllers\StoreSignupController::class, 'requestOtp'])->middleware('throttle:partner-otp');

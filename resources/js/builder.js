@@ -19,7 +19,7 @@ export function initAmbonsBuilder() {
         try {
             const d = await api('');
             product = d.products.find((p) => p.slug === 'medical-store') || null;
-            $('wbUsage').innerHTML = d.usage.length ? `<table class="w-full text-sm"><thead><tr class="text-left text-xs text-mute"><th class="py-2 pr-3 font-medium">Store</th><th class="pr-3 font-medium">Store ID</th><th class="pr-3 font-medium">Website</th><th class="font-medium">Theme</th></tr></thead><tbody>${d.usage.map((u) => `<tr class="border-t border-line"><td class="py-2 pr-3 text-ink">${esc(u.store)}</td><td class="pr-3 text-mute">${esc(u.code)}</td><td class="pr-3">${u.site ? `<a href="${esc(u.site)}" target="_blank" rel="noopener" class="text-bluetext hover:underline">${esc(u.site.replace(/^https?:\/\//, ''))}</a>` : '<span class="text-mute">No website yet</span>'}</td><td class="text-ink">${esc(u.theme)}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm text-mute">No stores yet.</p>';
+            $('wbUsage').innerHTML = d.usage.length ? `<table class="w-full text-sm"><thead><tr class="text-left text-xs text-mute"><th class="py-2 pr-3 font-medium">Store</th><th class="pr-3 font-medium">Store ID</th><th class="pr-3 font-medium">Website</th><th class="pr-3 font-medium">Using</th><th class="font-medium">Bought</th></tr></thead><tbody>${d.usage.map((u) => `<tr class="border-t border-line"><td class="py-2 pr-3 text-ink">${esc(u.store)}</td><td class="pr-3 text-mute">${esc(u.code)}</td><td class="pr-3">${u.site ? `<a href="${esc(u.site)}" target="_blank" rel="noopener" class="text-bluetext hover:underline">${esc(u.site.replace(/^https?:\/\//, ''))}</a>` : '<span class="text-mute">No website yet</span>'}</td><td class="pr-3 text-ink">${esc(u.theme)}</td><td class="text-mute">${esc(u.bought || 'None')}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm text-mute">No stores yet.</p>';
         } catch (e) { return; }
         const themes = (product?.themes || []).filter((t) => t.source === 'upload');
         $('wbList').innerHTML = themes.length ? themes.map((t) => `<div class="rounded-2xl border border-line p-3 grid gap-2 content-start ${t.is_enabled ? '' : 'opacity-60'}" data-theme="${t.id}">
@@ -30,7 +30,7 @@ export function initAmbonsBuilder() {
             <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label class="flex items-center gap-2 text-xs text-mute cursor-pointer"><input type="checkbox" data-on ${t.is_enabled ? 'checked' : ''} class="w-4 h-4 accent-blue">On</label>
                 <a href="${esc(t.preview_url)}" target="_blank" rel="noopener" class="text-xs text-bluetext hover:underline">Preview</a>
-                <button type="button" data-del class="text-xs text-danger hover:underline cursor-pointer">Delete</button>
+                <button type="button" data-del title="Delete theme" aria-label="Delete theme" class="w-9 h-9 shrink-0 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button>
             </div></div>`).join('') : '<p class="text-sm text-mute">No uploaded themes yet. Stores have the Ambons design.</p>';
     };
 

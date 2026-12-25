@@ -45,6 +45,9 @@ class StoreSetupController extends Controller
             'store_address' => ['required', 'string', 'min:20', 'max:300', new \App\Rules\Plain('address')],
             'pincode' => ['required', 'regex:/' . Store::PINCODE_REGEX . '/'],
             'pharmacist_name' => ['required', 'string', 'max:120', new \App\Rules\Plain('name')],
+            'opens_at' => ['nullable', 'date_format:H:i', 'required_with:closes_at'],
+            'closes_at' => ['nullable', 'date_format:H:i', 'required_with:opens_at'],
+            'closed_day' => ['nullable', 'integer', 'between:0,6'],
             'pharmacist_reg_no' => ['nullable', 'required_if:store_type,retail', 'string', 'max:25', 'regex:/' . Store::PHARMACIST_REG_REGEX . '/'],
             'drug_licence_no2' => ['nullable', 'string', 'min:5', 'max:40', 'regex:/' . Store::LICENCE_REGEX . '/'],
             'gstin' => ['nullable', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i'],
@@ -92,7 +95,8 @@ class StoreSetupController extends Controller
         $date = fn ($k) => empty($d[$k]) ? null : Carbon::createFromFormat('d/m/Y', $d[$k])->toDateString();
         $more = ['gstin' => strtoupper((string) ($d['gstin'] ?? '')) ?: null, 'drug_licence_no2' => strtoupper((string) ($d['drug_licence_no2'] ?? '')) ?: null, 'constitution' => $d['constitution'] ?? null, 'licence_issued_on' => $date('licence_issued_on'),
             'pharmacist_guardian' => $d['pharmacist_guardian'] ?? null, 'pharmacist_qualification' => $d['pharmacist_qualification'] ?? null,
-            'pharmacist_reg_date' => $date('pharmacist_reg_date'), 'pharmacist_valid_upto' => $date('pharmacist_valid_upto')];
+            'pharmacist_reg_date' => $date('pharmacist_reg_date'), 'pharmacist_valid_upto' => $date('pharmacist_valid_upto'),
+            'opens_at' => $d['opens_at'] ?? null, 'closes_at' => $d['closes_at'] ?? null, 'closed_day' => $d['closed_day'] ?? null];
         // a renewal (later validity) keeps the earlier licence in the list on the website
         if ($s->drug_licence_no && $s->licence_valid_upto && $date('licence_valid_upto') > substr((string) $s->licence_valid_upto, 0, 10)) {
             $more['licence_history'] = [...($s->licence_history ?? []), ['no' => $s->drug_licence_no, 'no2' => $s->drug_licence_no2, 'holder' => $s->licence_holder,

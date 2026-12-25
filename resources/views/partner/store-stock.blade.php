@@ -61,7 +61,7 @@
                 <tbody>
                 @foreach ($items as $p)
                     <tr class="border-t border-line">
-                        <td class="py-3 pr-4 min-w-[180px]"><p class="text-ink">{{ $p->name }}@if ($p->rx) <span class="text-xs text-danger">Rx</span>@endif</p><p class="text-xs text-mute">{{ implode(' · ', array_filter([$p->salt, $p->pack])) }}</p></td>
+                        <td class="py-3 pr-4 min-w-[220px]"><div class="flex items-center gap-3"><span class="w-10 h-10 shrink-0 rounded-xl bg-lav/60 grid place-items-center overflow-hidden">@if ($p->photo)<img src="{{ $p->photo }}" alt="" loading="lazy" class="w-full h-full object-cover">@else<x-icon name="medicine-02" class="text-bluetext" />@endif</span><div class="min-w-0"><p class="text-ink">{{ $p->name }}@if ($p->rx) <span class="text-xs text-danger">Rx</span>@endif</p><p class="text-xs text-mute">{{ implode(' · ', array_filter([$p->salt, $p->pack])) }}</p></div></div></td>
                         <td class="pr-4 whitespace-nowrap">{{ $p->category }}</td>
                         <td class="pr-4 whitespace-nowrap"><p class="{{ $p->isExpired() ? 'text-danger' : '' }}">{{ $p->expiry?->format('M Y') ?? '—' }}</p><p class="text-xs text-mute">{{ $p->batch ? 'Batch ' . $p->batch : '' }}</p></td>
                         <td class="pr-4 whitespace-nowrap">₹{{ number_format($p->mrp, 2) }}</td>
@@ -81,9 +81,9 @@
                         <td class="pr-4">@include('partials.stock-badge')</td>
                         <td>
                             <div class="flex gap-2 justify-end">
-                                @if ($canAdd)<a href="{{ route('store.stock', ['edit' => $p->id]) }}" class="btn !min-h-[36px] text-sm border border-line bg-paper text-ink hover:border-blue">Edit</a>@endif
+                                @if ($canAdd)<a href="{{ route('store.stock', ['edit' => $p->id]) }}" title="Edit {{ $p->name }}" aria-label="Edit {{ $p->name }}" class="w-9 h-9 shrink-0 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-line text-ink hover:border-blue hover:text-bluetext"><i class="hgi-stroke hgi-pencil-edit-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></a>@endif
                                 @if (!$store->isClosed())
-                                    <form method="post" action="{{ route('store.stock.delete', $p->id) }}" onsubmit="return confirm('Remove this medicine from your stock?')">@csrf @method('DELETE')<button type="submit" class="btn !min-h-[36px] text-sm border border-line bg-paper text-danger">Remove</button></form>
+                                    <form method="post" action="{{ route('store.stock.delete', $p->id) }}" onsubmit="return confirm('Remove this medicine from your stock?')">@csrf @method('DELETE')<button type="submit" title="Remove {{ $p->name }}" aria-label="Remove {{ $p->name }}" class="w-9 h-9 shrink-0 inline-grid place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button></form>
                                 @endif
                             </div>
                         </td>
@@ -101,7 +101,7 @@
 
 @if ($canAdd)
 <x-modal id="medModal" :title="$edit ? 'Edit medicine' : 'Add a medicine'" :footer="false">
-    <form method="post" action="{{ route('store.stock.save', $edit?->id) }}" class="grid gap-4" novalidate>
+    <form method="post" action="{{ route('store.stock.save', $edit?->id) }}" enctype="multipart/form-data" class="grid gap-4" novalidate>
         @csrf
         <input type="hidden" name="has_website_box" value="1">
         @if ($errors->any())<div role="alert" class="rounded-2xl bg-danger/10 text-danger text-sm px-4 py-3">{{ $errors->first() }}</div>@endif
@@ -124,6 +124,11 @@
             <label class="{{ $lbl }}"><span>GST %</span><select name="gst_rate" data-cs class="{{ $field }}">@foreach (\App\Models\StoreProduct::GST as $g)<option value="{{ $g }}" @selected((int) $v('gst_rate', 5) === $g)>{{ $g }}%</option>@endforeach</select></label>
             <label class="{{ $lbl }}"><span>HSN</span><input name="hsn" value="{{ $v('hsn') }}" maxlength="8" inputmode="numeric" class="{{ $field }}"></label>
             <label class="{{ $lbl }}"><span>Availability <span class="text-xs">(if stock is empty)</span></span><select name="status" data-cs class="{{ $field }}">@foreach (\App\Models\StoreProduct::STATUS as $k => $t)<option value="{{ $k }}" @selected((int) $v('status', 0) === $k)>{{ $t }}</option>@endforeach</select></label>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+            @if ($edit?->photo)<img src="{{ $edit->photo }}" alt="" class="w-14 h-14 rounded-xl object-cover border border-line">@endif
+            <label class="{{ $lbl }} flex-1 min-w-[220px]"><span>Photo <span class="text-xs">(optional)</span></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm text-ink"></label>
+            @if ($edit?->photo)<label class="flex items-center gap-2 text-sm text-ink cursor-pointer" title="Remove photo"><input type="checkbox" name="remove_photo" value="1" aria-label="Remove photo" class="w-4 h-4 accent-blue"><x-icon name="delete-02" class="text-danger" /></label>@endif
         </div>
         <label class="flex items-center gap-2 text-sm text-ink cursor-pointer"><input type="checkbox" name="rx" value="1" @checked($v('rx')) class="w-4 h-4 accent-blue"><span>Prescription required</span></label>
         <label class="flex items-center gap-2 text-sm text-ink cursor-pointer"><input type="checkbox" name="on_website" value="1" @checked($errors->any() ? old('on_website') : ($edit?->on_website ?? true)) class="w-4 h-4 accent-blue"><span>Show on my website</span></label>

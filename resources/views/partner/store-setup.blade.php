@@ -43,6 +43,11 @@
                     <label class="{{ $lbl }}"><span>Pincode</span><input name="pincode" value="{{ $v('pincode') }}" inputmode="numeric" maxlength="6" class="{{ $field }}"></label>
                     <label class="{{ $lbl }} sm:col-span-3"><span>Store address</span><input name="store_address" value="{{ $v('store_address') }}" maxlength="300" placeholder="Shop no., street, area, city" autocomplete="street-address" class="{{ $field }}"></label>
                 </div>
+                <div class="grid sm:grid-cols-3 gap-4">
+                    <label class="{{ $lbl }}"><span>Opens at <span class="text-xs">(optional)</span></span><input type="time" name="opens_at" value="{{ $v('opens_at') }}" class="{{ $field }}"></label>
+                    <label class="{{ $lbl }}"><span>Closes at <span class="text-xs">(optional)</span></span><input type="time" name="closes_at" value="{{ $v('closes_at') }}" class="{{ $field }}"></label>
+                    <label class="{{ $lbl }}"><span>Weekly off</span><select name="closed_day" data-cs data-placeholder="None" class="{{ $field }}"><option value="">None</option>@foreach (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as $n => $t)<option value="{{ $n }}" @selected((string) $v('closed_day') === (string) $n)>{{ $t }}</option>@endforeach</select></label>
+                </div>
                 <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-end gap-4 max-w-[380px] w-full justify-self-center">
                     <x-file-field square ratio="aspect-[2/1]" name="logo" label="Store logo (horizontal, optional)" :preview="$store->logo" />
                     <x-file-field square name="favicon" label="Store icon (1:1, optional)" :preview="$store->favicon" />

@@ -32,6 +32,7 @@ class SecurityAdminController extends Controller
                 ->groupBy('ip', 'kind', 'path', 'store_id')->orderByDesc('created_at')->limit(100)->get()
                 ->map(fn ($e) => (array) $e + ['store' => $stores[$e->store_id] ?? null]),
             'blocked' => DB::table('blocked_ips')->where(fn ($q) => $q->whereNull('until')->orWhere('until', '>', now()))->orderByDesc('id')->get(),
+            'resets' => \App\Services\StoreAuth::report((int) ($f['days'] ?? 7)),
         ]);
     }
 
@@ -99,6 +100,7 @@ class SecurityAdminController extends Controller
     {
         $this->guard($request);
         $n = DB::table('security_events')->where('created_at', '<', now()->subDays(90))->delete()
+            + DB::table('store_auth_events')->where('created_at', '<', now()->subDays(90))->delete()
             + DB::table('partner_otps')->where('created_at', '<', now()->subDays(7))->delete()
             + DB::table('sessions')->where('last_activity', '<', now()->subMinutes((int) config('session.lifetime'))->timestamp)->delete();
 

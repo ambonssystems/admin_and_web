@@ -13,7 +13,7 @@ class StoreProduct extends Model
     public const GST = [0, 5, 12, 18];
     public const EXPIRY_DAYS = 90;
 
-    protected $fillable = ['store_id', 'category', 'name', 'salt', 'pack', 'mrp', 'status', 'rx', 'qty', 'low_at', 'high_at', 'batch', 'expiry', 'barcode', 'gst_rate', 'hsn', 'on_website'];
+    protected $fillable = ['store_id', 'category', 'name', 'salt', 'pack', 'mrp', 'status', 'rx', 'qty', 'low_at', 'high_at', 'batch', 'expiry', 'barcode', 'gst_rate', 'hsn', 'on_website', 'photo'];
 
     protected $casts = ['mrp' => 'float', 'status' => 'integer', 'rx' => 'boolean', 'qty' => 'integer', 'low_at' => 'integer', 'high_at' => 'integer', 'expiry' => 'date', 'gst_rate' => 'integer', 'on_website' => 'boolean'];
 

@@ -58,6 +58,7 @@
                         @if ($favicon)<img src="{{ $favicon }}" alt="{{ $ps->store_name }}" class="w-full h-full object-contain">@else<span class="font-display font-semibold text-bluetext">{{ mb_strtoupper(mb_substr($ps?->store_name ?? 'M', 0, 1)) }}</span>@endif
                     </summary>
                     <div class="absolute right-0 top-[52px] z-50 w-52 rounded-2xl border border-line bg-paper p-2 grid gap-1">
+                        <a href="{{ route('store.account') }}" class="flex items-center gap-3 min-h-11 px-3 rounded-xl text-[15px] text-ink hover:bg-lav"><x-icon name="square-lock-02" />Password and security</a>
                         <a href="{{ route('store.setup') }}" class="flex items-center gap-3 min-h-11 px-3 rounded-xl text-[15px] text-ink hover:bg-lav"><x-icon name="user" />Edit profile</a>
                         <button type="button" data-theme-switch data-no-busy class="flex items-center gap-3 min-h-11 px-3 rounded-xl text-[15px] text-ink hover:bg-lav cursor-pointer"><x-icon name="paint-board" />Theme change</button>
                         <form method="post" action="{{ route('partner.logout') }}">@csrf<button type="submit" class="w-full flex items-center gap-3 min-h-11 px-3 rounded-xl text-[15px] text-danger hover:bg-lav cursor-pointer"><x-icon name="logout-01" />Log out</button></form>

@@ -12,6 +12,9 @@
         </form>
         <div id="secBlocked" class="grid gap-2 mt-3"></div>
     </x-admin-card>
+    <x-admin-card title="Store password resets" subtitle="Forgot password and password guessing on store logins: the owner, or an attack?">
+        <div class="overflow-auto max-h-[320px]"><table class="w-full text-sm"><tbody id="secResets"></tbody></table></div>
+    </x-admin-card>
     <x-admin-card title="Recent events" subtitle="Failed logins, scans for hidden files, licence download tries and more.">
         <div class="flex items-center gap-3 flex-wrap mb-2">
             <select id="secKind" aria-label="Type of event" class="h-[36px] rounded-xl border border-line bg-paper px-3 text-sm text-ink"><option value="">All types</option></select>

@@ -29,6 +29,8 @@ class Store extends Model
 
     protected $guarded = [];
 
+    protected $hidden = ['password'];
+
     /** Words an owner cannot use for the admin address: the site itself uses them. */
     public const ADMIN_SLUG_TAKEN = ['login', 'store', 'partner', 'licence', 'photo', 'media', 'build', 'storage', 'uploads', 'websites', 'api', 'fonts', 'signup', 'theme-thumbs', 'support'];
 

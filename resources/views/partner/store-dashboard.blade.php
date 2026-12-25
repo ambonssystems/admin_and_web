@@ -30,6 +30,7 @@
     @if (!empty($pos))@include('partials.store-pos-stats')@endif
 
     @if (session('notice'))<div class="rounded-2xl bg-success/10 text-success text-sm px-4 py-3">{{ session('notice') }}</div>@endif
+    @if ($store && !$store->password && !$isTest)<a href="{{ route('store.account') }}" class="rounded-2xl border border-blue bg-lav/60 text-ink text-sm px-4 py-3 flex items-center gap-2"><x-icon name="square-lock-02" />Set a password, so you can log in without an email code.</a>@endif
     @if (session('error') || $errors->any())<div class="rounded-2xl bg-danger/10 text-danger text-sm px-4 py-3">{{ session('error') ?? $errors->first() }}</div>@endif
 
     @if ($store && $store->subdomain)

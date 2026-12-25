@@ -146,7 +146,7 @@ class DemoServeController extends Controller
             ['src="' . $prefix . '/photo/pharmacist', '"' . $prefix . '/photo/pharmacist', "'" . $prefix . '/licence/', "location.origin + '" . $prefix . "?cert='", "const url=location.origin+'" . $prefix . "';"],
             $html);
         // relative files resolve against <base>; "#section" links must still stay on this page
-        $head = '<base href="' . $prefix . '/"><script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href^="#"]\');if(a&&!e.defaultPrevented){e.preventDefault();location.hash=a.getAttribute("href")}})</script>';
+        $head = '<base href="' . $prefix . '/"><script>' . \App\Services\StoreSiteData::NO_HASH_JS . '</script>';
 
         return preg_replace_callback('#<head[^>]*>#i', fn ($m) => $m[0] . $head, $html, 1);
     }

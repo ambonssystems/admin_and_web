@@ -27,16 +27,16 @@ export function initAmbonsPos() {
         const found = s ? items.filter((i) => `${i.n} ${i.g}`.toLowerCase().includes(s) || i.bc.toLowerCase() === s) : items;
         $('res').innerHTML = found.slice(0, 120).map((i) => {
             const state = i.x ? 'Expired' : i.out || !max(i) ? 'Out of stock' : i.q === null ? '' : i.q + ' in stock';
-            return `<li class="min-w-0 rounded-2xl border border-line bg-paper shadow-sm p-2 grid gap-2 content-start" title="${esc([i.n, i.g, i.p, i.b && 'Batch ' + i.b, i.e && 'Exp ' + i.e].filter(Boolean).join(' · '))}">
-            <div class="relative aspect-[4/3] rounded-xl bg-lav/60 grid place-items-center">
-                <i class="hgi-stroke hgi-medicine-02 text-[52px] leading-none text-bluetext" aria-hidden="true"></i>
-                ${i.r ? '<span class="absolute top-1.5 right-1.5 rounded-full bg-danger text-white text-[10px] font-medium leading-none px-1.5 py-1">Rx</span>' : ''}
-                <span class="absolute bottom-1 inset-x-1 text-center text-[10px] ${max(i) ? 'text-mute' : 'text-danger'}">${state}</span>
+            return `<li class="min-w-0 aspect-square rounded-2xl border border-line bg-paper p-1.5 flex flex-col gap-1" title="${esc([i.n, i.g, i.p, i.b && 'Batch ' + i.b, i.e && 'Exp ' + i.e].filter(Boolean).join(' · '))}">
+            <div class="relative flex-1 min-h-0 aspect-square self-center max-w-full rounded-xl bg-lav/60 grid place-items-center overflow-hidden">
+                ${i.ph ? `<img src="${esc(i.ph)}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover">` : '<i class="hgi-stroke hgi-medicine-02 text-[34px] leading-none text-bluetext" aria-hidden="true"></i>'}
+                ${i.r ? '<span class="absolute top-1 right-1 rounded-full bg-danger text-white text-[9px] font-medium leading-none px-1.5 py-0.5">Rx</span>' : ''}
+                ${state ? `<span class="absolute bottom-0 inset-x-0 bg-paper/85 text-center text-[9px] leading-[13px] ${max(i) ? 'text-mute' : 'text-danger'}">${state}</span>` : ''}
             </div>
-            <p class="text-[13px] leading-tight text-ink text-center line-clamp-2 min-h-[2.5em]">${esc(i.n)}</p>
-            <div class="grid grid-cols-2 gap-1.5 items-center text-sm">
-                <span class="min-w-0 text-center font-medium text-ink">${money(i.m)}</span>
-                <button type="button" class="btn !min-h-[44px] !px-0 !rounded-xl w-full bg-blue text-blueink hover:bg-ink hover:text-paper text-sm disabled:opacity-40" data-add="${i.id}" aria-label="Add ${esc(i.n)}" ${max(i) ? '' : 'disabled'}>Add</button>
+            <p class="text-[12px] leading-4 h-4 shrink-0 text-ink text-center line-clamp-1 break-all">${esc(i.n)}</p>
+            <div class="flex items-center justify-between gap-1">
+                <span class="min-w-0 truncate text-[13px] font-medium text-ink">${money(i.m)}</span>
+                <button type="button" class="shrink-0 h-[28px] px-3 rounded-lg bg-blue text-blueink hover:bg-ink hover:text-paper text-xs font-medium cursor-pointer disabled:opacity-40" data-add="${i.id}" aria-label="Add ${esc(i.n)}" ${max(i) ? '' : 'disabled'}>Add</button>
             </div></li>`;
         }).join('')
             || `<li class="col-span-full text-sm text-mute py-3">${items.length ? 'Nothing matches your search.' : 'No medicines yet. Add them in My stock.'}</li>`;

@@ -177,6 +177,23 @@ class StorePosTest extends TestCase
         $this->as($s)->get('/store/dashboard')->assertOk()->assertSee('visitor@example.com')->assertSee('QR download');
     }
 
+    public function test_a_medicine_photo_is_optional_and_can_be_removed(): void
+    {
+        $s = $this->store();
+        $base = ['name' => 'Dolo', 'category' => 'Fever', 'mrp' => 30];
+        $this->as($s)->post('/store/stock', $base)->assertSessionHasNoErrors();
+        $p = \App\Models\StoreProduct::where('store_id', $s->id)->sole();
+        $this->assertNull($p->photo);
+        $this->as($s)->post('/store/stock/' . $p->id, $base + ['photo' => \Illuminate\Http\UploadedFile::fake()->image('a.png', 60, 60)])->assertSessionHasNoErrors();
+        $url = $p->fresh()->photo;
+        $this->assertStringStartsWith('/uploads/medicines/m-', $url);
+        $this->as($s)->post('/store/stock/' . $p->id, $base)->assertSessionHasNoErrors();
+        $this->assertSame($url, $p->fresh()->photo);   // saving again keeps it
+        $this->as($s)->post('/store/stock/' . $p->id, $base + ['remove_photo' => 1]);
+        $this->assertNull($p->fresh()->photo);
+        unlink(public_path($url));
+    }
+
     public function test_quantity_buttons_and_import_update_the_stock(): void
     {
         $s = $this->store();

@@ -32,7 +32,7 @@
                     <div class="min-w-0 flex-1 text-xs text-mute">Payment QR image (PNG, JPG or WebP, max 1 MB).</div>
                     <input id="payQrFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
                     <x-admin-button id="payQrBtn" icon="image-upload" class="!min-h-[34px] !px-3 text-xs">Upload</x-admin-button>
-                    <x-admin-button id="payQrRm" icon="delete-02" class="!min-h-[34px] !px-3 text-xs">Remove</x-admin-button>
+                    <x-admin-button id="payQrRm" icon="delete-02" title="Remove" aria-label="Remove" class="!min-h-[36px] !px-3" />
                 </div>
             </div>
         </x-admin-card>
@@ -89,7 +89,7 @@
         </div>
         <div class="px-6 py-4 border-t border-line flex justify-between gap-3 flex-wrap"><div class="flex gap-2" id="plMore">
             <x-admin-button id="plDup" class="!min-h-[38px] !px-4 text-sm">Duplicate</x-admin-button>
-            <x-admin-button id="plDel" variant="danger" class="!min-h-[38px] !px-4 text-sm">Delete</x-admin-button>
+            <x-admin-button id="plDel" variant="danger" icon="delete-02" title="Delete plan" aria-label="Delete plan" class="!min-h-[38px] !px-3" />
         </div><div class="card-actions ml-auto">
             <x-admin-button id="plCancel" class="!min-h-[38px] !px-4 text-sm">Close</x-admin-button>
             <x-admin-button id="plSave" variant="primary" class="!min-h-[38px] !px-4 text-sm">Save plan</x-admin-button>

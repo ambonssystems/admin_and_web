@@ -104,10 +104,13 @@ class StoreStockController extends Controller
         abort_unless($s, 403);
         abort_unless(Entitlements::can($s, 'stock_manual'), 403, 'Your plan does not include adding stock.');
         $p = $product ? StoreProduct::where('store_id', $s->id)->findOrFail($product) : null;
-        $d = $request->validate(self::rules(), ['mrp.required' => 'Enter the MRP.', '*.required' => 'This field is required.',
+        $d = $request->validate(self::rules() + ['photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']], ['photo.max' => 'The photo must be under 2 MB.', 'mrp.required' => 'Enter the MRP.', '*.required' => 'This field is required.',
             'batch.regex' => 'Batch may use letters, numbers, dot, slash and dash.', 'barcode.regex' => 'Enter a barcode of 4 to 20 letters or numbers.', 'hsn.regex' => 'HSN is 2 to 8 digits.']);
         $this->withinPlan($s, $d['category'], $p);
         $values = self::values($d) + ['on_website' => $request->boolean('on_website', !$request->has('has_website_box'))];
+        unset($values['photo']);
+        if ($file = $request->file('photo')) $values['photo'] = \App\Services\Media::put($file, 'medicines', 'm-' . $s->id . '-' . bin2hex(random_bytes(8)) . '.' . $file->guessExtension());
+        elseif ($request->boolean('remove_photo')) $values['photo'] = null;
         $p ? $p->update($values) : StoreProduct::create($values + ['store_id' => $s->id]);
 
         return redirect()->route('store.stock')->with('notice', $p ? 'Saved.' : 'Added to your stock.');

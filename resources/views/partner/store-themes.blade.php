@@ -24,7 +24,7 @@
                 </div>
                 <div>
                     <h2 class="font-display font-medium text-[17px]">{{ $name }}</h2>
-                    <p class="text-sm text-mute">@if ($locked){{ $price > 0 ? '₹' . number_format($price, 2) : 'Price to be announced' }} · Locked @else{{ $t && !$t->is_free ? 'Unlocked' : 'Free' }}@endif</p>
+                    <p class="text-sm text-mute flex items-center gap-2">@if ($locked)<x-icon name="square-lock-02" size="text-[24px]" class="text-danger" title="Locked" /><span class="sr-only">Locked</span>{{ $price > 0 ? '₹' . number_format($price, 2) : 'Price to be announced' }}@else{{ $t && !$t->is_free ? 'Unlocked' : 'Free' }}@endif</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" class="btn border border-line bg-paper text-ink hover:border-blue !min-h-[40px] !px-3.5 text-sm whitespace-nowrap" data-modal-open="previewModal" data-preview-url="{{ route('store.themes.preview', $t?->id) }}" data-preview-name="{{ $name }}">Open full preview</button>

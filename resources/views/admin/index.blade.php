@@ -237,7 +237,7 @@
                             <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
                                 <div class="flex items-center justify-between gap-2">
                                     <b class="font-display text-sm font-semibold text-ink">1. Header &amp; Admin Logo</b>
-                                    <button type="button" id="removeLogoBtn" class="hidden text-xs font-medium text-danger hover:underline cursor-pointer">Remove</button>
+                                    <button type="button" id="removeLogoBtn" title="Remove" aria-label="Remove" class="hidden w-9 h-9 shrink-0 place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button>
                                 </div>
                                 <div id="logoPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-line bg-paper p-3 flex items-center justify-center">
                                     <span class="text-xs text-mute text-center">Using text wordmark (PNG / SVG / WebP)</span>
@@ -262,7 +262,7 @@
                             <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
                                 <div class="flex items-center justify-between gap-2">
                                     <b class="font-display text-sm font-semibold text-ink">2. Footer Logo</b>
-                                    <button type="button" id="removeFooterLogoBtn" class="hidden text-xs font-medium text-danger hover:underline cursor-pointer">Remove</button>
+                                    <button type="button" id="removeFooterLogoBtn" title="Remove" aria-label="Remove" class="hidden w-9 h-9 shrink-0 place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button>
                                 </div>
                                 <div id="footerLogoPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-footerink/20 bg-night p-3 flex items-center justify-center">
                                     <span class="text-xs text-footerink/60 text-center">Falls back to main logo if empty</span>
@@ -287,7 +287,7 @@
                             <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
                                 <div class="flex items-center justify-between gap-2">
                                     <b class="font-display text-sm font-semibold text-ink">3. Login Page Logo</b>
-                                    <button type="button" id="removeLoginLogoBtn" class="hidden text-xs font-medium text-red-600 hover:underline cursor-pointer">Remove</button>
+                                    <button type="button" id="removeLoginLogoBtn" title="Remove" aria-label="Remove" class="hidden w-9 h-9 shrink-0 place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button>
                                 </div>
                                 <div id="loginLogoPreviewBox" class="min-h-[80px] rounded-xl border border-dashed border-line bg-paper p-3 flex items-center justify-center">
                                     <span class="text-xs text-mute text-center">Using the text Ambons Systems</span>
@@ -311,7 +311,7 @@
                             <div class="rounded-2xl border border-line bg-lav/25 p-4 space-y-3 flex flex-col">
                                 <div class="flex items-center justify-between gap-2">
                                     <b class="font-display text-sm font-semibold text-ink">4. Browser Favicon</b>
-                                    <button type="button" id="removeFaviconBtn" class="hidden text-xs font-medium text-danger hover:underline cursor-pointer">Remove</button>
+                                    <button type="button" id="removeFaviconBtn" title="Remove" aria-label="Remove" class="hidden w-9 h-9 shrink-0 place-items-center rounded-full border bg-paper cursor-pointer border-danger/40 text-danger hover:border-danger"><i class="hgi-stroke hgi-delete-02 text-[18px] leading-none pointer-events-none" aria-hidden="true"></i></button>
                                 </div>
                                 <div id="faviconPreviewBox" class="aspect-square w-full max-w-[150px] mx-auto rounded-xl border border-dashed border-line bg-paper p-3 flex items-center justify-center gap-3">
                                     <span class="text-xs text-mute text-center">No custom favicon uploaded yet</span>
@@ -918,7 +918,7 @@
             <div class="min-w-0 flex-1 text-xs text-mute">Email logo (PNG or JPG, 2x size, light background works best). With no logo the header shows the brand name as text.</div>
             <input id="mtLogoFile" type="file" accept="image/png,image/jpeg" hidden>
             <x-admin-button id="mtLogoBtn" icon="image-upload" class="!min-h-[34px] !px-3 text-xs">Change</x-admin-button>
-            <x-admin-button id="mtLogoRm" icon="delete-02" class="!min-h-[34px] !px-3 text-xs">Remove</x-admin-button>
+            <x-admin-button id="mtLogoRm" icon="delete-02" title="Remove" aria-label="Remove" class="!min-h-[36px] !px-3" />
         </div>
         <div id="mtHtmlWrap" hidden class="mt-4 grid gap-2">
             <label class="grid gap-1 text-xs font-medium text-mute"><span>Custom HTML code (paste your own email HTML)</span>
